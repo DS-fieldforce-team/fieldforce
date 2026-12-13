@@ -8,6 +8,7 @@ Read in this order:
 5. [ADRs](adr/) — decisions and reasons
 6. [Project management](project-management.md) — labels, milestones, board, ownership
 7. [Backlog](backlog.md) — every epic, feature and task
+- [Coding standards](coding-standards.md) — how code is written and self-reviewed
 7b. [Deployment runbook](deployment-runbook.md) — server setup, deploys, `ff`, safety rules, stopping/removing
 8. [Security test plan](security-test-plan.md) — every protection and the test that proves it
 8b. [UI/UX design system](ui-design-system.md) — colours, type, components, mobile rules (+ mockups link)
