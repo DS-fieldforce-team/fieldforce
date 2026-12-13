@@ -1,0 +1,36 @@
+name: Task
+description: One PR worth of work
+title: ""
+labels: ["type:task"]
+type: Task
+body:
+  - type: input
+    id: parent
+    attributes: { label: Parent feature, placeholder: "#34" }
+  - type: textarea
+    id: what
+    attributes: { label: What to do }
+    validations: { required: true }
+  - type: textarea
+    id: ac
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ]
+    validations: { required: true }
+  - type: textarea
+    id: subtasks
+    attributes:
+      label: Subtasks
+      value: |
+        - [ ]
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [backend, frontend, mobile, db, devops, docs]
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: [high, medium, low]

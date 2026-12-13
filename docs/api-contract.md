@@ -1,0 +1,106 @@
+# API Contract — FieldForce v1
+
+> Agreed on day 1 so frontend and backend can build in parallel. **Swagger (`/swagger`) is the source of truth once code exists**; change this file in the same PR as any contract change, and tell the frontend owner.
+
+- Base path: `/api`
+- Auth: the browser sends the **`ff_access` HttpOnly cookie** set at login. State-changing requests (POST/PUT/PATCH/DELETE) must also send **`X-XSRF-TOKEN`** (Angular does it automatically from the `XSRF-TOKEN` cookie). Swagger/tests may instead send `Authorization: Bearer <jwt>` (no CSRF header needed). Public: `POST /auth/login`, `/health`.
+- JSON: camelCase; dates `YYYY-MM-DD`; times `HH:mm`; timestamps ISO-8601 UTC (`2026-12-15T04:30:00Z`)
+- Errors: ProblemDetails (see technical-design §7)
+- Lists: `?page=1&pageSize=20` → `{ items: [], page, pageSize, totalCount }`
+- Concurrency: job updates carry `version`; mismatch → `409 CONCURRENT_MODIFICATION`
+
+Roles: **A** = Admin, **P** = Planner, **F** = FieldStaff
+
+## Auth
+| Method | Path | Roles | Body → Response |
+|---|---|---|---|
+| POST | `/auth/login` | public | `{ email, password }` → `200 { user: { id, fullName, role }, expiresAt }` + `Set-Cookie: ff_access` (HttpOnly) + `Set-Cookie: XSRF-TOKEN`. Any failure → `401 INVALID_CREDENTIALS`; >5/min → `429` |
+| POST | `/auth/logout` | A P F | → `204`; clears cookies and bumps `token_version` (all sessions end) |
+| GET | `/auth/me` | A P F | → `{ id, fullName, email, role }`; called on app start. Also refreshes the `XSRF-TOKEN` cookie |
+| POST | `/auth/token` | public | dev/testing only (disabled in Production): `{ email, password }` → `{ accessToken }` for Swagger "Authorize" |
+
+## Users
+| Method | Path | Roles | Notes |
+|---|---|---|---|
+| GET | `/users?role=&isActive=&search=` | A (P read-only for `role=FieldStaff`) | paged |
+| GET | `/users/{id}` | A | |
+| POST | `/users` | A | `{ fullName, email, password, role }` → 201 |
+| PUT | `/users/{id}` | A | `{ fullName, email, role, isActive }` — role change or deactivation bumps `token_version` (user is signed out immediately) |
+| POST | `/users/{id}/reset-password` | A | `{ newPassword }` — rate limited; bumps that user's `token_version` |
+
+## Customers
+| Method | Path | Roles | Notes |
+|---|---|---|---|
+| GET | `/customers?search=` | A P | paged |
+| GET | `/customers/{id}` | A P | includes `sites[]` |
+| POST | `/customers` | A P | `{ name, contactName, phone, email }` |
+| PUT | `/customers/{id}` | A P | |
+| DELETE | `/customers/{id}` | A P | 409 `IN_USE` if it has sites with jobs |
+
+## Sites
+| Method | Path | Roles | Notes |
+|---|---|---|---|
+| GET | `/sites?customerId=&search=` | A P | paged |
+| GET | `/sites/{id}` | A P F(only if one of their jobs) | |
+| POST | `/sites` | A P | `{ customerId, name, address, latitude, longitude }` |
+| PUT | `/sites/{id}` | A P | |
+| DELETE | `/sites/{id}` | A P | 409 `IN_USE` if it has jobs |
+
+## Jobs
+`JobDto`:
+```json
+{
+  "id": 42, "title": "Pump check", "description": "…",
+  "site": { "id": 3, "name": "Nishat Mills", "address": "…", "latitude": 31.47, "longitude": 74.41,
+            "customer": { "id": 1, "name": "Nishat", "contactName": "Ahmed", "phone": "+92…" } },
+  "jobDate": "2026-12-15", "windowStart": "09:00", "windowEnd": "10:00",
+  "priority": "High", "assignedTo": { "id": 7, "fullName": "Usman" },
+  "status": "Assigned", "failureReason": null, "isOverdue": false, "version": 3
+}
+```
+
+| Method | Path | Roles | Notes |
+|---|---|---|---|
+| GET | `/jobs?from=&to=&status=&assignedTo=&unassigned=true` | A P | planner query, paged |
+| GET | `/jobs/schedule?from=&to=` | A P | `{ unassigned: JobDto[], staff: [{ user, jobs: JobDto[] }] }` for day/week views |
+| GET | `/jobs/mine?date=YYYY-MM-DD` | F | own jobs, ordered by windowStart then priority |
+| GET | `/jobs/{id}` | A P, F(own) | |
+| POST | `/jobs` | A P | `{ title, description, siteId, jobDate, windowStart, windowEnd, priority, assignedTo? }` → 201 (status Created or Assigned) |
+| PUT | `/jobs/{id}` | A P | same fields + `version`; only while Created/Assigned |
+| DELETE | `/jobs/{id}` | A P | only while Created |
+| GET | `/jobs/{id}/history` | A P, F(own) | `[{ oldStatus, newStatus, changedBy, changedAt, note }]` |
+
+### Status actions (each validated by the state machine)
+| Method | Path | Roles | Body |
+|---|---|---|---|
+| POST | `/jobs/{id}/assign` | A P | `{ staffId, version }` |
+| POST | `/jobs/{id}/unassign` | A P | `{ version }` |
+| POST | `/jobs/{id}/start` | F(own) | `{ clientRequestId? }` |
+| POST | `/jobs/{id}/complete` | F(own) | `{ clientRequestId? }` — requires report |
+| POST | `/jobs/{id}/fail` | F(own) | `{ reason, clientRequestId? }` |
+
+## Reports
+| Method | Path | Roles | Notes |
+|---|---|---|---|
+| POST | `/jobs/{id}/report` | F(own) | `multipart/form-data`: `notes`, `photos[]` (1–5, ≤5 MB, jpeg/png), `signature` (png), `clientRequestId` → 201; duplicate `clientRequestId` → 200 with the existing report |
+| GET | `/jobs/{id}/report` | A P, F(own) | `{ notes, photos: [{ id, url }], signatureUrl, submittedAt }` |
+| GET | `/files/{id}` | A P, F(own) | streams the image; works directly in `<img src>` because the auth cookie is sent automatically |
+
+## Duty and location
+| Method | Path | Roles | Notes |
+|---|---|---|---|
+| POST | `/duty/start` | F | opens a session (idempotent) |
+| POST | `/duty/end` | F | closes it |
+| GET | `/duty/me` | F | `{ onDuty, startedAt }` |
+| POST | `/locations` | F | `{ latitude, longitude, accuracy?, recordedAt }` → 202; 403 `NOT_ON_DUTY` |
+| GET | `/locations/current` | A P | `[{ user, latitude, longitude, recordedAt, currentJob? }]` |
+
+## Dashboard
+| Method | Path | Roles | Response |
+|---|---|---|---|
+| GET | `/dashboard/summary?date=` | A P | `{ completedToday, inProgress, overdue, unassigned }` |
+| GET | `/dashboard/attention?date=` | A P | overdue + unassigned jobs list |
+
+## Health
+| GET | `/health` · `/health/ready` | public | 200 / 503 |
+|---|---|---|---|

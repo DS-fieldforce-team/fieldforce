@@ -1,0 +1,24 @@
+name: Feature
+description: A user-visible capability (parent of tasks)
+title: "[Feature] "
+labels: ["type:feature"]
+type: Feature
+body:
+  - type: input
+    id: epic
+    attributes: { label: Parent epic, placeholder: "#12" }
+    validations: { required: true }
+  - type: textarea
+    id: story
+    attributes:
+      label: User story
+      placeholder: As a <role>, I want <capability> so that <benefit>.
+    validations: { required: true }
+  - type: textarea
+    id: ac
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ]
+        - [ ]
+    validations: { required: true }

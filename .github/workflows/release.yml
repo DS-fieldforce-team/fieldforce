@@ -1,0 +1,31 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push api + web
+        run: |
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          for svc in api web; do
+            ctx=$([ "$svc" = api ] && echo backend || echo frontend)
+            docker build -t ghcr.io/$OWNER/fieldforce-$svc:${{ github.ref_name }} $ctx
+            docker push ghcr.io/$OWNER/fieldforce-$svc:${{ github.ref_name }}
+          done
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true

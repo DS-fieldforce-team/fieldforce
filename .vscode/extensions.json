@@ -1,0 +1,14 @@
+{
+  "recommendations": [
+    "GitHub.vscode-pull-request-github",
+    "ms-python.python",
+    "charliermarsh.ruff",
+    "angular.ng-template",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "ms-azuretools.vscode-docker",
+    "hediet.vscode-drawio",
+    "bierner.markdown-mermaid",
+    "vivaxy.vscode-conventional-commits"
+  ]
+}

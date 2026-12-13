@@ -1,0 +1,1096 @@
+{
+  "epics": [
+    {
+      "key": "E1",
+      "title": "Foundations & DevOps",
+      "owner": "M1",
+      "milestone": "M0 Foundations",
+      "labels": [
+        "area:devops"
+      ],
+      "description": "Repo, CI, Docker Compose, walking skeleton, quality gates. Everything the rest of the team builds on.",
+      "features": [
+        {
+          "title": "Repository & workflow setup",
+          "tasks": [
+            {
+              "title": "Create GitHub org, repo, Project board, invite members",
+              "labels": [
+                "area:devops",
+                "priority:high"
+              ],
+              "ac": [
+                "All 5 members have write access",
+                "Board has columns Todo / In progress / In review / Done",
+                "Bootstrap script run: labels, milestones, issues exist"
+              ]
+            },
+            {
+              "title": "Enable branch protection on main",
+              "labels": [
+                "area:devops",
+                "priority:high"
+              ],
+              "ac": [
+                "No direct pushes",
+                "1 approving review required",
+                "CI status checks required",
+                "Squash merge only"
+              ]
+            },
+            {
+              "title": "Add .editorconfig, .gitignore, .env.example, commitlint + pre-commit hooks (Husky for frontend, pre-commit/ruff for backend)",
+              "labels": [
+                "area:devops"
+              ],
+              "ac": [
+                "Bad commit message is rejected locally",
+                "ruff (backend) and Prettier (frontend) run on staged files"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Walking skeleton (end to end)",
+          "tasks": [
+            {
+              "title": "Scaffold FastAPI backend (uv, pyproject, app/ layers, tests/, ruff, pytest)",
+              "labels": [
+                "area:backend",
+                "priority:high"
+              ],
+              "ac": [
+                "uv run pytest and uv run ruff check pass",
+                "Folders follow technical-design §3: api/routes, services, repositories, domain, core, db",
+                "create_app() factory with /api/health",
+                "pyproject.toml has the Ruff config from technical-design §3.2 (S rules, banned sqlalchemy.text outside repositories/db)"
+              ]
+            },
+            {
+              "title": "Unblock the team: stub get_current_user + DEV_FAKE_ROLE (dev only)",
+              "labels": [
+                "area:backend",
+                "priority:high"
+              ],
+              "owner": "M1",
+              "ac": [
+                "Same function signature as the real dependency, so routes never change",
+                "Only active when APP_ENV=development; API refuses to start with DEV_FAKE_ROLE set in production",
+                "Pushed to main by midday 14 Dec"
+              ]
+            },
+            {
+              "title": "Scaffold Angular app with Material, routing, PWA, ESLint, Prettier",
+              "labels": [
+                "area:frontend",
+                "priority:high"
+              ],
+              "ac": [
+                "npm run build and lint pass",
+                "App shell with toolbar and empty routes",
+                "proxy.conf.json proxies /api so dev uses one origin (cookie auth)",
+                "environment apiBaseUrl is exactly '/api' (no host); ESLint no-restricted-syntax rule fails on string literals starting with 'http://localhost' or 'http://127.0.0.1'",
+                "ng serve binds to localhost only (default) so the dev server cannot be opened from a Wi-Fi IP"
+              ],
+              "owner": "M3",
+              "milestone": "M0 Foundations"
+            },
+            {
+              "title": "Docker Compose: db + api + web (nginx proxy /api, /swagger)",
+              "labels": [
+                "area:devops",
+                "priority:high"
+              ],
+              "ac": [
+                "docker compose up --build works on a clean machine",
+                "Healthchecks on db and api",
+                "Uploads stored in a named volume",
+                "web published as 127.0.0.1:${WEB_PORT}:80 (not reachable from Wi-Fi IPs; Tailscale Funnel still works because it proxies to localhost)",
+                "api and db have no published ports (only reachable through nginx / the Docker network)",
+                "API adds no CORS middleware, so any cross-origin call fails immediately in development",
+                "api image: python:3.12-slim, runs 'alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000'"
+              ]
+            },
+            {
+              "title": "Alembic setup (raw SQL migrations) + 0001 initial schema",
+              "labels": [
+                "area:db",
+                "priority:high"
+              ],
+              "ac": [
+                "All tables from spec §5 created by alembic upgrade head",
+                "API container runs migrations before Uvicorn starts",
+                "No autogenerate, no ORM metadata"
+              ],
+              "owner": "M2",
+              "milestone": "M0 Foundations"
+            },
+            {
+              "title": "Swagger at /swagger with Authorize button, tags, summaries and examples",
+              "labels": [
+                "area:backend"
+              ],
+              "ac": [
+                "/swagger loads through nginx",
+                "Every route has a summary and response models",
+                "Error responses (ProblemDetails) documented"
+              ],
+              "owner": "M2"
+            },
+            {
+              "title": "Angular mock services for every API in the contract (switchable per feature)",
+              "labels": [
+                "area:frontend",
+                "priority:high"
+              ],
+              "owner": "M3",
+              "ac": [
+                "One mock per API group returning api-contract.md shapes",
+                "Each feature switches to the real HttpClient service by changing one provider"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "CI & quality gates",
+          "tasks": [
+            {
+              "title": "GitHub Actions CI: build, test, lint for backend and frontend",
+              "labels": [
+                "area:devops",
+                "priority:high"
+              ],
+              "ac": [
+                "Runs on every PR and push to main",
+                "Fails the PR on test or lint failure",
+                "CI step fails if frontend/src contains 'http://localhost' or 'http://127.0.0.1'",
+                "Backend job fails if sqlalchemy.orm is imported; Ruff blocks SQL outside app/repositories",
+                "pip-audit and npm audit (high) run on every PR"
+              ]
+            },
+            {
+              "title": "Enable Dependabot and CodeQL",
+              "labels": [
+                "area:devops"
+              ],
+              "ac": [
+                "Weekly dependency PRs for pip, npm, actions, docker",
+                "CodeQL runs for Python and JS/TS"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "E2",
+      "title": "Authentication & User Management",
+      "owner": "M1",
+      "milestone": "M1 Core",
+      "labels": [
+        "area:backend",
+        "area:frontend"
+      ],
+      "description": "Login, JWT, roles enforced on the server, role-based landing, admin user management.",
+      "features": [
+        {
+          "title": "Login, cookie auth & token security",
+          "tasks": [
+            {
+              "title": "POST /auth/login, /auth/me, /auth/logout with bcrypt and JWT in HttpOnly cookie",
+              "labels": [
+                "area:backend",
+                "priority:high",
+                "type:security"
+              ],
+              "ac": [
+                "Login sets ff_access cookie: HttpOnly, Secure, SameSite=Strict, Path=/api, 8 h",
+                "Token never in response body",
+                "Any failure → 401 INVALID_CREDENTIALS (same message)",
+                "get_current_user reads token from cookie or Bearer header",
+                "Logout clears cookies"
+              ]
+            },
+            {
+              "title": "Explicit JWT validation settings + refuse to start with weak or missing key",
+              "labels": [
+                "area:backend",
+                "priority:high",
+                "type:security"
+              ],
+              "ac": [
+                "jwt.decode with algorithms=['HS256'], audience, issuer, leeway=60, required claims",
+                "Unit test: token with alg none / wrong key / expired / wrong audience is rejected",
+                "API fails at startup if JWT_SECRET < 32 bytes or placeholder (pydantic-settings validator)"
+              ]
+            },
+            {
+              "title": "CSRF protection: HMAC-signed double-submit token (verify_csrf dependency) with Angular XSRF support",
+              "labels": [
+                "area:backend",
+                "area:frontend",
+                "priority:high",
+                "type:security"
+              ],
+              "ac": [
+                "XSRF-TOKEN cookie issued on login and /auth/me",
+                "Cookie-authenticated POST/PUT/PATCH/DELETE without matching X-XSRF-TOKEN → 400 CSRF_FAILED",
+                "Bearer-header requests exempt",
+                "Angular sends header automatically (withXsrfConfiguration)",
+                "Unit tests for valid, missing and tampered tokens"
+              ]
+            },
+            {
+              "title": "Token revocation with users.token_version",
+              "labels": [
+                "area:backend",
+                "area:db",
+                "priority:high",
+                "type:security"
+              ],
+              "ac": [
+                "Migration adds token_version",
+                "get_current_user rejects inactive users and tv mismatch; role taken from DB",
+                "Bumped on logout, password reset, role change, deactivation",
+                "Test: old token fails right after logout"
+              ]
+            },
+            {
+              "title": "Login screen, AuthService (/auth/me on startup), role guards, role landing",
+              "labels": [
+                "area:frontend",
+                "priority:high"
+              ],
+              "ac": [
+                "No token stored in JS or localStorage",
+                "Admin/Planner land on /dashboard, FieldStaff on /field/today",
+                "401 anywhere → 'session expired' → login",
+                "Form validation + server error shown"
+              ]
+            },
+            {
+              "title": "Rate limit login and reset-password (5/min per IP)",
+              "labels": [
+                "area:backend",
+                "type:security"
+              ],
+              "ac": [
+                "6th attempt within a minute → 429 RATE_LIMITED"
+              ],
+              "owner": "M5"
+            },
+            {
+              "title": "Security headers in nginx: CSP, nosniff, frame DENY, referrer, HSTS",
+              "labels": [
+                "area:devops",
+                "type:security"
+              ],
+              "ac": [
+                "CSP as technical-design §6.3; app and map work with it",
+                "Relaxed CSP only on /swagger",
+                "No console CSP violations in the main flows"
+              ],
+              "owner": "M3"
+            },
+            {
+              "title": "Dev-only POST /auth/token for Swagger Authorize; never log Authorization/Cookie headers",
+              "labels": [
+                "area:backend",
+                "type:security"
+              ],
+              "ac": [
+                "Endpoint disabled when APP_ENV=production",
+                "Log output checked: no tokens or cookies"
+              ],
+              "owner": "M4"
+            }
+          ]
+        },
+        {
+          "title": "User management",
+          "tasks": [
+            {
+              "title": "Users API: list/get/create/update/deactivate/reset password",
+              "labels": [
+                "area:backend"
+              ],
+              "ac": [
+                "Admin only (403 for others)",
+                "Email unique → 400 on field email",
+                "Deactivated user's token rejected"
+              ],
+              "owner": "M2"
+            },
+            {
+              "title": "Users screens: list + form (Admin)",
+              "labels": [
+                "area:frontend"
+              ],
+              "ac": [
+                "Loading/empty/error states",
+                "Confirm before deactivate",
+                "Snackbar on save"
+              ],
+              "owner": "M3"
+            }
+          ]
+        },
+        {
+          "title": "Cross-cutting backend",
+          "tasks": [
+            {
+              "title": "Exception handlers → ProblemDetails with codes (incl. 422 → 400 VALIDATION_FAILED)",
+              "labels": [
+                "area:backend",
+                "priority:high"
+              ],
+              "ac": [
+                "No stack trace reaches client",
+                "Codes as in technical-design §7"
+              ],
+              "owner": "M2"
+            },
+            {
+              "title": "structlog request logging + correlation ID + /health endpoints",
+              "labels": [
+                "area:backend"
+              ],
+              "ac": [
+                "Each log line has correlationId",
+                "/api/health/ready fails when MySQL is down",
+                "No headers or auth bodies logged"
+              ],
+              "owner": "M5"
+            },
+            {
+              "title": "Seed data migration (users, customers, sites, jobs this week)",
+              "labels": [
+                "area:db"
+              ],
+              "ac": [
+                "Demo logins listed in README work",
+                "Jobs in every status exist for today"
+              ],
+              "owner": "M2"
+            }
+          ]
+        },
+        {
+          "title": "Security verification",
+          "tasks": [
+            {
+              "title": "Security test suite: authentication and CSRF (docs/security-test-plan.md A1–A14, C1–C8)",
+              "labels": [
+                "area:backend",
+                "type:security",
+                "type:test",
+                "priority:high"
+              ],
+              "milestone": "M2 Beyond the brief & Polish",
+              "ac": [
+                "Every test in sections A and C exists in backend/tests/security/ and passes in CI",
+                "Route-coverage tests C8 and Z1 fail if a new route lacks auth or CSRF"
+              ]
+            },
+            {
+              "title": "Security test suite: authorization, IDOR and input (Z1–Z8, D1–D8) — each owner adds tests for their routes",
+              "labels": [
+                "area:backend",
+                "type:security",
+                "type:test",
+                "priority:high"
+              ],
+              "milestone": "M2 Beyond the brief & Polish",
+              "ac": [
+                "M2: Z4, Z5, D1, D6, D7",
+                "M4: Z4 (reports/files), D2–D5",
+                "M5: Z7, Z8",
+                "M1: Z1–Z3, Z6, D8"
+              ],
+              "owner": "M4"
+            },
+            {
+              "title": "Pre-demo security check: DevTools checklist + OWASP ZAP baseline scan",
+              "labels": [
+                "area:devops",
+                "type:security"
+              ],
+              "milestone": "M3 Release",
+              "ac": [
+                "Checklist in security-test-plan §3 all ticked",
+                "ZAP baseline report has no High findings; Mediums fixed or written down with a reason"
+              ],
+              "owner": "M4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "E3",
+      "title": "Jobs Domain & API",
+      "owner": "M2",
+      "milestone": "M1 Core",
+      "labels": [
+        "area:backend"
+      ],
+      "description": "Customers, sites, jobs, the status state machine, status history and concurrency.",
+      "features": [
+        {
+          "title": "Customers & sites API",
+          "tasks": [
+            {
+              "title": "Customers CRUD API (hand-written SQL repository + service + Pydantic models)",
+              "labels": [
+                "area:backend"
+              ],
+              "ac": [
+                "Paged, searchable list",
+                "Delete in use → 409 IN_USE"
+              ]
+            },
+            {
+              "title": "Sites CRUD API with coordinates",
+              "labels": [
+                "area:backend"
+              ],
+              "ac": [
+                "Lat/lng validated to valid ranges",
+                "Filter by customerId"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Jobs CRUD & queries",
+          "tasks": [
+            {
+              "title": "Jobs CRUD API",
+              "labels": [
+                "area:backend",
+                "priority:high"
+              ],
+              "ac": [
+                "windowEnd > windowStart validated",
+                "Edit only while Created/Assigned",
+                "Delete only while Created"
+              ]
+            },
+            {
+              "title": "Planner queries: GET /jobs filters + GET /jobs/schedule",
+              "labels": [
+                "area:backend",
+                "priority:high"
+              ],
+              "ac": [
+                "Filter by date range, status, assignedTo, unassigned",
+                "Schedule groups jobs by staff with an unassigned list"
+              ]
+            },
+            {
+              "title": "Field query: GET /jobs/mine ordered by window then priority",
+              "labels": [
+                "area:backend",
+                "priority:high"
+              ],
+              "ac": [
+                "Returns only the caller's jobs",
+                "Correct order"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Status flow",
+          "tasks": [
+            {
+              "title": "JobStateMachine + unit tests for every transition",
+              "labels": [
+                "area:backend",
+                "priority:high",
+                "type:test"
+              ],
+              "ac": [
+                "Every allowed and forbidden transition has a pytest case (parametrised)",
+                "Completed job cannot be started (409 INVALID_TRANSITION)"
+              ]
+            },
+            {
+              "title": "Status endpoints: assign/unassign/start/complete/fail + history writes in one transaction",
+              "labels": [
+                "area:backend",
+                "priority:high"
+              ],
+              "ac": [
+                "History row for every change",
+                "Only assignee can start/complete/fail",
+                "Complete requires a report",
+                "Fail requires reason"
+              ]
+            },
+            {
+              "title": "GET /jobs/{id}/history",
+              "labels": [
+                "area:backend"
+              ],
+              "ac": [
+                "Ordered oldest → newest with changedBy name"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Concurrency (two planners, one job)",
+          "tasks": [
+            {
+              "title": "Optimistic locking with version column → 409 CONCURRENT_MODIFICATION",
+              "labels": [
+                "area:backend",
+                "priority:high"
+              ],
+              "ac": [
+                "Stale version update affects 0 rows and returns 409 with current job",
+                "Integration or unit test proves it"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "E4",
+      "title": "Planner Web App",
+      "owner": "M3",
+      "milestone": "M1 Core",
+      "labels": [
+        "area:frontend"
+      ],
+      "description": "Office-side screens: schedule day/week, jobs, customers, sites.",
+      "features": [
+        {
+          "title": "Shared UI kit",
+          "tasks": [
+            {
+              "title": "Shared components: async-state, status-chip, confirm-dialog, snackbar service, server-error form mapper",
+              "labels": [
+                "area:frontend",
+                "priority:high"
+              ],
+              "ac": [
+                "Used by every feature",
+                "Status colours as in spec §7.3"
+              ]
+            },
+            {
+              "title": "App layout: role-aware navigation, responsive shell, theme",
+              "labels": [
+                "area:frontend"
+              ],
+              "ac": [
+                "Nav shows only allowed items per role",
+                "One colour palette"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Customers & sites screens",
+          "tasks": [
+            {
+              "title": "Customers list + form",
+              "labels": [
+                "area:frontend"
+              ],
+              "ac": [
+                "Loading/empty/error",
+                "Confirm delete; 409 IN_USE message shown"
+              ]
+            },
+            {
+              "title": "Sites list + form with Leaflet pin picker",
+              "labels": [
+                "area:frontend"
+              ],
+              "ac": [
+                "Click map to set coordinates",
+                "Validation errors against fields"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Jobs screens",
+          "tasks": [
+            {
+              "title": "Job list with filters (date range, status, staff)",
+              "labels": [
+                "area:frontend"
+              ],
+              "ac": [
+                "Filters reflected in URL",
+                "Paging"
+              ]
+            },
+            {
+              "title": "Job form: create/edit/assign with conflict handling",
+              "labels": [
+                "area:frontend",
+                "priority:high"
+              ],
+              "ac": [
+                "409 CONCURRENT_MODIFICATION shows message + Reload",
+                "Server field errors mapped"
+              ]
+            },
+            {
+              "title": "Job detail: info, status history timeline, report photos + signature",
+              "labels": [
+                "area:frontend"
+              ],
+              "ac": [
+                "Photos open full size",
+                "History timeline readable"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Schedule views",
+          "tasks": [
+            {
+              "title": "Day view: staff × hours grid with unassigned lane",
+              "labels": [
+                "area:frontend",
+                "priority:high"
+              ],
+              "ac": [
+                "Unassigned jobs clearly visible on top",
+                "Click job → detail; assign from the view"
+              ]
+            },
+            {
+              "title": "Week view: staff × days grid",
+              "labels": [
+                "area:frontend",
+                "priority:high"
+              ],
+              "ac": [
+                "Switch Day/Week keeps the date",
+                "Status chips coloured"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "E5",
+      "title": "Field Mobile App & Reports",
+      "owner": "M4",
+      "milestone": "M1 Core",
+      "labels": [
+        "area:frontend",
+        "area:mobile"
+      ],
+      "description": "Phone-first screens for field staff, job reports with photos and signature, offline outbox.",
+      "features": [
+        {
+          "title": "Field job flow",
+          "tasks": [
+            {
+              "title": "My day screen: ordered jobs, duty banner, big thumb-zone actions",
+              "labels": [
+                "area:mobile",
+                "priority:high"
+              ],
+              "ac": [
+                "Usable one-handed at 360 px",
+                "Loading/empty/error states",
+                "If window.isSecureContext is false, show a full-width warning: 'Open this app from the HTTPS link — location, camera and login need it' and disable the duty toggle"
+              ]
+            },
+            {
+              "title": "Field job detail: site, contact (tap to call), directions link, actions",
+              "labels": [
+                "area:mobile",
+                "priority:high"
+              ],
+              "ac": [
+                "Start/Fail buttons follow the state machine",
+                "Confirm before fail"
+              ]
+            },
+            {
+              "title": "Fail job screen with reason",
+              "labels": [
+                "area:mobile"
+              ],
+              "ac": [
+                "Reason required",
+                "Success feedback"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Job report",
+          "tasks": [
+            {
+              "title": "Report API: multipart upload, photo validation, signature, file storage",
+              "labels": [
+                "area:backend",
+                "priority:high"
+              ],
+              "ac": [
+                "1–5 photos, ≤5 MB, jpeg/png sniffed",
+                "clientRequestId makes it idempotent",
+                "Files served via GET /api/files/{id} with auth + ownership check; loads directly in <img> via the cookie"
+              ]
+            },
+            {
+              "title": "Report screen: notes, camera/photo picker with compression, signature pad",
+              "labels": [
+                "area:mobile",
+                "priority:high"
+              ],
+              "ac": [
+                "Photos compressed to ≤1600 px",
+                "Signature clear/redo",
+                "Submit completes the job"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Offline",
+          "tasks": [
+            {
+              "title": "PWA app shell caching (service worker)",
+              "labels": [
+                "area:mobile",
+                "type:beyond-brief"
+              ],
+              "ac": [
+                "App opens with network off after first visit"
+              ]
+            },
+            {
+              "title": "IndexedDB outbox with retry, pending screen and banner",
+              "labels": [
+                "area:mobile",
+                "type:beyond-brief",
+                "priority:high"
+              ],
+              "ac": [
+                "Report submitted offline is sent automatically when back online",
+                "No duplicate report on retry",
+                "Rejected items shown as needs attention"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "E6",
+      "title": "Location, Live Map, Dashboard & Privacy",
+      "owner": "M5",
+      "milestone": "M1 Core",
+      "labels": [
+        "area:backend",
+        "area:frontend"
+      ],
+      "description": "Duty sessions, location pings, live map, server-computed dashboard, privacy controls.",
+      "features": [
+        {
+          "title": "Duty & location",
+          "tasks": [
+            {
+              "title": "Duty API: start/end/me with duty_sessions",
+              "labels": [
+                "area:backend",
+                "priority:high"
+              ],
+              "ac": [
+                "Start is idempotent",
+                "Only one open session per user"
+              ]
+            },
+            {
+              "title": "Location API: POST /locations (on duty only) + GET /locations/current",
+              "labels": [
+                "area:backend",
+                "priority:high"
+              ],
+              "ac": [
+                "403 NOT_ON_DUTY without open session",
+                "Current = latest ping per on-duty user with current job"
+              ]
+            },
+            {
+              "title": "Field duty toggle + geolocation watch, throttled to 30 s",
+              "labels": [
+                "area:mobile",
+                "priority:high"
+              ],
+              "ac": [
+                "Stops watching when off duty",
+                "Clear ON DUTY banner",
+                "Permission denied handled"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Live map",
+          "tasks": [
+            {
+              "title": "Live map screen: Leaflet markers, current job popup, 15 s polling",
+              "labels": [
+                "area:frontend",
+                "priority:high"
+              ],
+              "ac": [
+                "Polling pauses when tab hidden",
+                "Last-seen time shown",
+                "Empty state when nobody on duty"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Dashboard",
+          "tasks": [
+            {
+              "title": "Dashboard API: summary + attention list (SQL aggregates)",
+              "labels": [
+                "area:backend",
+                "priority:high"
+              ],
+              "ac": [
+                "Counts computed in SQL, definitions as spec §8",
+                "Unit/integration test for overdue"
+              ]
+            },
+            {
+              "title": "Dashboard screen: four counters + attention list",
+              "labels": [
+                "area:frontend",
+                "priority:high"
+              ],
+              "ac": [
+                "Counter click → filtered job list",
+                "Loading/empty/error states"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Privacy",
+          "tasks": [
+            {
+              "title": "DutyAutoCloseService (12 h) and PingRetentionService (30 days)",
+              "labels": [
+                "area:backend",
+                "type:beyond-brief"
+              ],
+              "ac": [
+                "Configurable via env",
+                "Logged when they run"
+              ]
+            },
+            {
+              "title": "Privacy section in spec + admin-only ping history",
+              "labels": [
+                "area:docs",
+                "type:beyond-brief"
+              ],
+              "ac": [
+                "Spec §9.1 matches the implementation"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "E7",
+      "title": "Quality, Documentation & Release",
+      "owner": "M1",
+      "milestone": "M3 Release",
+      "labels": [
+        "area:docs"
+      ],
+      "description": "Tests, diagrams, README, contribution statement, demo, release. Each member owns the docs for their area.",
+      "features": [
+        {
+          "title": "Testing",
+          "tasks": [
+            {
+              "title": "Service unit tests for each area (owners: M2–M5 for their services)",
+              "labels": [
+                "type:test"
+              ],
+              "milestone": "M2 Beyond the brief & Polish",
+              "ac": [
+                "CI green",
+                "State machine, concurrency, duty rules covered"
+              ],
+              "owner": "M2"
+            },
+            {
+              "title": "testcontainers-python integration tests for job repository (P2)",
+              "labels": [
+                "type:test",
+                "priority:low"
+              ],
+              "milestone": "M2 Beyond the brief & Polish",
+              "ac": [
+                "Runs in CI with Docker"
+              ],
+              "owner": "M2"
+            },
+            {
+              "title": "Playwright E2E: login → assign → field complete (P2)",
+              "labels": [
+                "type:test",
+                "priority:low"
+              ],
+              "milestone": "M2 Beyond the brief & Polish",
+              "ac": [
+                "Runs locally against docker compose"
+              ],
+              "owner": "M3"
+            }
+          ]
+        },
+        {
+          "title": "Diagrams & docs",
+          "tasks": [
+            {
+              "title": "Architecture diagram: review and update to match the final build",
+              "labels": [
+                "area:docs",
+                "priority:high"
+              ],
+              "ac": [
+                "docs/diagrams/architecture.png matches the implemented system",
+                "Exported again from architecture.drawio after any change"
+              ]
+            },
+            {
+              "title": "ERD, state diagram and wireframe images in docs/diagrams",
+              "labels": [
+                "area:docs"
+              ],
+              "ac": [
+                "Match the implemented schema"
+              ],
+              "owner": "M5"
+            },
+            {
+              "title": "Finalise specification (sync with implementation)",
+              "labels": [
+                "area:docs",
+                "priority:high"
+              ],
+              "ac": [
+                "Any divergence from design written down with reason"
+              ],
+              "owner": "M4"
+            },
+            {
+              "title": "README verified on a clean machine",
+              "labels": [
+                "area:docs",
+                "priority:high"
+              ],
+              "ac": [
+                "A member who did not write it runs it from scratch"
+              ],
+              "owner": "M5"
+            },
+            {
+              "title": "Contribution statement with PR links per member",
+              "labels": [
+                "area:docs",
+                "priority:high"
+              ],
+              "ac": [
+                "One page, every member signs off"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Demo & release",
+          "tasks": [
+            {
+              "title": "Always-on deployment: EC2 + own Tailscale sidecar (https://fieldforce.<tailnet>.ts.net)",
+              "labels": [
+                "area:devops",
+                "priority:high"
+              ],
+              "milestone": "M2 Beyond the brief & Polish",
+              "ac": [
+                "Follow docs/deployment-runbook.md §2–§3 exactly",
+                "Runs as its own Compose project (-p fieldforce); nothing else on the host is touched",
+                "Tailscale sidecar with hostname fieldforce, tag:fieldforce auth key in the server .env, funnel allowed in the tailnet policy",
+                "docker-compose.prod.yml sets mem_limit, cpus 1.0, restart: unless-stopped and log rotation",
+                "Production .env on the server only (APP_ENV=production, new secrets)",
+                "https://fieldforce.<tailnet>.ts.net works on a phone on mobile data and after a reboot",
+                "Link added to README; other services on the host still healthy after deploy",
+                "Server managed only through deploy/ff.sh; deploy/shell-guards.sh sourced in ~/.bashrc and tested (prune and funnel reset ask for confirmation)",
+                "Other monitoring stacks on the host filter to their own compose project; FieldForce containers absent from them"
+              ]
+            },
+            {
+              "title": "Deploy workflow: GitHub Actions over Tailscale (tag:ci) → ff up, on tag v* and manual run",
+              "labels": [
+                "area:devops"
+              ],
+              "milestone": "M2 Beyond the brief & Polish",
+              "ac": [
+                "Secrets set: EC2_TAILSCALE_HOST, EC2_USER, EC2_SSH_KEY (dedicated deploy key), TS_OAUTH_CLIENT_ID, TS_OAUTH_SECRET",
+                "Tailnet policy grants tag:ci → host tcp:22 only; security group unchanged",
+                "Workflow runs git pull && ./deploy/ff.sh up, then ff health",
+                "No secrets printed in logs"
+              ]
+            },
+            {
+              "title": "Live demo backup: lead laptop with Compose + Funnel, tested on a phone on mobile data",
+              "labels": [
+                "area:devops",
+                "priority:high"
+              ],
+              "milestone": "M2 Beyond the brief & Polish",
+              "ac": [
+                "GPS, camera, signature work on a real phone over HTTPS"
+              ],
+              "owner": "M5"
+            },
+            {
+              "title": "Demo script rehearsal (5–10 min) + viva prep per member",
+              "labels": [
+                "area:docs"
+              ],
+              "ac": [
+                "Timed run under 10 min",
+                "Each member answers 3 mock questions on their area"
+              ]
+            },
+            {
+              "title": "Tag v1.0.0, generate CHANGELOG, push images to GHCR (P2)",
+              "labels": [
+                "area:devops"
+              ],
+              "ac": [
+                "Release page exists with notes"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

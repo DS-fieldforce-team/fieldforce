@@ -1,0 +1,9 @@
+# Replace usernames. Owners are requested for review automatically.
+*                                   @M1-username
+/backend/app/services/job*        @M2-username
+/backend/app/repositories/        @M2-username
+/frontend/src/app/features/schedule/        @M3-username
+/frontend/src/app/features/field/           @M4-username
+/frontend/src/app/features/map/             @M5-username
+/.github/                           @M1-username
+/docs/                              @M1-username

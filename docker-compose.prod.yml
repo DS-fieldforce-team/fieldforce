@@ -1,0 +1,49 @@
+# Production overrides for the shared EC2 host. Used ONLY through deploy/ff.sh:
+#   docker compose -p fieldforce -f docker-compose.yml -f docker-compose.prod.yml ...
+# Keeps FieldForce isolated and bounded on a host that runs other projects.
+# See docs/deployment-runbook.md and ADR-0007.
+
+x-limits: &limits
+  restart: unless-stopped
+  cpus: 1.0
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  db:
+    <<: *limits
+    mem_limit: 512m
+    ports: !reset []            # never publish MySQL on the host
+
+  api:
+    <<: *limits
+    mem_limit: 384m
+    environment:
+      APP_ENV: production
+    ports: !reset []            # only reachable through web (nginx)
+
+  web:
+    <<: *limits
+    mem_limit: 64m
+    ports: !override
+      - "127.0.0.1:8081:80"     # local health checks only; public traffic comes via tailscale
+
+  tailscale:
+    <<: *limits
+    image: tailscale/tailscale:stable
+    hostname: fieldforce
+    mem_limit: 128m
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:?set TS_AUTHKEY in .env}
+      TS_HOSTNAME: fieldforce
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_USERSPACE: "true"
+    volumes:
+      - ts-state:/var/lib/tailscale
+      - ./deploy/tailscale/serve.json:/config/serve.json:ro
+    depends_on: [web]
+
+volumes:
+  ts-state:

@@ -1,0 +1,30 @@
+{
+  "_comment": "Fill in each member's GitHub username, then run bootstrap.py. M2-M5 assignment is provisional (13 Dec) - swap names here if the team decides differently. No roll numbers in this repo.",
+  "members": {
+    "M1": {
+      "name": "Maaz Hameed",
+      "role": "Project lead - DevOps, auth, users, release",
+      "github": "<github-username>"
+    },
+    "M2": {
+      "name": "Amos Shahzad",
+      "role": "Jobs domain & API - customers, sites, jobs, state machine, concurrency",
+      "github": "<github-username>"
+    },
+    "M3": {
+      "name": "Shehzad Shafique",
+      "role": "Planner web app - shared UI kit, schedule day/week, jobs, customers, sites",
+      "github": "<github-username>"
+    },
+    "M4": {
+      "name": "Hussain Raza",
+      "role": "Field mobile app - job flow, reports, photos, signature, offline",
+      "github": "<github-username>"
+    },
+    "M5": {
+      "name": "Moeed Zahid",
+      "role": "Location, duty, live map, dashboard, privacy",
+      "github": "<github-username>"
+    }
+  }
+}

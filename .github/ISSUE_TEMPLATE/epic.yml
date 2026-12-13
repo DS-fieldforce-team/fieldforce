@@ -1,0 +1,18 @@
+name: Epic
+description: A large area of work owned by one member (parent of features)
+title: "[Epic] "
+labels: ["type:epic"]
+type: Epic
+body:
+  - type: textarea
+    id: goal
+    attributes: { label: Goal, description: What this area delivers and why }
+    validations: { required: true }
+  - type: input
+    id: owner
+    attributes: { label: Owner }
+  - type: textarea
+    id: scope
+    attributes: { label: In scope / out of scope }
+  - type: markdown
+    attributes: { value: "Add features as **sub-issues** after creating this epic." }
