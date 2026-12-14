@@ -18,7 +18,7 @@ Target length **8 minutes** (limit 5–10). Each member presents their own area 
 | 0:00 | Maaz | Problem in one sentence; architecture diagram; repo: board, PRs, CI checks, commit history per member |
 | 1:00 | Maaz | Login as planner → lands on dashboard; login as field staff on phone → lands on My day; wrong password; role blocked (Swagger 403) |
 | 2:00 | M3 | Schedule day view: unassigned lane → create job → assign to Usman; week view |
-| 3:00 | M2 | **Two planners:** two browsers edit the same job → second gets "changed by …, Reload"; Swagger: try to start a Completed job → 409 |
+| 3:00 | M1 | **Two planners:** two browsers edit the same job → second gets "changed by …, Reload"; Swagger: try to start a Completed job → 409 |
 | 4:00 | M5 | Phone: go **On duty** → planner live map shows Usman; dashboard counters |
 | 5:00 | M4 | Phone: open job → Start → report: notes, photo, signature → Submit & complete. **Offline:** airplane mode, submit, see "1 pending", back online → sent |
 | 6:30 | M2/M3 | Planner job detail: status history timeline, photos, signature; dashboard "completed today" went up |

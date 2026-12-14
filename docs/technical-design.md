@@ -359,8 +359,8 @@ All config through environment variables, loaded and validated by `core/config.p
 
 | Area | Owner | Sections |
 |---|---|---|
-| Repo, CI, Docker, auth & security, README, deployment and shared-host isolation | M1 — Maaz Hameed | §1, §2, §6, §13, §14, ADR-0003, ADR-0007 |
-| Schema, migrations, seed, error handling, users/customers/sites/jobs API, state machine, concurrency | M2 — Amos Shahzad | §3, §5, §7, ADR-0001, ADR-0002, ADR-0004 |
+| Repo, CI, Docker, schema, error handling, state machine, concurrency, auth & security, README, deployment and shared-host isolation | M1 — Maaz Hameed | §1, §2, §5, §6, §7, §13, §14, ADR-0003, ADR-0004, ADR-0007 |
+| Seed data, Swagger, users/customers/sites/jobs API, status history | M2 — Amos Shahzad | §3, ADR-0001, ADR-0002 |
 | Angular app, shared UI kit, planner screens, nginx headers | M3 — Shehzad Shafique | §4, §6.3, ui-design-system.md |
 | Field app, reports & file storage, offline outbox | M4 — Hussain Raza | §9, §11, ADR-0006 |
 | Duty, location, live map, dashboard, privacy, logging, rate limiting | M5 — Moeed Zahid | §8, §10, ADR-0005 |

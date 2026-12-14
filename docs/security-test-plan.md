@@ -44,7 +44,7 @@
 | Z2 | FieldStaff calls each planner/admin endpoint (users, customers, sites write, jobs list, assign, map, dashboard) | M1 | 403 for every one (parametrised test) |
 | Z3 | Planner calls user-management endpoints | M1 | 403 |
 | Z4 | FieldStaff A opens FieldStaff B's job, history, report and photo by id | M2, M4 | 404 (don't reveal that it exists) |
-| Z5 | FieldStaff A starts / completes / fails B's job | M2 | 403 |
+| Z5 | FieldStaff A starts / completes / fails B's job | M1 | 403 |
 | Z6 | FieldStaff sends `role: "Admin"` or `is_active` in any body they can post | M1 | Field ignored or 400; role unchanged in DB |
 | Z7 | FieldStaff posts a location while off duty | M5 | 403 `NOT_ON_DUTY`, nothing stored |
 | Z8 | FieldStaff reads `/api/locations/current` | M5 | 403 |
