@@ -1,0 +1,14 @@
+# Run by frontend/.husky/pre-commit; do not use "pre-commit install".
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --project backend ruff check --fix
+        language: system
+        files: ^backend/.*\.py$
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --project backend ruff format
+        language: system
+        files: ^backend/.*\.py$

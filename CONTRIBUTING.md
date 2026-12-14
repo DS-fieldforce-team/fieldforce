@@ -76,6 +76,8 @@ See the [README](README.md). Short version:
 cp .env.example .env      # fill in values
 docker compose up --build # web: http://localhost  · swagger: http://localhost/swagger
 ```
+Turn on the commit checks once per clone: `cd backend && uv sync`, then `cd ../frontend && npm ci`. Git then rejects a bad commit message and formats staged files.
+
 For fast frontend work, run `npm start` in `frontend/` (proxy to the API is configured in `proxy.conf.json`).
 
 ## 7. Which address to open (cookies, GPS, camera)
