@@ -10,7 +10,11 @@ from app.core.config import get_settings
 def get_engine() -> AsyncEngine:
     """The shared connection pool."""
     url = get_settings().database_url.get_secret_value()
-    return create_async_engine(url, pool_pre_ping=True)
+    # MySQL 8.4 password login without TLS needs the server's public key. Safe here:
+    # the database is only reachable on the private Docker network.
+    return create_async_engine(
+        url, pool_pre_ping=True, connect_args={"allow_public_key_retrieval": True}
+    )
 
 
 async def ping_database() -> None:
