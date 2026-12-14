@@ -55,7 +55,7 @@ The shell guards block the first three groups unless you type the host's name. T
 ### 3.1 Get the code
 ```bash
 ssh -i <key>.pem ubuntu@<server-ip>
-git clone https://github.com/<org>/fieldforce.git ~/fieldforce
+git clone https://github.com/DS-fieldforce-team/fieldforce.git ~/fieldforce
 cd ~/fieldforce
 ```
 

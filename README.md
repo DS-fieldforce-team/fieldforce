@@ -1,6 +1,6 @@
 # FieldForce — Field Force Scheduling & Tracking
 
-[![CI](https://github.com/ORG/fieldforce/actions/workflows/ci.yml/badge.svg)](https://github.com/ORG/fieldforce/actions/workflows/ci.yml)
+[![CI](https://github.com/DS-fieldforce-team/fieldforce/actions/workflows/ci.yml/badge.svg)](https://github.com/DS-fieldforce-team/fieldforce/actions/workflows/ci.yml)
 
 Planners assign jobs to field staff; staff carry them out from their phones and record notes, photos and a customer signature; the office watches progress on a live map and dashboard.
 
@@ -13,7 +13,7 @@ DI-322 Web Technologies — Project 3 · Angular + Python FastAPI (hand-written 
 **Prerequisites:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine + Compose v2) and Git. Nothing else.
 
 ```bash
-git clone https://github.com/ORG/fieldforce.git
+git clone https://github.com/DS-fieldforce-team/fieldforce.git
 cd fieldforce
 cp .env.example .env          # Windows PowerShell: copy .env.example .env
 # edit .env: set MYSQL_ROOT_PASSWORD, DATABASE_URL password and JWT_SECRET (32+ random characters)

@@ -4,27 +4,27 @@
     "M1": {
       "name": "Maaz Hameed",
       "role": "Project lead - DevOps, auth, users, release",
-      "github": "<github-username>"
+      "github": "maazhameed-py"
     },
     "M2": {
       "name": "Amos Shahzad",
       "role": "Jobs domain & API - customers, sites, jobs, state machine, concurrency",
-      "github": "<github-username>"
+      "github": "AmosShehzad"
     },
     "M3": {
       "name": "Shehzad Shafique",
       "role": "Planner web app - shared UI kit, schedule day/week, jobs, customers, sites",
-      "github": "<github-username>"
+      "github": "Shahzad-Shafiq"
     },
     "M4": {
       "name": "Hussain Raza",
       "role": "Field mobile app - job flow, reports, photos, signature, offline",
-      "github": "<github-username>"
+      "github": "syedHussainRaza321"
     },
     "M5": {
       "name": "Moeed Zahid",
       "role": "Location, duty, live map, dashboard, privacy",
-      "github": "<github-username>"
+      "github": "mmoeedz"
     }
   }
 }

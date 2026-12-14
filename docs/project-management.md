@@ -111,8 +111,8 @@ The lead owns deployment; every step is in [deployment-runbook.md](deployment-ru
 ```bash
 gh auth login                                   # once
 # fill scripts/github/team.json with GitHub usernames
-python scripts/github/bootstrap.py --repo ORG/fieldforce --dry-run
-python scripts/github/bootstrap.py --repo ORG/fieldforce
+python scripts/github/bootstrap.py --repo DS-fieldforce-team/fieldforce --dry-run
+python scripts/github/bootstrap.py --repo DS-fieldforce-team/fieldforce
 # after the first CI run on main:
-python scripts/github/bootstrap.py --repo ORG/fieldforce --only-protect
+python scripts/github/bootstrap.py --repo DS-fieldforce-team/fieldforce --only-protect
 ```
