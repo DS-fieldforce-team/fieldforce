@@ -13,7 +13,7 @@ Repo, CI, Docker Compose, walking skeleton, quality gates. Everything the rest o
 | Task | Owner | Labels | Milestone | Acceptance criteria |
 |---|---|---|---|---|
 | Create GitHub org, repo, Project board, invite members | M1 | area:devops, priority:high | M0 Foundations | ☐ All 5 members have write access<br>☐ Board has columns Todo / In progress / In review / Done<br>☐ Bootstrap script run: labels, milestones, issues exist |
-| Enable branch protection on main | M1 | area:devops, priority:high | M0 Foundations | ☐ No direct pushes<br>☐ 1 approving review required<br>☐ CI status checks required<br>☐ Squash merge only |
+| Enable branch protection on main | M1 | area:devops, priority:high | M0 Foundations | ☐ No direct pushes<br>☐ Pull request required, no approval needed<br>☐ CI status checks required<br>☐ Squash merge only |
 | Add .editorconfig, .gitignore, .env.example, commitlint + pre-commit hooks (Husky for frontend, pre-commit/ruff for backend) | M1 | area:devops | M0 Foundations | ☐ Bad commit message is rejected locally<br>☐ ruff (backend) and Prettier (frontend) run on staged files |
 
 ### Feature: Walking skeleton (end to end)

@@ -228,7 +228,7 @@ def protect_main(gh: GH) -> None:
         "required_status_checks": {"strict": True, "contexts": REQUIRED_CHECKS},
         "enforce_admins": False,
         "required_pull_request_reviews": {
-            "required_approving_review_count": 1,
+            "required_approving_review_count": 0,
             "dismiss_stale_reviews": True,
             "require_code_owner_reviews": False,
         },

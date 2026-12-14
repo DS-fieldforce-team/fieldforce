@@ -33,7 +33,7 @@
               ],
               "ac": [
                 "No direct pushes",
-                "1 approving review required",
+                "Pull request required, no approval needed",
                 "CI status checks required",
                 "Squash merge only"
               ]

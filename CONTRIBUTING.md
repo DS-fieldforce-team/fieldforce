@@ -22,7 +22,7 @@ Trunk-based: one short-lived branch per issue → PR → `main` (always runnable
    ```
    Format: `type(scope): imperative summary` (≤ 72 chars). Scopes: `auth, users, customers, sites, jobs, schedule, field, report, location, map, dashboard, db, ci, docker, docs`.
 4. **Push and open a PR** into `main`. Fill in the template. Put `Closes #42` in the description.
-5. **Get one approving review** from someone else. CI must be green.
+5. **Wait for CI to be green.** A review is not required; ask for one when you want a second pair of eyes.
 6. **Squash-merge** (the PR title becomes the commit, so it must be a Conventional Commit). Delete the branch.
 7. The issue closes automatically and moves to **Done**.
 
@@ -31,10 +31,9 @@ Trunk-based: one short-lived branch per issue → PR → `main` (always runnable
 ## 2. Pull request rules
 
 - One PR = one issue. Aim for **< 400 changed lines**. Big feature → several PRs.
-- PR open → reviewer assigned within **4 hours** during build days.
-- Reviewer checks: does it work (pull and run if UI), layering respected, no secrets, tests for logic, docs updated, UI has loading/empty/error states.
-- Use GitHub "Request changes" for must-fix; prefix optional comments with `nit:`.
-- The **author** merges after approval, not the reviewer.
+- Run the app and your tests before you push. The pre-push check runs lint and tests and stops the push if they fail.
+- Before merging, check your own diff: it works (run it if UI), layering respected, no secrets, tests for logic, docs updated, UI has loading/empty/error states.
+- The **author** merges, once CI is green.
 - Never push directly to `main` (branch protection blocks it anyway).
 
 ## 3. Definition of Done
@@ -48,7 +47,7 @@ A task is done only when:
 - [ ] Schema change → new migration file (never edit an old one)
 - [ ] No secrets, no `console.log`, no commented-out code
 - [ ] New route → it has auth, role and CSRF dependencies, and a security test (see `docs/security-test-plan.md`)
-- [ ] Reviewed and merged; issue closed
+- [ ] CI green and merged; issue closed
 
 ## 4. Code style
 
@@ -76,7 +75,7 @@ See the [README](README.md). Short version:
 cp .env.example .env      # fill in values
 docker compose up --build # web: http://localhost  · swagger: http://localhost/swagger
 ```
-Turn on the commit checks once per clone: `cd backend && uv sync`, then `cd ../frontend && npm ci`. Git then rejects a bad commit message and formats staged files.
+Turn on the commit checks once per clone: `cd backend && uv sync`, then `cd ../frontend && npm ci`. Git then rejects a bad commit message, formats staged files, and runs lint and tests before every push.
 
 For fast frontend work, run `npm start` in `frontend/` (proxy to the API is configured in `proxy.conf.json`).
 
