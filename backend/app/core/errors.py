@@ -1,0 +1,61 @@
+"""Every error leaves the API as RFC 7807 ProblemDetails (technical-design §7)."""
+
+import logging
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+from app.domain.exceptions import DomainError
+
+logger = logging.getLogger(__name__)
+
+_HTTP_CODES = {401: "UNAUTHORIZED", 403: "FORBIDDEN", 404: "NOT_FOUND", 429: "RATE_LIMITED"}
+
+
+def problem(status: int, code: str, title: str, detail: str, **extra: Any) -> JSONResponse:
+    """Build one ProblemDetails response."""
+    body = {
+        "type": f"https://fieldforce/errors/{code.lower().replace('_', '-')}",
+        "title": title,
+        "status": status,
+        "code": code,
+        "detail": detail,
+        **extra,
+    }
+    return JSONResponse(body, status_code=status, media_type="application/problem+json")
+
+
+async def _domain_error(_: Request, exc: DomainError) -> JSONResponse:
+    return problem(exc.status, exc.code, exc.title, exc.detail)
+
+
+async def _http_error(_: Request, exc: HTTPException) -> JSONResponse:
+    code = _HTTP_CODES.get(exc.status_code, "HTTP_ERROR")
+    return problem(exc.status_code, code, str(exc.detail), str(exc.detail))
+
+
+async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    errors: dict[str, list[str]] = {}
+    for error in exc.errors():
+        # loc is ("body", "title"); drop the source so the key matches the form field
+        field = ".".join(str(part) for part in error["loc"][1:]) or str(error["loc"][0])
+        errors.setdefault(field, []).append(error["msg"])
+    return problem(
+        400, "VALIDATION_FAILED", "Validation failed", "Check the fields.", errors=errors
+    )
+
+
+async def _unexpected_error(_: Request, exc: Exception) -> JSONResponse:
+    logger.error("Unhandled error", exc_info=exc)
+    return problem(500, "INTERNAL_ERROR", "Unexpected error", "Something went wrong.")
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    """Attach the handlers to the app."""
+    app.add_exception_handler(DomainError, _domain_error)  # type: ignore[arg-type]
+    app.add_exception_handler(HTTPException, _http_error)  # type: ignore[arg-type]
+    app.add_exception_handler(RequestValidationError, _validation_error)  # type: ignore[arg-type]
+    app.add_exception_handler(Exception, _unexpected_error)

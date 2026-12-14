@@ -1,0 +1,62 @@
+[project]
+name = "fieldforce-api"
+version = "0.1.0"
+description = "FieldForce API"
+requires-python = "==3.12.*"
+dependencies = [
+    "alembic>=1.20.1",
+    "apscheduler>=3.11.3",
+    "asyncmy>=0.3.0",
+    "bcrypt>=5.1.0",
+    "cryptography>=51.0.1",
+    "fastapi>=0.168.0",
+    "pillow>=13.0.0",
+    "pydantic-settings>=2.16.4",
+    "pyjwt>=2.15.1",
+    "python-multipart>=0.0.34",
+    "slowapi>=0.1.10",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "structlog>=26.1.0",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "mypy>=2.4.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.7",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "TID", "ASYNC"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"sqlalchemy.text".msg = "Write SQL only in app/repositories/ (see technical-design §3.2)"
+
+[tool.ruff.lint.per-file-ignores]
+"app/repositories/**" = ["TID251"]
+"app/db/**" = ["TID251"]
+"tests/**" = ["S101", "S105", "S106", "TID251"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.mypy]
+plugins = ["pydantic.mypy"]
