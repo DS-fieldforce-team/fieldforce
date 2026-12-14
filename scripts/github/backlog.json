@@ -1076,16 +1076,6 @@
               "owner": "M5"
             },
             {
-              "title": "Demo script rehearsal (5–10 min) + viva prep per member",
-              "labels": [
-                "area:docs"
-              ],
-              "ac": [
-                "Timed run under 10 min",
-                "Each member answers 3 mock questions on their area"
-              ]
-            },
-            {
               "title": "Tag v1.0.0, generate CHANGELOG, push images to GHCR (P2)",
               "labels": [
                 "area:devops"
