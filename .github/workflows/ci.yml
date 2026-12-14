@@ -33,8 +33,11 @@ jobs:
         run: |
           if grep -rnE "^\s*(from|import)\s+sqlalchemy\.orm|DeclarativeBase|declarative_base" app; then
             echo "ORM is not allowed - write SQL by hand in app/repositories/"; exit 1; fi
+      - run: uv run mypy app
       - name: Dependency vulnerabilities (pip-audit)
-        run: uvx pip-audit --strict
+        run: |
+          uv export --frozen --no-emit-project --all-groups -o "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit --strict -r "$RUNNER_TEMP/requirements.txt"
       - run: uv run pytest --cov=app --cov-report=term --junitxml=test-results.xml
       - uses: actions/upload-artifact@v4
         if: always()
@@ -62,7 +65,7 @@ jobs:
           if grep -rnE "https?://(localhost|127\.0\.0\.1)" src --include=*.ts; then
             echo "Use relative '/api' URLs - see CONTRIBUTING section 7"; exit 1; fi
       - run: npx prettier --check "src/**/*.{ts,html,scss}"
-      - run: npm test -- --watch=false --browsers=ChromeHeadless
+      - run: npm test -- --watch=false
       - run: npm run build
 
   docker:
