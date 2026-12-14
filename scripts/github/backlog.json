@@ -146,7 +146,8 @@
               "owner": "M3",
               "ac": [
                 "One mock per API group returning api-contract.md shapes",
-                "Each feature switches to the real HttpClient service by changing one provider"
+                "Each feature switches to the real HttpClient service by changing one provider",
+                "Each fake is removed when its real API is merged; no screen uses a fake at release"
               ]
             }
           ]
