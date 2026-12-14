@@ -6,17 +6,30 @@ class DomainError(Exception):
     code = "BAD_REQUEST"
     title = "Bad request"
 
-    def __init__(self, detail: str | None = None) -> None:
+    def __init__(self, detail: str | None = None, **extra: object) -> None:
         super().__init__(detail or self.title)
         self.detail = detail or self.title
+        self.extra = extra  # added to the response body, e.g. the current job on a conflict
 
 
 class UnauthorizedError(DomainError):
     status, code, title = 401, "UNAUTHORIZED", "Not logged in"
 
 
+class InvalidCredentialsError(DomainError):
+    status, code, title = 401, "INVALID_CREDENTIALS", "Wrong email or password"
+
+
+class CsrfError(DomainError):
+    status, code, title = 400, "CSRF_FAILED", "CSRF check failed"
+
+
 class ForbiddenError(DomainError):
     status, code, title = 403, "FORBIDDEN", "Not allowed"
+
+
+class NotOnDutyError(DomainError):
+    status, code, title = 403, "NOT_ON_DUTY", "You are not on duty"
 
 
 class NotFoundError(DomainError):
@@ -25,6 +38,10 @@ class NotFoundError(DomainError):
 
 class InvalidTransitionError(DomainError):
     status, code, title = 409, "INVALID_TRANSITION", "Invalid status transition"
+
+    def __init__(self, from_status: str, to_status: str) -> None:
+        detail = f"A {from_status} job cannot become {to_status}."
+        super().__init__(detail, **{"from": from_status, "to": to_status})
 
 
 class ConcurrencyError(DomainError):

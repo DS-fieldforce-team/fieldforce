@@ -29,7 +29,7 @@ def problem(status: int, code: str, title: str, detail: str, **extra: Any) -> JS
 
 
 async def _domain_error(_: Request, exc: DomainError) -> JSONResponse:
-    return problem(exc.status, exc.code, exc.title, exc.detail)
+    return problem(exc.status, exc.code, exc.title, exc.detail, **exc.extra)
 
 
 async def _http_error(_: Request, exc: HTTPException) -> JSONResponse:
@@ -42,6 +42,8 @@ async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResp
     for error in exc.errors():
         # loc is ("body", "title"); drop the source so the key matches the form field
         field = ".".join(str(part) for part in error["loc"][1:]) or str(error["loc"][0])
+        if error["type"] == "json_invalid":
+            field = "body"  # loc holds a character position here, not a field name
         errors.setdefault(field, []).append(error["msg"])
     return problem(
         400, "VALIDATION_FAILED", "Validation failed", "Check the fields.", errors=errors
