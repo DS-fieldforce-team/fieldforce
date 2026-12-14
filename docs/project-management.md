@@ -64,6 +64,11 @@ Useful views:
 
 Everyone also: tests for their own services, Swagger summaries for their routes, security tests Z/D for their routes, their part of the spec.
 
+**M4 — Hussain, first steps:**
+1. Accept the GitHub invite and set up the project ([CONTRIBUTING.md](../CONTRIBUTING.md) §6).
+2. Assign yourself your issues: #43, #53, #54, #83–#93, #115.
+3. Start with **#85, the My day screen**, using mock data shaped like the [API contract](api-contract.md).
+
 ## 6. Who waits for whom — and how nobody does
 
 After the lead's setup (repo + board + invites, evening of 14 Dec), **all five start the same day**. The rule that makes this possible: **build against the agreed contract, not against each other's finished code.**
