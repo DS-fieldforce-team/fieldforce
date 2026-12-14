@@ -48,4 +48,4 @@ python scripts/github/bootstrap.py --repo fieldforce-team/fieldforce --only-prot
 Repo *Settings → Code security*: enable **Dependabot alerts**, **secret scanning** and **push protection**.
 
 ## 8. Hand-over message to the team
-> Repo is ready: <link>. Read `CONTRIBUTING.md` and `docs/README.md` (20 min). Your epic is assigned to you on the board. Install the VS Code extensions it recommends. Start with the highest-priority task in **M1 Core** assigned to you: branch → PR → review → squash merge. Stand-up daily at 10:00.
+> Repo is ready: <link>. Read `CONTRIBUTING.md` and `docs/README.md` (20 min). Your epic is assigned to you on the board. Install the VS Code extensions it recommends. Start with the highest-priority task in **M1 Core** assigned to you: branch → PR → CI green → squash merge. Stand-up daily at 10:00.
