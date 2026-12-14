@@ -56,9 +56,9 @@ Useful views:
 
 | Member | Area | Tasks |
 |---|---|---|
-| M1 — Maaz Hameed (Lead) | Repo & GitHub setup, FastAPI scaffold, Docker Compose, CI, **auth & security** (login, JWT cookie, CSRF, revocation, security tests A/C), **deployment** (shared EC2 host, Tailscale sidecar, deploy workflow), release, contribution statement, demo | 19 (many are small setup tasks) |
-| M2 — Amos Shahzad | **Database & core API**: Alembic + schema + seed, Swagger, error handlers, users/customers/sites/jobs APIs, **job state machine**, status history, **two-planner locking**, unit/integration tests | 16 |
-| M3 — Shehzad Shafique | **Planner web UI**: Angular scaffold, shared UI kit, layout, schedule day/week, jobs/customers/sites/users screens, nginx security headers, Playwright E2E | 13 |
+| M1 — Maaz Hameed (Lead) | Repo & GitHub setup, FastAPI and Angular scaffolds, **0001 database schema**, ProblemDetails error handlers, Docker Compose, CI, **job state machine**, status actions, **two-planner locking**, **auth & security** (login, JWT cookie, CSRF, revocation, security tests A/C), **deployment** (shared EC2 host, Tailscale sidecar, deploy workflow), release, contribution statement, demo | 26 (many are small setup tasks) |
+| M2 — Amos Shahzad | **Database & core API**: seed data, Swagger, users/customers/sites/jobs APIs, status history, unit/integration tests | 11 |
+| M3 — Shehzad Shafique | **Planner web UI**: shared UI kit, layout, schedule day/week, jobs/customers/sites/users screens, nginx security headers, Playwright E2E | 13 |
 | M4 — Hussain Raza | **Field phone app**: my day, job detail, fail, report (photos, signature) + **report API**, **offline outbox/PWA**, authorization & input security tests, final spec, pre-demo security check | 11 |
 | M5 — Moeed Zahid | **Location & monitoring**: duty + location APIs, geolocation, live map, dashboard API + screen, **privacy** jobs, logging + correlation id, login rate limiting, diagrams, README clean-machine test, demo backup laptop | 13 |
 
@@ -71,9 +71,9 @@ After the lead's setup (repo + board + invites, evening of 14 Dec), **all five s
 ### Day 1 (14 Dec, M0) — all in parallel
 | Who | Does | Needs nobody because… |
 |---|---|---|
-| M1 | FastAPI scaffold, Docker Compose, CI; pushes a **stub `get_current_user`** dependency (dev-only, returns a fixed test user per role) by midday | — |
-| M2 | Alembic + **0001 schema for all tables** + seed data | Schema is fully specified in spec §5 |
-| M3 | Angular scaffold + theme tokens from the UI design system | Mockups + design system are done |
+| M1 | FastAPI and Angular scaffolds, **0001 schema for all tables**, Docker Compose, CI; pushes a **stub `get_current_user`** dependency (dev-only, returns a fixed test user per role) by midday | — |
+| M2 | Seed data | Schema arrives with M1's 0001 |
+| M3 | Shared UI kit + theme tokens from the UI design system | Mockups + design system are done |
 | M4 | Field screens' components with **mock data** shaped like the API contract | API contract is fixed |
 | M5 | Duty/location Pydantic models + SQL; live map component with mock positions | API contract + schema spec |
 
@@ -81,10 +81,10 @@ After the lead's setup (repo + board + invites, evening of 14 Dec), **all five s
 | Needed by | Depends on | Unblocked by | When the real thing lands |
 |---|---|---|---|
 | Every API route | Auth dependency (M1) | **Stub `get_current_user`** with the same signature; real JWT version swaps in without touching anyone's routes | 15 Dec |
-| Every repository | Tables (M2) | 0001 schema covers **all** tables on day 1 | 14 Dec |
+| Every repository | Tables (M1) | 0001 schema covers **all** tables on day 1 | 14 Dec |
 | M3, M4, M5 frontends | Their APIs | **Mock services** in Angular returning API-contract-shaped data; switch to `HttpClient` when the route merges | 15–16 Dec |
 | All screens | Shared UI kit (M3) | Use plain Angular Material until then; swap components in | 15 Dec noon |
-| M4 "Complete job" | Status endpoints (M2) | M2 builds status endpoints **first** on 15 Dec | 15 Dec |
+| M4 "Complete job" | Status endpoints (M1) | M1 builds status endpoints **first** on 15 Dec | 15 Dec |
 | M5 map popup "current job" | Jobs data (M2) | M5 writes its own join in the location repository | — |
 | Testing as each role in the UI | Real login (M1) | Stub user via dev-only setting `DEV_FAKE_ROLE` (refused at startup when `APP_ENV=production`; covered by security test A14) | 15 Dec |
 

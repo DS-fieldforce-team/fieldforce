@@ -21,11 +21,11 @@ Repo, CI, Docker Compose, walking skeleton, quality gates. Everything the rest o
 |---|---|---|---|---|
 | Scaffold FastAPI backend (uv, pyproject, app/ layers, tests/, ruff, pytest) | M1 | area:backend, priority:high | M0 Foundations | ☐ uv run pytest and uv run ruff check pass<br>☐ Folders follow technical-design §3: api/routes, services, repositories, domain, core, db<br>☐ create_app() factory with /api/health<br>☐ pyproject.toml has the Ruff config from technical-design §3.2 (S rules, banned sqlalchemy.text outside repositories/db) |
 | Unblock the team: stub get_current_user + DEV_FAKE_ROLE (dev only) | M1 | area:backend, priority:high | M0 Foundations | ☐ Same function signature as the real dependency, so routes never change<br>☐ Only active when APP_ENV=development; API refuses to start with DEV_FAKE_ROLE set in production<br>☐ Pushed to main by midday 14 Dec |
-| Scaffold Angular app with Material, routing, PWA, ESLint, Prettier | M3 | area:frontend, priority:high | M0 Foundations | ☐ npm run build and lint pass<br>☐ App shell with toolbar and empty routes<br>☐ proxy.conf.json proxies /api so dev uses one origin (cookie auth)<br>☐ environment apiBaseUrl is exactly '/api' (no host); ESLint no-restricted-syntax rule fails on string literals starting with 'http://localhost' or 'http://127.0.0.1'<br>☐ ng serve binds to localhost only (default) so the dev server cannot be opened from a Wi-Fi IP |
+| Scaffold Angular app with Material, routing, PWA, ESLint, Prettier | M1 | area:frontend, priority:high | M0 Foundations | ☐ npm run build and lint pass<br>☐ App shell with toolbar and empty routes<br>☐ proxy.conf.json proxies /api so dev uses one origin (cookie auth)<br>☐ environment apiBaseUrl is exactly '/api' (no host); ESLint no-restricted-syntax rule fails on string literals starting with 'http://localhost' or 'http://127.0.0.1'<br>☐ ng serve binds to localhost only (default) so the dev server cannot be opened from a Wi-Fi IP |
 | Docker Compose: db + api + web (nginx proxy /api, /swagger) | M1 | area:devops, priority:high | M0 Foundations | ☐ docker compose up --build works on a clean machine<br>☐ Healthchecks on db and api<br>☐ Uploads stored in a named volume<br>☐ web published as 127.0.0.1:${WEB_PORT}:80 (not reachable from Wi-Fi IPs; Tailscale Funnel still works because it proxies to localhost)<br>☐ api and db have no published ports (only reachable through nginx / the Docker network)<br>☐ API adds no CORS middleware, so any cross-origin call fails immediately in development<br>☐ api image: python:3.12-slim, runs 'alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000' |
-| Alembic setup (raw SQL migrations) + 0001 initial schema | M2 | area:db, priority:high | M0 Foundations | ☐ All tables from spec §5 created by alembic upgrade head<br>☐ API container runs migrations before Uvicorn starts<br>☐ No autogenerate, no ORM metadata |
+| Alembic setup (raw SQL migrations) + 0001 initial schema | M1 | area:db, priority:high | M0 Foundations | ☐ All tables from spec §5 created by alembic upgrade head<br>☐ API container runs migrations before Uvicorn starts<br>☐ No autogenerate, no ORM metadata |
 | Swagger at /swagger with Authorize button, tags, summaries and examples | M2 | area:backend | M0 Foundations | ☐ /swagger loads through nginx<br>☐ Every route has a summary and response models<br>☐ Error responses (ProblemDetails) documented |
-| Angular mock services for every API in the contract (switchable per feature) | M3 | area:frontend, priority:high | M0 Foundations | ☐ One mock per API group returning api-contract.md shapes<br>☐ Each feature switches to the real HttpClient service by changing one provider |
+| Angular mock services for every API in the contract (switchable per feature) | M3 | area:frontend, priority:high | M0 Foundations | ☐ One mock per API group returning api-contract.md shapes<br>☐ Each feature switches to the real HttpClient service by changing one provider<br>☐ Each fake is removed when its real API is merged; no screen uses a fake at release |
 
 ### Feature: CI & quality gates
 | Task | Owner | Labels | Milestone | Acceptance criteria |
@@ -57,7 +57,7 @@ Login, JWT, roles enforced on the server, role-based landing, admin user managem
 ### Feature: Cross-cutting backend
 | Task | Owner | Labels | Milestone | Acceptance criteria |
 |---|---|---|---|---|
-| Exception handlers → ProblemDetails with codes (incl. 422 → 400 VALIDATION_FAILED) | M2 | area:backend, priority:high | M1 Core | ☐ No stack trace reaches client<br>☐ Codes as in technical-design §7 |
+| Exception handlers → ProblemDetails with codes (incl. 422 → 400 VALIDATION_FAILED) | M1 | area:backend, priority:high | M1 Core | ☐ No stack trace reaches client<br>☐ Codes as in technical-design §7 |
 | structlog request logging + correlation ID + /health endpoints | M5 | area:backend | M1 Core | ☐ Each log line has correlationId<br>☐ /api/health/ready fails when MySQL is down<br>☐ No headers or auth bodies logged |
 | Seed data migration (users, customers, sites, jobs this week) | M2 | area:db | M1 Core | ☐ Demo logins listed in README work<br>☐ Jobs in every status exist for today |
 
@@ -65,7 +65,7 @@ Login, JWT, roles enforced on the server, role-based landing, admin user managem
 | Task | Owner | Labels | Milestone | Acceptance criteria |
 |---|---|---|---|---|
 | Security test suite: authentication and CSRF (docs/security-test-plan.md A1–A14, C1–C8) | M1 | area:backend, type:security, type:test, priority:high | M2 Beyond the brief & Polish | ☐ Every test in sections A and C exists in backend/tests/security/ and passes in CI<br>☐ Route-coverage tests C8 and Z1 fail if a new route lacks auth or CSRF |
-| Security test suite: authorization, IDOR and input (Z1–Z8, D1–D8) — each owner adds tests for their routes | M4 | area:backend, type:security, type:test, priority:high | M2 Beyond the brief & Polish | ☐ M2: Z4, Z5, D1, D6, D7<br>☐ M4: Z4 (reports/files), D2–D5<br>☐ M5: Z7, Z8<br>☐ M1: Z1–Z3, Z6, D8 |
+| Security test suite: authorization, IDOR and input (Z1–Z8, D1–D8) — each owner adds tests for their routes | M4 | area:backend, type:security, type:test, priority:high | M2 Beyond the brief & Polish | ☐ M1: Z5<br>☐ M2: Z4, D1, D6, D7<br>☐ M4: Z4 (reports/files), D2–D5<br>☐ M5: Z7, Z8<br>☐ M1: Z1–Z3, Z6, D8 |
 | Pre-demo security check: DevTools checklist + OWASP ZAP baseline scan | M4 | area:devops, type:security | M3 Release | ☐ Checklist in security-test-plan §3 all ticked<br>☐ ZAP baseline report has no High findings; Mediums fixed or written down with a reason |
 
 ## E3 — Jobs Domain & API  ·  epic owner M2  ·  M1 Core
@@ -87,14 +87,14 @@ Customers, sites, jobs, the status state machine, status history and concurrency
 ### Feature: Status flow
 | Task | Owner | Labels | Milestone | Acceptance criteria |
 |---|---|---|---|---|
-| JobStateMachine + unit tests for every transition | M2 | area:backend, priority:high, type:test | M1 Core | ☐ Every allowed and forbidden transition has a pytest case (parametrised)<br>☐ Completed job cannot be started (409 INVALID_TRANSITION) |
-| Status endpoints: assign/unassign/start/complete/fail + history writes in one transaction | M2 | area:backend, priority:high | M1 Core | ☐ History row for every change<br>☐ Only assignee can start/complete/fail<br>☐ Complete requires a report<br>☐ Fail requires reason |
+| JobStateMachine + unit tests for every transition | M1 | area:backend, priority:high, type:test | M1 Core | ☐ Every allowed and forbidden transition has a pytest case (parametrised)<br>☐ Completed job cannot be started (409 INVALID_TRANSITION) |
+| Status endpoints: assign/unassign/start/complete/fail + history writes in one transaction | M1 | area:backend, priority:high | M1 Core | ☐ History row for every change<br>☐ Only assignee can start/complete/fail<br>☐ Complete requires a report<br>☐ Fail requires reason |
 | GET /jobs/{id}/history | M2 | area:backend | M1 Core | ☐ Ordered oldest → newest with changedBy name |
 
 ### Feature: Concurrency (two planners, one job)
 | Task | Owner | Labels | Milestone | Acceptance criteria |
 |---|---|---|---|---|
-| Optimistic locking with version column → 409 CONCURRENT_MODIFICATION | M2 | area:backend, priority:high | M1 Core | ☐ Stale version update affects 0 rows and returns 409 with current job<br>☐ Integration or unit test proves it |
+| Optimistic locking with version column → 409 CONCURRENT_MODIFICATION | M1 | area:backend, priority:high | M1 Core | ☐ Stale version update affects 0 rows and returns 409 with current job<br>☐ Integration or unit test proves it |
 
 ## E4 — Planner Web App  ·  epic owner M3  ·  M1 Core
 Office-side screens: schedule day/week, jobs, customers, sites.

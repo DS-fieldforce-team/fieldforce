@@ -92,7 +92,7 @@
                 "environment apiBaseUrl is exactly '/api' (no host); ESLint no-restricted-syntax rule fails on string literals starting with 'http://localhost' or 'http://127.0.0.1'",
                 "ng serve binds to localhost only (default) so the dev server cannot be opened from a Wi-Fi IP"
               ],
-              "owner": "M3",
+              "owner": "M1",
               "milestone": "M0 Foundations"
             },
             {
@@ -122,7 +122,7 @@
                 "API container runs migrations before Uvicorn starts",
                 "No autogenerate, no ORM metadata"
               ],
-              "owner": "M2",
+              "owner": "M1",
               "milestone": "M0 Foundations"
             },
             {
@@ -146,7 +146,8 @@
               "owner": "M3",
               "ac": [
                 "One mock per API group returning api-contract.md shapes",
-                "Each feature switches to the real HttpClient service by changing one provider"
+                "Each feature switches to the real HttpClient service by changing one provider",
+                "Each fake is removed when its real API is merged; no screen uses a fake at release"
               ]
             }
           ]
@@ -348,7 +349,7 @@
                 "No stack trace reaches client",
                 "Codes as in technical-design §7"
               ],
-              "owner": "M2"
+              "owner": "M1"
             },
             {
               "title": "structlog request logging + correlation ID + /health endpoints",
@@ -402,7 +403,8 @@
               ],
               "milestone": "M2 Beyond the brief & Polish",
               "ac": [
-                "M2: Z4, Z5, D1, D6, D7",
+                "M1: Z5",
+                "M2: Z4, D1, D6, D7",
                 "M4: Z4 (reports/files), D2–D5",
                 "M5: Z7, Z8",
                 "M1: Z1–Z3, Z6, D8"
@@ -505,6 +507,7 @@
           "tasks": [
             {
               "title": "JobStateMachine + unit tests for every transition",
+              "owner": "M1",
               "labels": [
                 "area:backend",
                 "priority:high",
@@ -517,6 +520,7 @@
             },
             {
               "title": "Status endpoints: assign/unassign/start/complete/fail + history writes in one transaction",
+              "owner": "M1",
               "labels": [
                 "area:backend",
                 "priority:high"
@@ -541,9 +545,11 @@
         },
         {
           "title": "Concurrency (two planners, one job)",
+          "owner": "M1",
           "tasks": [
             {
               "title": "Optimistic locking with version column → 409 CONCURRENT_MODIFICATION",
+              "owner": "M1",
               "labels": [
                 "area:backend",
                 "priority:high"

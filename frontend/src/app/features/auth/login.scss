@@ -1,0 +1,15 @@
+main {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+}
+
+section {
+  width: 100%;
+  max-width: 360px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+}

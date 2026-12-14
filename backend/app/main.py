@@ -1,0 +1,24 @@
+from fastapi import FastAPI
+
+from app.api.routes import auth, health
+from app.core.config import get_settings
+from app.core.errors import register_error_handlers
+
+
+def create_app() -> FastAPI:
+    """Build the API."""
+    get_settings()  # fail fast on missing or unsafe configuration
+    app = FastAPI(
+        title="FieldForce API",
+        version="0.1.0",
+        docs_url="/swagger",
+        openapi_url="/swagger/openapi.json",
+        redoc_url=None,
+    )
+    register_error_handlers(app)
+    app.include_router(health.router, prefix="/api")
+    app.include_router(auth.router, prefix="/api")
+    return app
+
+
+app = create_app()
