@@ -207,7 +207,7 @@ Any other transition returns **409 Conflict** with `{ code: "INVALID_TRANSITION"
 
 ### 7.2 Wireframes
 
-Low-fidelity sketches below. High-fidelity mockups of the main screens: [FieldForce UI mockups](https://claude.ai/artifact/FD77kPLPSfxMMYTqMkpR6c), exported as images to `docs/diagrams/wireframes/`. Visual rules: [ui-design-system.md](ui-design-system.md).
+Low-fidelity sketches below. High-fidelity mockups of the main screens: [FieldForce UI mockups](https://claude.ai/artifact/FD77kPLPSfxMMYTqMkpR6c), exported as images to [`docs/diagrams/wireframes/`](diagrams/README.md). Visual rules: [ui-design-system.md](ui-design-system.md).
 
 **S3 — Schedule, day view (desktop)**
 ```
