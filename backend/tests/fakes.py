@@ -1,8 +1,17 @@
 from dataclasses import dataclass, field
 from datetime import date
 
+import bcrypt
+
 from app.domain.enums import JobStatus, Role
-from app.repositories.base import AssignableStaff, CurrentUser, JobForStatus, JobSnapshot
+from app.repositories.base import (
+    AssignableStaff,
+    AuthUser,
+    CurrentUser,
+    JobForStatus,
+    JobSnapshot,
+    LoginUser,
+)
 
 TODAY = date(2026, 12, 15)
 WORKER = CurrentUser(
@@ -89,3 +98,46 @@ class FakeJobStatusRepository:
 
     async def get_snapshot(self, job_id: int) -> JobSnapshot | None:
         return self.snapshot
+
+
+PASSWORD = "Correct-Horse-1"  # noqa: S105 - a test password
+
+
+def hash_for_tests(password: str) -> str:
+    """A real bcrypt hash at the cheapest cost, so the tests stay fast."""
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt(rounds=4)).decode()
+
+
+def login_user(
+    user_id: int = 4, role: Role = Role.FIELD_STAFF, is_active: bool = True, token_version: int = 0
+) -> LoginUser:
+    return LoginUser(
+        id=user_id,
+        full_name="Usman Field",
+        email="usman@fieldforce.test",
+        role=role,
+        is_active=is_active,
+        token_version=token_version,
+        password_hash=hash_for_tests(PASSWORD),
+    )
+
+
+@dataclass
+class FakeUserRepository:
+    """In-memory UserRepository."""
+
+    users: dict[int, LoginUser] = field(default_factory=lambda: {4: login_user()})
+
+    async def get_for_login(self, email: str) -> LoginUser | None:
+        return next((u for u in self.users.values() if u.email == email), None)
+
+    async def get_auth_user(self, user_id: int) -> AuthUser | None:
+        user = self.users.get(user_id)
+        return None if user is None else AuthUser.model_validate(user.model_dump())
+
+    async def bump_token_version(self, user_id: int) -> None:
+        user = self.users[user_id]
+        self.users[user_id] = user.model_copy(update={"token_version": user.token_version + 1})
+
+    async def first_active_by_role(self, role: Role) -> CurrentUser | None:
+        return next((u for u in self.users.values() if u.role == role and u.is_active), None)
