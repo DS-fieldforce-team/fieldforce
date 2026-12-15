@@ -38,6 +38,15 @@ class JobForStatus(BaseModel):
     job_date: date
 
 
+class AssignableStaff(BaseModel):
+    """An active field worker a job can be given to."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    full_name: str
+
+
 class JobStatusRepository(Protocol):
     """Queries behind the job status actions."""
 
@@ -64,5 +73,26 @@ class JobStatusRepository(Protocol):
         """Set the new status and write the history row in one transaction.
 
         Returns False, changing nothing, if the job is no longer in the `old` status.
+        """
+        ...
+
+    async def get_assignable_staff(self, staff_id: int) -> AssignableStaff | None:
+        """Return the user if they are an active FieldStaff, else None."""
+        ...
+
+    async def change_assignment(
+        self,
+        job_id: int,
+        old: JobStatus,
+        new: JobStatus,
+        assigned_to: int | None,
+        expected_version: int,
+        changed_by: int,
+        note: str,
+    ) -> bool:
+        """Set the worker and status and write the history row in one transaction.
+
+        Returns False, changing nothing, if the job is no longer in the `old` status or its
+        version is not `expected_version`.
         """
         ...

@@ -2,15 +2,11 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.api.deps import get_current_user, get_job_service
-from app.domain.enums import JobStatus, Role
+from app.domain.enums import JobStatus
 from app.main import create_app
 from app.repositories.base import CurrentUser
 from app.services.job_service import JobService
-from tests.fakes import TODAY, WORKER, FakeJobStatusRepository
-
-PLANNER = CurrentUser(
-    id=2, full_name="Sana Planner", email="sana@fieldforce.test", role=Role.PLANNER
-)
+from tests.fakes import PLANNER, TODAY, WORKER, FakeJobStatusRepository
 
 
 async def post(path: str, user: CurrentUser, repo: FakeJobStatusRepository, **json):
@@ -81,3 +77,56 @@ async def test_fail_accepts_the_client_request_id_the_offline_app_sends():
     response = await post("1/fail", WORKER, repo, **body)
     assert response.status_code == 200
     assert response.json()["failureReason"] == "Gate was locked"
+
+
+@pytest.mark.parametrize(
+    ("action", "body"),
+    [("assign", {"staffId": 7, "version": 1}), ("unassign", {"version": 1})],
+)
+async def test_field_worker_cannot_assign_or_unassign(action, body):
+    """Z2: a field worker is refused and nothing changes."""
+    repo = repo_with(JobStatus.ASSIGNED)
+    response = await post(f"1/{action}", WORKER, repo, **body)
+    assert response.status_code == 403
+    assert response.json()["code"] == "FORBIDDEN"
+    assert repo.assignments == []
+
+
+async def test_planner_assigns_and_gets_the_new_status():
+    repo = FakeJobStatusRepository()
+    repo.add_job(JobStatus.CREATED, assigned_to=None)
+    response = await post("1/assign", PLANNER, repo, staffId=WORKER.id, version=1)
+    assert response.status_code == 200
+    assert response.json() == {"id": 1, "status": "Assigned", "failureReason": None}
+
+
+async def test_planner_unassigns():
+    response = await post("1/unassign", PLANNER, repo_with(JobStatus.ASSIGNED), version=1)
+    assert response.status_code == 200
+    assert response.json()["status"] == "Created"
+
+
+async def test_assign_to_a_user_who_is_not_field_staff_is_a_validation_error():
+    repo = FakeJobStatusRepository()
+    repo.add_job(JobStatus.CREATED, assigned_to=None)
+    response = await post("1/assign", PLANNER, repo, staffId=PLANNER.id, version=1)
+    assert response.status_code == 400
+    assert "staffId" in response.json()["errors"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"staffId": 7},
+        {"version": 1},
+        {"staffId": 7, "version": 0},
+        {"staffId": 7, "version": 1, "status": "Started"},
+    ],
+)
+async def test_assign_rejects_missing_or_unknown_fields(body):
+    """Z6: a missing version, or a field we do not define, is a 400 and changes nothing."""
+    repo = FakeJobStatusRepository()
+    repo.add_job(JobStatus.CREATED, assigned_to=None)
+    response = await post("1/assign", PLANNER, repo, **body)
+    assert response.status_code == 400
+    assert repo.assignments == []

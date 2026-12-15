@@ -1,13 +1,21 @@
-from sqlalchemy import text
+from typing import Any
+
+from sqlalchemy import TextClause, text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from app.domain.enums import JobStatus
-from app.repositories.base import JobForStatus
+from app.domain.enums import JobStatus, Role
+from app.repositories.base import AssignableStaff, JobForStatus
 
 GET_JOB = text("""
     SELECT id, status, assigned_to, job_date
     FROM jobs
     WHERE id = :job_id
+""")
+
+GET_ASSIGNABLE_STAFF = text("""
+    SELECT id, full_name
+    FROM users
+    WHERE id = :staff_id AND role = :role AND is_active = TRUE
 """)
 
 IS_ON_DUTY = text("""
@@ -20,11 +28,19 @@ HAS_REPORT = text("""
     SELECT EXISTS (SELECT 1 FROM job_reports WHERE job_id = :job_id)
 """)
 
-# The "AND status = :old" guard makes a second, simultaneous request change nothing.
+# The guards make a simultaneous or stale request change nothing: the status must be
+# unchanged, and the worker acting must still be the assignee.
 UPDATE_STATUS = text("""
     UPDATE jobs
     SET status = :new, failure_reason = :failure_reason, version = version + 1
-    WHERE id = :job_id AND status = :old
+    WHERE id = :job_id AND status = :old AND assigned_to = :changed_by
+""")
+
+# Also guarded by the version the planner saw (optimistic locking).
+UPDATE_ASSIGNMENT = text("""
+    UPDATE jobs
+    SET assigned_to = :assigned_to, status = :new, version = version + 1
+    WHERE id = :job_id AND status = :old AND version = :expected_version
 """)
 
 INSERT_HISTORY = text("""
@@ -45,6 +61,13 @@ class SqlJobStatusRepository:
         row = result.mappings().first()
         return None if row is None else JobForStatus.model_validate(dict(row))
 
+    async def get_assignable_staff(self, staff_id: int) -> AssignableStaff | None:
+        """Return the user if they are an active FieldStaff, else None."""
+        params = {"staff_id": staff_id, "role": Role.FIELD_STAFF.value}
+        result = await self.conn.execute(GET_ASSIGNABLE_STAFF, params)
+        row = result.mappings().first()
+        return None if row is None else AssignableStaff.model_validate(dict(row))
+
     async def is_on_duty(self, user_id: int) -> bool:
         """True if the user has an open duty session."""
         result = await self.conn.execute(IS_ON_DUTY, {"user_id": user_id})
@@ -64,29 +87,47 @@ class SqlJobStatusRepository:
         failure_reason: str | None,
     ) -> bool:
         """Set the new status and write the history row in one transaction."""
+        params = {
+            "job_id": job_id,
+            "old": old.value,
+            "new": new.value,
+            "changed_by": changed_by,
+            "failure_reason": failure_reason,
+        }
+        return await self._update_and_log(UPDATE_STATUS, params, note=failure_reason)
+
+    async def change_assignment(
+        self,
+        job_id: int,
+        old: JobStatus,
+        new: JobStatus,
+        assigned_to: int | None,
+        expected_version: int,
+        changed_by: int,
+        note: str,
+    ) -> bool:
+        """Set the worker and status and write the history row in one transaction."""
+        params = {
+            "job_id": job_id,
+            "old": old.value,
+            "new": new.value,
+            "assigned_to": assigned_to,
+            "expected_version": expected_version,
+            "changed_by": changed_by,
+        }
+        return await self._update_and_log(UPDATE_ASSIGNMENT, params, note=note)
+
+    async def _update_and_log(
+        self, update: TextClause, params: dict[str, Any], note: str | None
+    ) -> bool:
+        """Run the guarded update and the history insert together, or neither."""
         try:
-            updated = await self.conn.execute(
-                UPDATE_STATUS,
-                {
-                    "job_id": job_id,
-                    "old": old.value,
-                    "new": new.value,
-                    "failure_reason": failure_reason,
-                },
-            )
+            updated = await self.conn.execute(update, params)
             if updated.rowcount == 0:
                 await self.conn.rollback()
                 return False
-            await self.conn.execute(
-                INSERT_HISTORY,
-                {
-                    "job_id": job_id,
-                    "old": old.value,
-                    "new": new.value,
-                    "changed_by": changed_by,
-                    "note": failure_reason,
-                },
-            )
+            history = {k: params[k] for k in ("job_id", "old", "new", "changed_by")}
+            await self.conn.execute(INSERT_HISTORY, {**history, "note": note})
             await self.conn.commit()
         except Exception:
             await self.conn.rollback()
