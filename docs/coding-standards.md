@@ -39,6 +39,7 @@
 - **Filter and aggregate in SQL**, never in Python (dashboard counts are `COUNT(*) … GROUP BY`, not `len(list)`).
 - Queries that filter or sort on a column must be covered by an index (technical-design §5); add one in a migration if not.
 - Multi-table writes run in **one transaction** (`async with uow:`).
+- Any `UPDATE users` that changes `password_hash`, `role` or `is_active` also sets `token_version = token_version + 1` in the same statement, so the change and the sign-out happen together (`tests/unit/test_user_sql_revokes_tokens.py` fails if it is missing).
 - Use the shared async connection pool; never create a connection per call.
 
 **Async**
