@@ -1,10 +1,12 @@
+from datetime import datetime
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.api.deps import get_current_user, get_job_service
 from app.domain.enums import JobStatus
 from app.main import create_app
-from app.repositories.base import CurrentUser
+from app.repositories.base import CurrentUser, JobSnapshot
 from app.services.job_service import JobService
 from tests.fakes import PLANNER, TODAY, WORKER, FakeJobStatusRepository
 
@@ -130,3 +132,25 @@ async def test_assign_rejects_missing_or_unknown_fields(body):
     response = await post("1/assign", PLANNER, repo, **body)
     assert response.status_code == 400
     assert repo.assignments == []
+
+
+async def test_a_stale_assign_returns_409_with_the_current_state():
+    repo = FakeJobStatusRepository()
+    repo.add_job(JobStatus.CREATED, assigned_to=None)
+    repo.still_in_old_status = False
+    repo.snapshot = JobSnapshot(
+        id=1,
+        status=JobStatus.ASSIGNED,
+        version=2,
+        assigned_to=WORKER.id,
+        assigned_to_name=WORKER.full_name,
+        last_changed_by="Hira Planner",
+        last_changed_at=datetime(2026, 12, 15, 9, 30),
+        last_note="Assigned to Usman Worker",
+    )
+    response = await post("1/assign", PLANNER, repo, staffId=WORKER.id, version=1)
+    body = response.json()
+    assert response.status_code == 409
+    assert body["code"] == "CONCURRENT_MODIFICATION"
+    assert body["current"]["version"] == 2
+    assert body["current"]["lastChange"]["changedBy"] == "Hira Planner"

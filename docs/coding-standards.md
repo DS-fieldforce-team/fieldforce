@@ -46,6 +46,7 @@
 
 **Errors**
 - Raise domain exceptions (`NotFoundError`, `InvalidTransitionError`, `ConcurrencyError`, `ForbiddenError`); handlers map them to ProblemDetails. Never return error dicts by hand.
+- Any endpoint that changes a job takes the job's `version` and updates only `WHERE id = :id AND version = :version`. If 0 rows change, raise `ConcurrencyError` with the job's current state (pattern: `app/repositories/sql_job_status.py`, `JobService._require_saved`).
 
 ## 4. Frontend (Angular)
 **Structure**

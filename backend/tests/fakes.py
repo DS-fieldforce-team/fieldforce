@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from app.domain.enums import JobStatus, Role
-from app.repositories.base import AssignableStaff, CurrentUser, JobForStatus
+from app.repositories.base import AssignableStaff, CurrentUser, JobForStatus, JobSnapshot
 
 TODAY = date(2026, 12, 15)
 WORKER = CurrentUser(
@@ -24,6 +24,7 @@ class FakeJobStatusRepository:
     on_duty: bool = True
     report_exists: bool = True
     still_in_old_status: bool = True
+    snapshot: JobSnapshot | None = None
     staff: dict[int, AssignableStaff] = field(
         default_factory=lambda: {
             WORKER.id: AssignableStaff(id=WORKER.id, full_name=WORKER.full_name)
@@ -85,3 +86,6 @@ class FakeJobStatusRepository:
             return False
         self.assignments.append((job_id, old, new, assigned_to, expected_version, changed_by, note))
         return True
+
+    async def get_snapshot(self, job_id: int) -> JobSnapshot | None:
+        return self.snapshot

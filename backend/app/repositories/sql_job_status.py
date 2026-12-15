@@ -4,12 +4,26 @@ from sqlalchemy import TextClause, text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.domain.enums import JobStatus, Role
-from app.repositories.base import AssignableStaff, JobForStatus
+from app.repositories.base import AssignableStaff, JobForStatus, JobSnapshot
 
 GET_JOB = text("""
     SELECT id, status, assigned_to, job_date
     FROM jobs
     WHERE id = :job_id
+""")
+
+GET_SNAPSHOT = text("""
+    SELECT j.id, j.status, j.version, j.assigned_to,
+           a.full_name AS assigned_to_name,
+           c.full_name AS last_changed_by,
+           h.changed_at AS last_changed_at,
+           h.note AS last_note
+    FROM jobs j
+    LEFT JOIN users a ON a.id = j.assigned_to
+    LEFT JOIN job_status_history h
+           ON h.id = (SELECT MAX(id) FROM job_status_history WHERE job_id = j.id)
+    LEFT JOIN users c ON c.id = h.changed_by
+    WHERE j.id = :job_id
 """)
 
 GET_ASSIGNABLE_STAFF = text("""
@@ -60,6 +74,12 @@ class SqlJobStatusRepository:
         result = await self.conn.execute(GET_JOB, {"job_id": job_id})
         row = result.mappings().first()
         return None if row is None else JobForStatus.model_validate(dict(row))
+
+    async def get_snapshot(self, job_id: int) -> JobSnapshot | None:
+        """Return the job's current state and last history row, or None if it is gone."""
+        result = await self.conn.execute(GET_SNAPSHOT, {"job_id": job_id})
+        row = result.mappings().first()
+        return None if row is None else JobSnapshot.model_validate(dict(row))
 
     async def get_assignable_staff(self, staff_id: int) -> AssignableStaff | None:
         """Return the user if they are an active FieldStaff, else None."""
