@@ -1,10 +1,11 @@
 """Repository interfaces. Unit tests pass fakes that satisfy these."""
 
+from datetime import date
 from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict
 
-from app.domain.enums import Role
+from app.domain.enums import JobStatus, Role
 
 
 class CurrentUser(BaseModel):
@@ -23,4 +24,45 @@ class UserRepository(Protocol):
 
     async def first_active_by_role(self, role: Role) -> CurrentUser | None:
         """Return the oldest active user with this role."""
+        ...
+
+
+class JobForStatus(BaseModel):
+    """The few job fields the status rules need."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    status: JobStatus
+    assigned_to: int | None
+    job_date: date
+
+
+class JobStatusRepository(Protocol):
+    """Queries behind the job status actions."""
+
+    async def get_job(self, job_id: int) -> JobForStatus | None:
+        """Return the job, or None if it does not exist."""
+        ...
+
+    async def is_on_duty(self, user_id: int) -> bool:
+        """True if the user has an open duty session."""
+        ...
+
+    async def has_report(self, job_id: int) -> bool:
+        """True if a report was submitted for the job."""
+        ...
+
+    async def change_status(
+        self,
+        job_id: int,
+        old: JobStatus,
+        new: JobStatus,
+        changed_by: int,
+        failure_reason: str | None,
+    ) -> bool:
+        """Set the new status and write the history row in one transaction.
+
+        Returns False, changing nothing, if the job is no longer in the `old` status.
+        """
         ...

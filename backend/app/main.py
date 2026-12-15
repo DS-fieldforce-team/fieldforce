@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.api.routes import auth, health
+from app.api.routes import auth, health, jobs
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 
@@ -18,6 +18,7 @@ def create_app() -> FastAPI:
     register_error_handlers(app)
     app.include_router(health.router, prefix="/api")
     app.include_router(auth.router, prefix="/api")
+    app.include_router(jobs.router, prefix="/api")
     return app
 
 

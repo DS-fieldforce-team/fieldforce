@@ -20,6 +20,12 @@ class InvalidCredentialsError(DomainError):
     status, code, title = 401, "INVALID_CREDENTIALS", "Wrong email or password"
 
 
+class ValidationFailedError(DomainError):
+    """A rule on the request failed. `errors` maps a field name to messages, like Pydantic's."""
+
+    status, code, title = 400, "VALIDATION_FAILED", "Validation failed"
+
+
 class CsrfError(DomainError):
     status, code, title = 400, "CSRF_FAILED", "CSRF check failed"
 
@@ -42,6 +48,10 @@ class InvalidTransitionError(DomainError):
     def __init__(self, from_status: str, to_status: str) -> None:
         detail = f"A {from_status} job cannot become {to_status}."
         super().__init__(detail, **{"from": from_status, "to": to_status})
+
+
+class JobNotTodayError(DomainError):
+    status, code, title = 409, "JOB_NOT_TODAY", "Job is not for today"
 
 
 class ConcurrencyError(DomainError):

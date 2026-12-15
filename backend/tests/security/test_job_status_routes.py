@@ -1,0 +1,83 @@
+import pytest
+from httpx import ASGITransport, AsyncClient
+
+from app.api.deps import get_current_user, get_job_service
+from app.domain.enums import JobStatus, Role
+from app.main import create_app
+from app.repositories.base import CurrentUser
+from app.services.job_service import JobService
+from tests.fakes import TODAY, WORKER, FakeJobStatusRepository
+
+PLANNER = CurrentUser(
+    id=2, full_name="Sana Planner", email="sana@fieldforce.test", role=Role.PLANNER
+)
+
+
+async def post(path: str, user: CurrentUser, repo: FakeJobStatusRepository, **json):
+    app = create_app()
+    app.dependency_overrides[get_current_user] = lambda: user
+    app.dependency_overrides[get_job_service] = lambda: JobService(repo, today=lambda: TODAY)
+    async with AsyncClient(transport=ASGITransport(app), base_url="http://test") as client:
+        return await client.post(f"/api/jobs/{path}", json=json or None)
+
+
+def repo_with(status: JobStatus, assigned_to: int = WORKER.id) -> FakeJobStatusRepository:
+    repo = FakeJobStatusRepository()
+    repo.add_job(status, assigned_to=assigned_to)
+    return repo
+
+
+@pytest.mark.parametrize("action", ["start", "complete", "fail"])
+async def test_planner_cannot_use_field_actions(action):
+    """Z2: wrong role is refused and nothing changes."""
+    repo = repo_with(JobStatus.STARTED)
+    response = await post(f"1/{action}", PLANNER, repo, reason="Gate was locked")
+    assert response.status_code == 403
+    assert response.json()["code"] == "FORBIDDEN"
+    assert repo.changes == []
+
+
+async def test_worker_cannot_start_someone_elses_job():
+    """Z5: another worker's job is refused with 403 and nothing changes."""
+    repo = repo_with(JobStatus.ASSIGNED, assigned_to=99)
+    response = await post("1/start", WORKER, repo)
+    assert response.status_code == 403
+    assert response.json()["detail"] == "This job is assigned to someone else."
+    assert repo.changes == []
+
+
+async def test_start_returns_the_new_status_in_contract_shape():
+    response = await post("1/start", WORKER, repo_with(JobStatus.ASSIGNED))
+    assert response.status_code == 200
+    assert response.json() == {"id": 1, "status": "Started", "failureReason": None}
+
+
+async def test_completed_job_cannot_be_started_returns_409():
+    response = await post("1/start", WORKER, repo_with(JobStatus.COMPLETED))
+    assert response.status_code == 409
+    assert response.json()["code"] == "INVALID_TRANSITION"
+
+
+async def test_fail_with_a_short_reason_is_a_validation_error():
+    repo = repo_with(JobStatus.STARTED)
+    response = await post("1/fail", WORKER, repo, reason="no")
+    assert response.status_code == 400
+    assert response.json()["code"] == "VALIDATION_FAILED"
+    assert "reason" in response.json()["errors"]
+    assert repo.changes == []
+
+
+async def test_fail_rejects_fields_it_does_not_define():
+    """Z6: a body field we do not define (like status) is rejected, not trusted."""
+    repo = repo_with(JobStatus.STARTED)
+    response = await post("1/fail", WORKER, repo, reason="Gate was locked", status="Completed")
+    assert response.status_code == 400
+    assert repo.changes == []
+
+
+async def test_fail_accepts_the_client_request_id_the_offline_app_sends():
+    repo = repo_with(JobStatus.STARTED)
+    body = {"reason": "Gate was locked", "clientRequestId": "6f1c2d3e-0000-4000-8000-000000000001"}
+    response = await post("1/fail", WORKER, repo, **body)
+    assert response.status_code == 200
+    assert response.json()["failureReason"] == "Gate was locked"
