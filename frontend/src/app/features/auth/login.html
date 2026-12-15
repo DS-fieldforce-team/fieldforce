@@ -1,40 +1,62 @@
-<main>
-  <section>
-    <h1>FieldForce</h1>
+<main class="page">
+  <aside class="hero">
+    <img class="logo" src="brand/logo-dark.svg" alt="FieldForce" />
+    <div class="pitch">
+      <h2>Plan the day. See it happen.</h2>
+      <p>
+        Schedule field jobs, follow progress live, and get signed reports straight from the site.
+      </p>
+    </div>
+    <small>DI-322 · Project 3</small>
+  </aside>
+
+  <section class="panel">
+    <img class="logo phone-only" src="brand/logo.svg" alt="FieldForce" />
+
+    <h1>Sign in</h1>
+    <p class="lead">
+      <span class="desktop-only">Planners land on the dashboard, field staff on today's jobs.</span>
+      <span class="phone-only">Use the email your office gave you.</span>
+    </p>
 
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <mat-form-field appearance="outline">
-        <mat-label>Email</mat-label>
-        <input matInput type="email" formControlName="email" autocomplete="username" />
-        <mat-error>Enter your email address</mat-error>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline">
-        <mat-label>Password</mat-label>
-        <input
-          matInput
-          type="password"
-          formControlName="password"
-          autocomplete="current-password"
-        />
-        <mat-error>Enter your password</mat-error>
-      </mat-form-field>
-
-      <button matButton="filled" type="submit">Sign in</button>
-      @if (submitted()) {
-        <p role="status">Sign-in is not built yet.</p>
+      @if (sessionExpired()) {
+        <p class="banner notice" role="status">Your session expired. Please sign in again.</p>
       }
-    </form>
+      @if (error(); as message) {
+        <p class="banner problem" role="alert">{{ message }}</p>
+      }
 
-    @if (me.isLoading()) {
-      <p>Checking the server…</p>
-    } @else if (apiError()) {
-      <p role="alert">{{ apiError() }}</p>
-      <button matButton="outlined" type="button" (click)="me.reload()">Retry</button>
-    } @else if (user(); as current) {
-      <p>Server connected · {{ current.fullName }} ({{ current.role }})</p>
-    } @else {
-      <p>Server connected · not signed in</p>
-    }
+      <label for="email">Email</label>
+      <input
+        id="email"
+        type="email"
+        formControlName="email"
+        autocomplete="username"
+        [attr.aria-invalid]="showEmailError() ? 'true' : null"
+        [attr.aria-describedby]="showEmailError() ? 'email-error' : null"
+      />
+      @if (showEmailError()) {
+        <p class="field-error" id="email-error">Enter your email address</p>
+      }
+
+      <label for="password">Password</label>
+      <input
+        id="password"
+        type="password"
+        formControlName="password"
+        autocomplete="current-password"
+        [attr.aria-invalid]="showPasswordError() ? 'true' : null"
+        [attr.aria-describedby]="showPasswordError() ? 'password-error' : null"
+      />
+      @if (showPasswordError()) {
+        <p class="field-error" id="password-error">Enter your password</p>
+      }
+
+      <button type="submit" [disabled]="submitting()">
+        {{ submitting() ? 'Signing in…' : 'Sign in' }}
+      </button>
+      <p class="help">Forgot your password? Ask your administrator.</p>
+    </form>
   </section>
 </main>

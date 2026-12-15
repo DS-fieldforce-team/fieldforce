@@ -1,0 +1,77 @@
+import { TestBed } from '@angular/core/testing';
+import {
+  ActivatedRouteSnapshot,
+  Router,
+  RouterStateSnapshot,
+  provideRouter,
+} from '@angular/router';
+import { AuthService, CurrentUser, Role } from './auth.service';
+import { guestGuard, OFFICE_ROLES, roleGuard } from './guards';
+import { routes } from '../app.routes';
+
+function user(role: Role): CurrentUser {
+  return { id: 1, fullName: 'T', email: 't@x.test', role };
+}
+
+describe('guards', () => {
+  let auth: AuthService;
+  let router: Router;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    auth = TestBed.inject(AuthService);
+    router = TestBed.inject(Router);
+  });
+
+  const run = (guard: ReturnType<typeof roleGuard>) =>
+    TestBed.runInInjectionContext(() =>
+      guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+    );
+  const where = (result: unknown) => router.serializeUrl(result as ReturnType<Router['parseUrl']>);
+
+  it('sends nobody-signed-in to the login page', () => {
+    expect(where(run(roleGuard('Admin')))).toBe('/login');
+  });
+
+  it.each([
+    ['Admin', ['Admin'], true],
+    ['Planner', ['Admin'], '/dashboard'],
+    ['FieldStaff', OFFICE_ROLES, '/field/today'],
+    ['Planner', OFFICE_ROLES, true],
+    ['FieldStaff', ['FieldStaff'], true],
+    ['Admin', ['FieldStaff'], '/dashboard'],
+  ] as const)('a %s on a route for %j gets %j', (role, allowed, expected) => {
+    auth.user.set(user(role));
+    const result = run(roleGuard(...allowed));
+    expect(expected === true ? result : where(result)).toBe(expected);
+  });
+
+  it('keeps a signed-in user off the login page', () => {
+    auth.user.set(user('FieldStaff'));
+    expect(where(run(guestGuard))).toBe('/field/today');
+    auth.user.set(null);
+    expect(run(guestGuard)).toBe(true);
+  });
+
+  it('puts a guard on every page except the login page', () => {
+    const pages = routes.filter((route) => route.loadComponent);
+    expect(pages.length).toBeGreaterThanOrEqual(8);
+    for (const page of pages) {
+      expect(page.canActivate?.length, `route "${page.path}" has no guard`).toBeGreaterThan(0);
+    }
+  });
+
+  it('opens users only to Admin and My day only to FieldStaff', () => {
+    const guardFor = (path: string) => routes.find((route) => route.path === path)!.canActivate![0];
+    auth.user.set(user('Planner'));
+    expect(
+      where(TestBed.runInInjectionContext(() => (guardFor('users') as never as () => unknown)())),
+    ).toBe('/dashboard');
+    auth.user.set(user('Admin'));
+    expect(
+      where(
+        TestBed.runInInjectionContext(() => (guardFor('field/today') as never as () => unknown)()),
+      ),
+    ).toBe('/dashboard');
+  });
+});

@@ -1,15 +1,199 @@
-main {
-  display: grid;
-  place-items: center;
-  min-height: 100%;
+/* The colours are the design-system tokens (docs/ui-design-system.md). When the shared theme
+   defines --ff-* they are used; until then the same values apply from here. */
+:host {
+  --primary: var(--ff-primary, #0f766e);
+  --primary-hover: var(--ff-primary-hover, #115e59);
+  --text: var(--ff-text, #0f172a);
+  --muted: var(--ff-text-muted, #475569);
+  --border: var(--ff-border, #cbd5e1);
+  --danger: var(--ff-danger, #b91c1c);
+  display: block;
+  min-height: 100vh;
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
 }
 
-section {
+.page {
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 100vh;
+}
+
+.hero,
+.desktop-only {
+  display: none;
+}
+
+.logo {
+  display: block;
+  height: 40px;
+}
+
+.panel {
+  box-sizing: border-box;
   width: 100%;
-  max-width: 360px;
+  max-width: 480px;
+  padding: 48px 24px;
+  margin: 0 auto;
+}
+
+.logo.phone-only {
+  margin-bottom: 32px;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.lead {
+  margin: 0 0 24px;
+  color: var(--muted);
+  font-size: 16px;
 }
 
 form {
   display: flex;
   flex-direction: column;
+}
+
+label {
+  margin: 16px 0 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+input {
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+}
+
+.banner {
+  margin: 0 0 8px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 16px;
+
+  &.problem {
+    background: #fee2e2;
+    color: var(--danger);
+  }
+
+  &.notice {
+    background: #ccfbf1;
+    color: var(--primary-hover);
+  }
+}
+
+.field-error {
+  margin: 4px 0 0;
+  color: var(--danger);
+  font-size: 14px;
+}
+
+button {
+  height: 48px;
+  margin-top: 24px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--primary-hover);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.help {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+@media (min-width: 1024px) {
+  .page {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 48px;
+    background: var(--primary);
+    color: #fff;
+
+    h2 {
+      margin: 0 0 16px;
+      font-size: 40px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    p {
+      margin: 0;
+      max-width: 480px;
+      color: #ccfbf1;
+      font-size: 18px;
+    }
+
+    small {
+      color: #99f6e4;
+      font-size: 14px;
+    }
+  }
+
+  .desktop-only {
+    display: inline;
+  }
+
+  .phone-only {
+    display: none;
+  }
+
+  .panel {
+    align-self: center;
+    padding: 48px;
+  }
+
+  h1 {
+    font-size: 24px;
+  }
+
+  .lead {
+    font-size: 14px;
+  }
+
+  input,
+  button,
+  .banner {
+    font-size: 14px;
+  }
 }
