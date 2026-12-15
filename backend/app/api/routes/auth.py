@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, Response
 
-from app.api.deps import get_auth_service, get_current_user
+from app.api.deps import get_auth_service, get_current_user, verify_csrf, verify_origin
 from app.core.config import Settings, get_settings
+from app.core.csrf import CSRF_COOKIE, set_csrf_cookie
 from app.core.security import ACCESS_COOKIE
 from app.repositories.base import CurrentUser
 from app.schemas.auth import LoginIn, LoginOut, SessionUser
@@ -18,8 +19,9 @@ COOKIE_PATH = "/api"
 @router.post(
     "/login",
     summary="Log in",
+    dependencies=[Depends(verify_origin)],
     responses={
-        400: {"description": "Missing field"},
+        400: {"description": "Missing field, or the request came from another website"},
         401: {"description": "Wrong email or password"},
     },
 )
@@ -40,10 +42,17 @@ async def login(
         httponly=True,
         samesite="strict",
     )
+    set_csrf_cookie(response, result.user.id, settings)
     return LoginOut(user=SessionUser.model_validate(result.user), expires_at=result.expires_at)
 
 
-@router.post("/logout", summary="Log out", status_code=204, responses={401: {}})
+@router.post(
+    "/logout",
+    summary="Log out",
+    status_code=204,
+    dependencies=[Depends(verify_csrf)],
+    responses={400: {"description": "CSRF token missing or wrong"}, 401: {}},
+)
 async def logout(
     response: Response,
     user: CurrentUser = Depends(get_current_user),
@@ -59,9 +68,15 @@ async def logout(
         httponly=True,
         samesite="strict",
     )
+    response.delete_cookie(CSRF_COOKIE, path="/", secure=settings.cookie_secure, samesite="strict")
 
 
 @router.get("/me", summary="The logged-in user", responses={401: {}})
-async def me(user: CurrentUser = Depends(get_current_user)) -> UserOut:
-    """Who is logged in (the app calls this on start)."""
+async def me(
+    response: Response,
+    user: CurrentUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> UserOut:
+    """Who is logged in (the app calls this on start). Also refreshes the XSRF-TOKEN cookie."""
+    set_csrf_cookie(response, user.id, settings)
     return UserOut.model_validate(user)
