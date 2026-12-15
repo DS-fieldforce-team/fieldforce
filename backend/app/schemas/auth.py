@@ -29,3 +29,10 @@ class LoginOut(BaseModel):
 
     user: SessionUser
     expires_at: datetime = Field(serialization_alias="expiresAt")
+
+
+class DevTokenOut(BaseModel):
+    """Response of the development-only POST /auth/token. The names are fixed by OAuth2."""
+
+    access_token: str
+    token_type: str = "bearer"  # noqa: S105 - the OAuth2 word, not a secret
