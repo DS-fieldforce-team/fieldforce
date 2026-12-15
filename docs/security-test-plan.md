@@ -5,13 +5,15 @@
 
 ## 1. Automated tests (pytest + httpx, against the real app with a test database)
 
+A test called `test_<id>_...` covers that row (for example `test_c4_...` covers C4). `test_plan_matches_tests.py` fails if a row in A or C has no such test. C9 is a code-review row. The route-coverage tests (C8, Z1) fail if a new route is added without CSRF or without a signed-in user.
+
 ### Authentication (M1)
 | # | Test | Expected |
 |---|---|---|
 | A1 | Login with the right password | 200; `ff_access` cookie has `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api`; **no token in the JSON body** |
 | A2 | Login with a wrong password, and with an unknown email | Both 401 `INVALID_CREDENTIALS`, identical body |
 | A3 | Login as a deactivated user | 401 `INVALID_CREDENTIALS` |
-| A4 | 6 logins in one minute from the same IP | 6th → 429 `RATE_LIMITED` |
+| A4 | 6 logins in one minute from the same IP | 6th → 429 `RATE_LIMITED` (the test is marked expected-to-fail until the limiter exists; remove the mark then) |
 | A5 | Call `/api/auth/me` with no cookie | 401 |
 | A6 | Token signed with a different secret | 401 |
 | A7 | Token with header `alg: none` and no signature | 401 |

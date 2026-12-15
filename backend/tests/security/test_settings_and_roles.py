@@ -11,7 +11,7 @@ from tests.fakes import FakeUserRepository
 
 
 @pytest.mark.parametrize("secret", ["short", PLACEHOLDER_SECRET])
-def test_app_refuses_to_start_with_a_weak_jwt_secret(secret):
+def test_a13_the_app_refuses_to_start_with_a_weak_jwt_secret(secret):
     with pytest.raises(ValidationError):
         Settings(jwt_secret=secret)
 

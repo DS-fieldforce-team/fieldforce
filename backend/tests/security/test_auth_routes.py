@@ -134,6 +134,17 @@ async def test_login_rejects_missing_or_unknown_fields(body):
     assert response.json()["code"] == "VALIDATION_FAILED"
 
 
+@pytest.mark.xfail(
+    strict=True, reason="login rate limit not built yet (#41): remove this mark then"
+)
+async def test_a4_the_sixth_login_in_a_minute_is_429():
+    api = Api()
+    responses = [await api.login(password="wrong-password-1") for _ in range(6)]  # noqa: S106
+    assert [r.status_code for r in responses[:5]] == [401] * 5
+    assert responses[5].status_code == 429
+    assert responses[5].json()["code"] == "RATE_LIMITED"
+
+
 async def test_a5_me_without_a_cookie_is_401():
     response = await Api().get("/auth/me")
     assert response.status_code == 401
@@ -216,7 +227,7 @@ async def test_a_malformed_authorization_header_is_401(header):
     assert response.status_code == 401
 
 
-async def test_a_request_with_no_token_and_no_cookie_is_401():
+async def test_a15_a_request_with_no_token_and_no_cookie_is_401():
     api = Api()
     assert (await api.get("/auth/me")).status_code == 401
     assert (await api.get("/jobs/1")).status_code in {401, 404, 405}
@@ -330,7 +341,7 @@ async def test_login_with_no_origin_is_allowed():
 @pytest.mark.parametrize(
     "origin", ["https://evil.example", "http://test:9999", "http://test.evil.example", "null"]
 )
-async def test_login_from_another_site_is_refused_and_sets_no_cookie(origin):
+async def test_c10_login_from_another_site_is_refused_and_sets_no_cookie(origin):
     response = await Api().login(origin=origin)
     assert response.status_code == 400
     assert response.json()["code"] == "CSRF_FAILED"
@@ -341,7 +352,7 @@ async def test_the_origin_comparison_ignores_letter_case():
     assert (await Api().login(origin="HTTP://TEST")).status_code == 200
 
 
-async def test_a_cookie_request_from_another_site_is_refused_even_with_a_valid_token_pair():
+async def test_c11_a_cookie_request_from_another_site_is_refused_even_with_a_valid_token_pair():
     api = Api()
     token, csrf = await api.session()
     response = await api.post("/auth/logout", token, csrf, csrf, Origin="https://evil.example")
