@@ -124,6 +124,18 @@ def test_upgrade_seeds_every_job_status_for_today(migration_connection: Connecti
     )
 
 
+def test_upgrade_fails_when_seeded_field_staff_are_missing(
+    migration_connection: Connection,
+) -> None:
+    migration_connection.execute(
+        text("DELETE FROM users WHERE email = :email"),
+        {"email": "hira@fieldforce.test"},
+    )
+
+    with pytest.raises(RuntimeError, match="Seed migration requires users from 0002"):
+        _run_migration("upgrade", migration_connection)
+
+
 def test_downgrade_preserves_unrelated_rows(migration_connection: Connection) -> None:
     migration_connection.execute(
         text(
