@@ -203,9 +203,9 @@ Every later request:
 |---|---|
 | Token theft by XSS | Token only in `HttpOnly` cookie — never in JS, `localStorage` or response body |
 | CSRF | `SameSite=Strict` + double-submit token: the API sets a random, HMAC-signed `XSRF-TOKEN` cookie; Angular copies it into `X-XSRF-TOKEN`; the `verify_csrf` dependency checks header == cookie and the signature (`hmac.compare_digest`). Bearer-header requests (Swagger/tests) are exempt |
-| Token contents | Claims: `sub`, `name`, `role`, `tv` (token_version), `jti`, `exp`. No email or other personal data |
+| Token contents | Claims: `sub`, `tv` (token_version), `jti`, `iat`, `exp`, `iss`, `aud`. No name, email or role: those are read from the database on every request |
 | Signing | HS256; key from `JWT_SECRET` (≥ 32 bytes). **API refuses to start** if missing, short, or the placeholder (validated by pydantic-settings) |
-| Validation | `jwt.decode(token, key, algorithms=["HS256"], audience=…, issuer=…, leeway=60, options={"require": ["exp", "sub", "tv"]})` — passing `algorithms` explicitly blocks `alg: none` and algorithm-switching attacks |
+| Validation | `jwt.decode(token, key, algorithms=["HS256"], audience=…, issuer=…, leeway=60, options={"require": ["exp", "iat", "sub", "tv"]})` — passing `algorithms` explicitly blocks `alg: none` and algorithm-switching attacks |
 | Revocation | `users.token_version` checked every request; bumped on logout, password reset, role change, deactivation |
 | Role changes | Role read from the DB on each request, not trusted from the token |
 | Passwords | `bcrypt` (cost 12); min 8 chars; never logged or returned |
