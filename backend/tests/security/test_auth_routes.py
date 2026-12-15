@@ -15,7 +15,7 @@ from app.main import create_app
 from tests.fakes import PASSWORD, FakeUserRepository, login_user
 
 SECRET = "test-only-secret-that-is-long-enough-123456"
-settings = Settings(jwt_secret=SECRET, dev_fake_role=None)
+settings = Settings(jwt_secret=SECRET)
 
 
 class Api:
@@ -216,13 +216,10 @@ async def test_a_malformed_authorization_header_is_401(header):
     assert response.status_code == 401
 
 
-async def test_the_dev_stub_only_answers_a_request_with_no_token():
-    config = Settings(jwt_secret=SECRET, dev_fake_role=Role.FIELD_STAFF)
-    api = Api(config=config)
-    assert (await api.get("/auth/me")).status_code == 200  # no token: the stub user
-    assert (
-        await api.get("/auth/me", "junk-token")
-    ).status_code == 401  # a token is checked for real
+async def test_a_request_with_no_token_and_no_cookie_is_401():
+    api = Api()
+    assert (await api.get("/auth/me")).status_code == 401
+    assert (await api.get("/jobs/1")).status_code in {401, 404, 405}
 
 
 # --- CSRF (security-test-plan C1-C8) ---
@@ -304,10 +301,9 @@ async def test_a_bad_token_is_401_not_400_even_without_the_header():
     assert response.status_code == 401
 
 
-async def test_a_request_with_no_credentials_is_not_a_csrf_case():
-    api = Api(config=Settings(jwt_secret=SECRET, dev_fake_role=Role.FIELD_STAFF))
-    response = await api.post("/auth/logout")  # dev stub user, no cookie to forge
-    assert response.status_code == 204
+async def test_a_request_with_no_credentials_is_401_not_a_csrf_case():
+    response = await Api().post("/auth/logout")  # nothing to forge: refused as not signed in
+    assert response.status_code == 401
 
 
 async def test_logout_clears_the_xsrf_cookie_too():
@@ -442,7 +438,7 @@ async def test_a16_swagger_shows_a_login_form_that_points_at_the_token_route():
 
 def production_app(monkeypatch):
     """The real app built with APP_ENV=production."""
-    config = Settings(jwt_secret=SECRET, app_env="production", dev_fake_role=None)
+    config = Settings(jwt_secret=SECRET, app_env="production")
     monkeypatch.setattr("app.main.get_settings", lambda: config)
     return create_app()
 

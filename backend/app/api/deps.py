@@ -81,24 +81,12 @@ async def get_current_user(
     """The logged-in user. The role, active flag and token_version come from the database."""
     token = _token_from(request)
     if token is None:
-        return await _dev_stub_user(settings, users)
+        raise UnauthorizedError()
     claims = decode_access_token(token, settings)
     user = await users.get_auth_user(claims.user_id)
     if user is None or not user.is_active or user.token_version != claims.token_version:
         raise UnauthorizedError()
     return CurrentUser.model_validate(user.model_dump(include=set(CurrentUser.model_fields)))
-
-
-async def _dev_stub_user(settings: Settings, users: UserRepository) -> CurrentUser:
-    """Development only, and only for a request with no token: the first user with DEV_FAKE_ROLE.
-
-    Settings refuses to start in production with DEV_FAKE_ROLE set; the check here repeats it.
-    """
-    if settings.app_env == "development" and settings.dev_fake_role is not None:
-        user = await users.first_active_by_role(settings.dev_fake_role)
-        if user is not None:
-            return user
-    raise UnauthorizedError()
 
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}

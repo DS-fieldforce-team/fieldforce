@@ -138,6 +138,3 @@ class FakeUserRepository:
     async def bump_token_version(self, user_id: int) -> None:
         user = self.users[user_id]
         self.users[user_id] = user.model_copy(update={"token_version": user.token_version + 1})
-
-    async def first_active_by_role(self, role: Role) -> CurrentUser | None:
-        return next((u for u in self.users.values() if u.role == role and u.is_active), None)

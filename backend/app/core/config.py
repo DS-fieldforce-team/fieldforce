@@ -1,10 +1,8 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr, field_validator, model_validator
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
-from app.domain.enums import Role
 
 PLACEHOLDER_SECRET = "replace-with-at-least-32-random-characters"  # noqa: S105 - the value we reject
 
@@ -24,7 +22,6 @@ class Settings(BaseSettings):
     ping_retention_days: int = 30
     duty_autoclose_hours: int = 12
     app_env: Literal["development", "production"] = "production"  # unset means safe
-    dev_fake_role: Role | None = None
 
     @field_validator("jwt_secret")
     @classmethod
@@ -34,13 +31,6 @@ class Settings(BaseSettings):
         if len(secret.encode()) < 32 or secret == PLACEHOLDER_SECRET:
             raise ValueError("JWT_SECRET is missing or too weak")
         return value
-
-    @model_validator(mode="after")
-    def no_fake_role_in_production(self) -> "Settings":
-        """The dev login stub must never reach production."""
-        if self.app_env == "production" and self.dev_fake_role is not None:
-            raise ValueError("DEV_FAKE_ROLE must not be set when APP_ENV=production")
-        return self
 
 
 @lru_cache

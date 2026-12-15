@@ -2,33 +2,30 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api.deps import get_user_repository
 from app.core.config import Settings, get_settings
-from app.domain.enums import Role
+from app.core.security import create_access_token
 from app.main import create_app
-from app.repositories.base import CurrentUser
+from tests.fakes import FakeUserRepository
+
+settings = Settings(jwt_secret="test-only-secret-that-is-long-enough-123456")
 
 
-class FakeUsers:
-    async def first_active_by_role(self, role: Role) -> CurrentUser:
-        return CurrentUser(
-            id=2, full_name="Sana Planner", email="planner@fieldforce.test", role=role
-        )
-
-
-async def call_me(fake_role: Role | None):
+async def call_me(token: str | None):
     app = create_app()
-    app.dependency_overrides[get_settings] = lambda: Settings(dev_fake_role=fake_role)
-    app.dependency_overrides[get_user_repository] = FakeUsers
+    app.dependency_overrides[get_settings] = lambda: settings
+    app.dependency_overrides[get_user_repository] = lambda: FakeUserRepository()
+    headers = {} if token is None else {"Authorization": f"Bearer {token}"}
     async with AsyncClient(transport=ASGITransport(app), base_url="http://test") as client:
-        return await client.get("/api/auth/me")
+        return await client.get("/api/auth/me", headers=headers)
 
 
 async def test_me_returns_the_user_in_contract_shape():
-    response = await call_me(Role.PLANNER)
+    token, _ = create_access_token(4, 0, settings)
+    response = await call_me(token)
     assert response.json() == {
-        "id": 2,
-        "fullName": "Sana Planner",
-        "email": "planner@fieldforce.test",
-        "role": "Planner",
+        "id": 4,
+        "fullName": "Usman Field",
+        "email": "usman@fieldforce.test",
+        "role": "FieldStaff",
     }
 
 
