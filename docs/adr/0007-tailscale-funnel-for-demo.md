@@ -34,10 +34,10 @@ services:
       TS_AUTHKEY: ${TS_AUTHKEY}
       TS_HOSTNAME: fieldforce
       TS_STATE_DIR: /var/lib/tailscale
-      TS_SERVE_CONFIG: /config/serve.json
+      TS_SERVE_CONFIG: /config/${TS_SERVE_FILE:-serve-private.json}
     volumes:
       - ts-state:/var/lib/tailscale
-      - ./deploy/tailscale/serve.json:/config/serve.json:ro
+      - ./deploy/tailscale:/config:ro
     restart: unless-stopped
     mem_limit: 128m
 volumes:
@@ -45,7 +45,7 @@ volumes:
 ```
 
 ```json
-// deploy/tailscale/serve.json
+// deploy/tailscale/serve-public.json (serve-private.json is the same with "AllowFunnel" false)
 {
   "TCP": { "443": { "HTTPS": true } },
   "Web": { "${TS_CERT_DOMAIN}:443": { "Handlers": { "/": { "Proxy": "http://web:80" } } } },
