@@ -271,12 +271,13 @@ All errors use RFC 7807 **ProblemDetails** (`application/problem+json`), produce
 
 | Situation | Status | `code` | Raised by |
 |---|---|---|---|
-| Validation failed | 400 | `VALIDATION_FAILED` (+ `errors: { field: [msg] }`) | Pydantic `RequestValidationError` — handler converts FastAPI's default 422 into our 400 shape |
+| Validation failed | 400 | `VALIDATION_FAILED` (+ `errors: { field: [msg] }`) | Pydantic `RequestValidationError` — handler converts FastAPI's default 422 into our 400 shape; services raise `ValidationFailedError` for rules Pydantic cannot see (e.g. complete without a report) |
 | Not logged in / bad token | 401 | `UNAUTHORIZED` / `INVALID_CREDENTIALS` | `get_current_user`, login |
 | CSRF header missing/wrong | 400 | `CSRF_FAILED` | `verify_csrf` |
 | Wrong role / not your job | 403 | `FORBIDDEN`, `NOT_ON_DUTY` | `require_role`, services |
 | Not found | 404 | `NOT_FOUND` | `NotFoundError` |
 | Bad state transition | 409 | `INVALID_TRANSITION` | `InvalidTransitionError` |
+| Job is not scheduled for today (start) | 409 | `JOB_NOT_TODAY` | `JobNotTodayError` |
 | Someone else changed it | 409 | `CONCURRENT_MODIFICATION` | `ConcurrencyError` |
 | Delete blocked by data | 409 | `IN_USE` | `InUseError` |
 | Too many requests | 429 | `RATE_LIMITED` | slowapi |
