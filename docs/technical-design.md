@@ -247,6 +247,7 @@ These are where a correct design still gets a security bug in code. Reviewers ch
 | 10 | `/auth/token` (Bearer for Swagger) is not registered at all when `APP_ENV=production` | A second login path without rate limiting or cookies in production |
 | 11 | No CORS middleware is added | Other sites reading API responses with the user's cookie |
 | 12 | Every SQL value is a bound parameter; Ruff rule `S608` flags string-built SQL | SQL injection |
+| 13 | `/auth/login` and every cookie-authenticated change request refuse an `Origin` header that names another site (`verify_origin`); nginx passes the browser's `Host` (with its port) through with `$http_host` | Login CSRF: a hidden form on another site logging a victim into the attacker's account |
 
 ### 6.5 Known limits (stated honestly)
 - No refresh tokens: a session lasts 8 h (one field shift). Next month: short access token + rotating refresh token.

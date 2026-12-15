@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.core.config import Settings, get_settings
 from app.core.csrf import CSRF_COOKIE as CSRF_COOKIE_NAME
-from app.core.csrf import CSRF_HEADER, csrf_token_is_valid
+from app.core.csrf import CSRF_HEADER, csrf_token_is_valid, origin_is_ours
 from app.core.security import ACCESS_COOKIE, decode_access_token
 from app.db.engine import get_engine
 from app.domain.enums import Role
@@ -88,6 +88,19 @@ async def _dev_stub_user(settings: Settings, users: UserRepository) -> CurrentUs
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
+def verify_origin(request: Request) -> None:
+    """Refuse a change request that a browser says came from another website.
+
+    A request without an Origin header (curl, Swagger, scripts) is not a cross-site browser
+    request and passes.
+    """
+    if request.method in SAFE_METHODS:
+        return
+    origin = request.headers.get("origin")
+    if origin is not None and not origin_is_ours(origin, request.headers.get("host", "")):
+        raise CsrfError("This request came from another website.")
+
+
 async def verify_csrf(
     request: Request,
     user: CurrentUser = Depends(get_current_user),
@@ -103,6 +116,7 @@ async def verify_csrf(
         return
     if ACCESS_COOKIE not in request.cookies:
         return
+    verify_origin(request)
     cookie = request.cookies.get(CSRF_COOKIE_NAME, "")
     header = request.headers.get(CSRF_HEADER, "")
     same = bool(cookie) and hmac.compare_digest(cookie.encode(), header.encode())

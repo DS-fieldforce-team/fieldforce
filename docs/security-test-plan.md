@@ -36,6 +36,8 @@
 | C7 | `POST /api/auth/logout` without CSRF header | 400 |
 | C8 | Route coverage: walk `app.routes`; every POST/PUT/PATCH/DELETE except `/auth/login` has `verify_csrf` in its dependencies | Test fails if any route is missing it |
 | C9 | Route coverage: every GET route changes nothing (code review + no repository write calls in GET handlers) | — |
+| C10 | `POST /api/auth/login` with `Origin` of another site (also `null`, another port) | 400 `CSRF_FAILED`, no cookie set |
+| C11 | Cookie-authenticated change request with a valid CSRF pair but `Origin` of another site | 400 `CSRF_FAILED`, nothing changed |
 
 ### Authorization (each owner for their routes)
 | # | Test | Owner | Expected |

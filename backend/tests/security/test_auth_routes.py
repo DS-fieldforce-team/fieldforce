@@ -1,11 +1,11 @@
+import re
 from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
-from fastapi.routing import APIRoute
 from httpx import ASGITransport, AsyncClient, Response
 
-from app.api.deps import get_user_repository, verify_csrf
+from app.api.deps import get_user_repository
 from app.core.config import Settings, get_settings
 from app.core.csrf import make_csrf_token
 from app.core.security import create_access_token
@@ -25,11 +25,18 @@ class Api:
         app = create_app()
         app.dependency_overrides[get_settings] = lambda: config
         app.dependency_overrides[get_user_repository] = lambda: self.users
+        self.app = app
         self.client = AsyncClient(transport=ASGITransport(app), base_url="http://test")
 
-    async def login(self, email: str = "usman@fieldforce.test", password: str = PASSWORD):
+    async def login(
+        self,
+        email: str = "usman@fieldforce.test",
+        password: str = PASSWORD,
+        origin: str | None = None,
+    ) -> Response:
+        headers = {} if origin is None else {"Origin": origin}
         return await self.client.post(
-            "/api/auth/login", json={"email": email, "password": password}
+            "/api/auth/login", json={"email": email, "password": password}, headers=headers
         )
 
     async def get(self, path: str, token: str | None = None, **headers: str) -> Response:
@@ -311,16 +318,71 @@ async def test_logout_clears_the_xsrf_cookie_too():
     assert cleared.count("max-age=0") == 2
 
 
-def test_c8_every_state_changing_route_except_login_checks_csrf():
-    def uses_csrf(dependant) -> bool:
-        return any(d.call is verify_csrf or uses_csrf(d) for d in dependant.dependencies)
+# --- Origin check: a browser says which site a request came from (login CSRF) ---
 
-    unprotected = [
-        f"{sorted(route.methods)} {route.path}"
-        for route in create_app().routes
-        if isinstance(route, APIRoute)
-        and route.methods & {"POST", "PUT", "PATCH", "DELETE"}
-        and route.path != "/api/auth/login"
-        and not uses_csrf(route.dependant)
-    ]
-    assert unprotected == []
+
+async def test_login_from_our_own_site_is_allowed():
+    response = await Api().login(origin="http://test")  # the test client's host is "test"
+    assert response.status_code == 200
+
+
+async def test_login_with_no_origin_is_allowed():
+    assert (await Api().login()).status_code == 200  # curl, Swagger, scripts
+
+
+@pytest.mark.parametrize(
+    "origin", ["https://evil.example", "http://test:9999", "http://test.evil.example", "null"]
+)
+async def test_login_from_another_site_is_refused_and_sets_no_cookie(origin):
+    response = await Api().login(origin=origin)
+    assert response.status_code == 400
+    assert response.json()["code"] == "CSRF_FAILED"
+    assert "set-cookie" not in response.headers
+
+
+async def test_the_origin_comparison_ignores_letter_case():
+    assert (await Api().login(origin="HTTP://TEST")).status_code == 200
+
+
+async def test_a_cookie_request_from_another_site_is_refused_even_with_a_valid_token_pair():
+    api = Api()
+    token, csrf = await api.session()
+    response = await api.post("/auth/logout", token, csrf, csrf, Origin="https://evil.example")
+    assert response.status_code == 400
+    assert response.json()["code"] == "CSRF_FAILED"
+    assert (await api.get("/auth/me", token)).status_code == 200
+
+
+async def test_a_cookie_request_from_our_own_site_is_allowed():
+    api = Api()
+    token, csrf = await api.session()
+    assert (
+        await api.post("/auth/logout", token, csrf, csrf, Origin="http://test")
+    ).status_code == 204
+
+
+async def test_c8_every_state_changing_route_except_login_refuses_a_cookie_request_without_csrf():
+    """Walks the real route list (from the OpenAPI document) and tries each one.
+
+    A route added later without verify_csrf makes this fail. It also fails if the walk finds
+    nothing, so it can never pass by checking zero routes.
+    """
+    api = Api()
+    token, _ = await api.session()
+    paths = api.app.openapi()["paths"]
+    tried = []
+    for path, operations in paths.items():
+        for method in operations:
+            if (
+                method.upper() not in {"POST", "PUT", "PATCH", "DELETE"}
+                or path == "/api/auth/login"
+            ):
+                continue
+            url = re.sub(r"\{[^}]+\}", "1", path)
+            response = await api.client.request(
+                method, url, headers={"Cookie": f"ff_access={token}"}
+            )
+            assert response.status_code == 400, f"{method.upper()} {path} did not check CSRF"
+            assert response.json()["code"] == "CSRF_FAILED", f"{method.upper()} {path}"
+            tried.append(f"{method.upper()} {path}")
+    assert len(tried) >= 6, tried  # logout + the five job actions, at least

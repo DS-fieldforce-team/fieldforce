@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, Response
 
-from app.api.deps import get_auth_service, get_current_user, verify_csrf
+from app.api.deps import get_auth_service, get_current_user, verify_csrf, verify_origin
 from app.core.config import Settings, get_settings
 from app.core.csrf import CSRF_COOKIE, set_csrf_cookie
 from app.core.security import ACCESS_COOKIE
@@ -19,8 +19,9 @@ COOKIE_PATH = "/api"
 @router.post(
     "/login",
     summary="Log in",
+    dependencies=[Depends(verify_origin)],
     responses={
-        400: {"description": "Missing field"},
+        400: {"description": "Missing field, or the request came from another website"},
         401: {"description": "Wrong email or password"},
     },
 )

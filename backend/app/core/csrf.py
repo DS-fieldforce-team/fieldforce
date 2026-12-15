@@ -8,6 +8,7 @@ cookie but cannot read it, so it cannot set the matching header.
 import hashlib
 import hmac
 import secrets
+from urllib.parse import urlsplit
 
 from fastapi import Response
 
@@ -35,6 +36,15 @@ def csrf_token_is_valid(token: str, user_id: int, settings: Settings) -> bool:
     if not nonce:
         return False
     return hmac.compare_digest(signature, _sign(user_id, nonce, settings))
+
+
+def origin_is_ours(origin: str, host: str) -> bool:
+    """True if the Origin header names the same site (host and port) the request was sent to.
+
+    Browsers add Origin to a cross-site POST and a web page cannot change it. The value "null"
+    (sandboxed pages) has no host and is refused.
+    """
+    return urlsplit(origin).netloc.lower() == host.lower()
 
 
 def set_csrf_cookie(response: Response, user_id: int, settings: Settings) -> None:
