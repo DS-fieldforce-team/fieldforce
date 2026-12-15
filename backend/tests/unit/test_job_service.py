@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 
@@ -12,6 +12,7 @@ from app.domain.exceptions import (
     NotOnDutyError,
     ValidationFailedError,
 )
+from app.repositories.base import JobSnapshot
 from app.services.job_service import JobService
 from tests.fakes import OTHER_WORKER, PLANNER, TODAY, WORKER, FakeJobStatusRepository
 
@@ -177,3 +178,53 @@ async def test_assign_to_the_current_worker_changes_and_writes_nothing():
     result = await service.assign(job_id, WORKER.id, 1, PLANNER)
     assert (result.id, result.status) == (job_id, S.ASSIGNED)
     assert repo.assignments == []
+
+
+def hira_changed_it() -> JobSnapshot:
+    return JobSnapshot(
+        id=1,
+        status=S.ASSIGNED,
+        version=3,
+        assigned_to=8,
+        assigned_to_name="Bilal Worker",
+        last_changed_by="Hira Planner",
+        last_changed_at=datetime(2026, 12, 15, 9, 30),
+        last_note="Assigned to Bilal Worker",
+    )
+
+
+async def test_a_lost_race_returns_the_current_state_and_the_last_change():
+    service, repo, job_id = make(S.CREATED, assigned_to=None)
+    repo.still_in_old_status = False
+    repo.snapshot = hira_changed_it()
+    with pytest.raises(ConcurrencyError) as error:
+        await service.assign(job_id, WORKER.id, 1, PLANNER)
+    assert error.value.status == 409
+    assert error.value.extra["current"] == {
+        "id": 1,
+        "status": "Assigned",
+        "version": 3,
+        "assignedTo": {"id": 8, "fullName": "Bilal Worker"},
+        "lastChange": {
+            "changedBy": "Hira Planner",
+            "changedAt": "2026-12-15T09:30:00Z",
+            "note": "Assigned to Bilal Worker",
+        },
+    }
+
+
+async def test_a_lost_race_on_a_field_action_also_returns_the_current_state():
+    service, repo, job_id = make(S.ASSIGNED)
+    repo.still_in_old_status = False
+    repo.snapshot = hira_changed_it()
+    with pytest.raises(ConcurrencyError) as error:
+        await service.start(job_id, WORKER)
+    assert error.value.extra["current"]["version"] == 3
+
+
+async def test_a_lost_race_on_a_deleted_job_has_no_current_state():
+    service, repo, job_id = make(S.CREATED, assigned_to=None)
+    repo.still_in_old_status = False  # and the snapshot is None: the job is gone
+    with pytest.raises(ConcurrencyError) as error:
+        await service.assign(job_id, WORKER.id, 1, PLANNER)
+    assert "current" not in error.value.extra

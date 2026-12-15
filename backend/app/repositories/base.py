@@ -1,6 +1,6 @@
 """Repository interfaces. Unit tests pass fakes that satisfy these."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict
@@ -36,6 +36,21 @@ class JobForStatus(BaseModel):
     status: JobStatus
     assigned_to: int | None
     job_date: date
+
+
+class JobSnapshot(BaseModel):
+    """A job's current state and its last change, shown to someone whose edit lost a race."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    status: JobStatus
+    version: int
+    assigned_to: int | None
+    assigned_to_name: str | None
+    last_changed_by: str | None
+    last_changed_at: datetime | None
+    last_note: str | None
 
 
 class AssignableStaff(BaseModel):
@@ -74,6 +89,10 @@ class JobStatusRepository(Protocol):
 
         Returns False, changing nothing, if the job is no longer in the `old` status.
         """
+        ...
+
+    async def get_snapshot(self, job_id: int) -> JobSnapshot | None:
+        """Return the job's current state and last history row, or None if it is gone."""
         ...
 
     async def get_assignable_staff(self, staff_id: int) -> AssignableStaff | None:

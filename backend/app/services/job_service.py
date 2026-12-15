@@ -13,7 +13,7 @@ from app.domain.exceptions import (
     ValidationFailedError,
 )
 from app.repositories.base import CurrentUser, JobForStatus, JobStatusRepository
-from app.schemas.job import JobStatusOut
+from app.schemas.job import CurrentJobOut, JobStatusOut
 from app.services.job_state_machine import JobStateMachine
 
 # Asia/Karachi has no daylight saving, so a fixed +5 hours is exact.
@@ -77,7 +77,7 @@ class JobService:
         saved = await self.jobs.change_assignment(
             job.id, job.status, new, staff.id, version, user.id, note
         )
-        self._require_saved(saved)
+        await self._require_saved(saved, job.id)
         return JobStatusOut(id=job.id, status=new)
 
     async def unassign(self, job_id: int, version: int, user: CurrentUser) -> JobStatusOut:
@@ -87,7 +87,7 @@ class JobService:
         saved = await self.jobs.change_assignment(
             job.id, job.status, new, None, version, user.id, "Unassigned"
         )
-        self._require_saved(saved)
+        await self._require_saved(saved, job.id)
         return JobStatusOut(id=job.id, status=new)
 
     async def _job(self, job_id: int) -> JobForStatus:
@@ -106,11 +106,19 @@ class JobService:
         self, job: JobForStatus, new: JobStatus, user: CurrentUser, reason: str | None = None
     ) -> JobStatusOut:
         saved = await self.jobs.change_status(job.id, job.status, new, user.id, reason)
-        self._require_saved(saved)
+        await self._require_saved(saved, job.id)
         return JobStatusOut(id=job.id, status=new, failure_reason=reason)
 
-    @staticmethod
-    def _require_saved(saved: bool) -> None:
-        """The repository saves nothing if the job changed in the meantime: tell the caller."""
-        if not saved:
-            raise ConcurrencyError("This job was just changed by someone else. Reload it.")
+    async def _require_saved(self, saved: bool, job_id: int) -> None:
+        """The repository saves nothing if the job changed in the meantime: say what changed."""
+        if saved:
+            return
+        snapshot = await self.jobs.get_snapshot(job_id)
+        current = {}
+        if snapshot is not None:
+            current = {
+                "current": CurrentJobOut.from_snapshot(snapshot).model_dump(
+                    mode="json", by_alias=True
+                )
+            }
+        raise ConcurrencyError("This job was just changed by someone else. Reload it.", **current)

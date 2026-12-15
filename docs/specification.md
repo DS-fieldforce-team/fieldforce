@@ -312,7 +312,7 @@ Low-fidelity sketches below. High-fidelity mockups of the main screens: [FieldFo
 ### 9.3 Two planners, one job
 
 - Every job has a `version` integer. The edit form loads it; every update/assign sends it back (`If-Match`-style field `version`).
-- SQL: `UPDATE jobs SET …, version = version + 1 WHERE id = @id AND version = @version`. If 0 rows are affected, the API returns **409 `CONCURRENT_MODIFICATION`** with the current job.
+- SQL: `UPDATE jobs SET …, version = version + 1 WHERE id = @id AND version = @version`. If 0 rows are affected, the API returns **409 `CONCURRENT_MODIFICATION`** with the job's current state (`status`, `assignedTo`, `version` and the last change: who, when, note).
 - The UI shows: *"Hira's assignment changed this job 2 minutes ago. Reload to see the latest version."* with a **Reload** button. **First write wins; the second planner decides deliberately.**
 
 ## 10. What we would build next, with another month
