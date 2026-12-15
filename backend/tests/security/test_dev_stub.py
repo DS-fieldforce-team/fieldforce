@@ -1,11 +1,17 @@
 import pytest
 from pydantic import ValidationError
+from starlette.requests import Request
 
 from app.api.deps import get_current_user, require_role
 from app.core.config import PLACEHOLDER_SECRET, Settings
 from app.domain.enums import Role
 from app.domain.exceptions import ForbiddenError, UnauthorizedError
 from app.repositories.base import CurrentUser
+
+
+def bare_request() -> Request:
+    """A request that carries no token at all."""
+    return Request({"type": "http", "headers": []})
 
 
 class FakeUsers:
@@ -26,10 +32,12 @@ def test_fake_role_is_refused_in_production():
 
 async def test_no_fake_role_means_not_logged_in():
     with pytest.raises(UnauthorizedError):
-        await get_current_user(Settings(dev_fake_role=None), FakeUsers())
+        await get_current_user(bare_request(), Settings(dev_fake_role=None), FakeUsers())
 
 
 async def test_stub_user_is_still_role_checked():
-    user = await get_current_user(Settings(dev_fake_role=Role.FIELD_STAFF), FakeUsers())
+    user = await get_current_user(
+        bare_request(), Settings(dev_fake_role=Role.FIELD_STAFF), FakeUsers()
+    )
     with pytest.raises(ForbiddenError):
         require_role(Role.ADMIN)(user)

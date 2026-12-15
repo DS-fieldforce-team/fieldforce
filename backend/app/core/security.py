@@ -1,17 +1,24 @@
 """Creating and checking the access token (ADR-0003, technical-design section 6)."""
 
+import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+import bcrypt
 import jwt
 
 from app.core.config import Settings
 from app.domain.exceptions import UnauthorizedError
 
+ACCESS_COOKIE = "ff_access"
 ALGORITHM = "HS256"
 LEEWAY_SECONDS = 60  # allowed clock difference between servers
 REQUIRED_CLAIMS = ["exp", "iat", "sub", "tv"]
+
+# A real bcrypt hash (cost 12) of a random string nobody knows. Login checks a password against
+# it when the email is unknown, so unknown and known emails take the same time.
+DUMMY_HASH = "$2b$12$JfGfoJqu3UioiCEiXXAj6Ol5o2XcmdZt4UqvhxZitWfMK988dkWOO"
 
 
 @dataclass(frozen=True)
@@ -67,3 +74,15 @@ def decode_access_token(token: str, settings: Settings) -> TokenClaims:
         return TokenClaims(user_id=int(payload["sub"]), token_version=token_version)
     except (jwt.InvalidTokenError, ValueError) as error:
         raise UnauthorizedError() from error
+
+
+def _check_password(password: str, password_hash: str) -> bool:
+    try:
+        return bcrypt.checkpw(password.encode(), password_hash.encode())
+    except ValueError:  # password over bcrypt's 72-byte limit, or not a valid hash
+        return False
+
+
+async def verify_password(password: str, password_hash: str) -> bool:
+    """Check a password against its bcrypt hash without blocking the server."""
+    return await asyncio.to_thread(_check_password, password, password_hash)

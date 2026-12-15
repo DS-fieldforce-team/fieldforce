@@ -19,8 +19,33 @@ class CurrentUser(BaseModel):
     role: Role
 
 
+class AuthUser(CurrentUser):
+    """A user as the login checks need them: with the revocation counter and active flag."""
+
+    is_active: bool
+    token_version: int
+
+
+class LoginUser(AuthUser):
+    """A user plus the password hash. Only the login service ever sees the hash."""
+
+    password_hash: str
+
+
 class UserRepository(Protocol):
     """Queries on the users table."""
+
+    async def get_for_login(self, email: str) -> LoginUser | None:
+        """Return the user with this email, or None."""
+        ...
+
+    async def get_auth_user(self, user_id: int) -> AuthUser | None:
+        """Return the user's current role, active flag and token_version, or None."""
+        ...
+
+    async def bump_token_version(self, user_id: int) -> None:
+        """Add 1 to token_version, which makes every token issued so far invalid."""
+        ...
 
     async def first_active_by_role(self, role: Role) -> CurrentUser | None:
         """Return the oldest active user with this role."""

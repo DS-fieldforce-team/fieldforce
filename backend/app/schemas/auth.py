@@ -1,0 +1,31 @@
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.domain.enums import Role
+
+
+class LoginIn(BaseModel):
+    """Body of POST /auth/login. The length limits keep a huge body from costing bcrypt time."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=1, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class SessionUser(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, from_attributes=True)
+
+    id: int
+    full_name: str = Field(serialization_alias="fullName")
+    role: Role
+
+
+class LoginOut(BaseModel):
+    """The login response. The token is only in the cookie, never here."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    user: SessionUser
+    expires_at: datetime = Field(serialization_alias="expiresAt")
