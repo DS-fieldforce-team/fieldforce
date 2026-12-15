@@ -50,6 +50,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
 [tool.ruff.lint.per-file-ignores]
 "app/repositories/**" = ["TID251"]
 "app/db/**" = ["TID251"]
+"migrations/**" = ["TID251"]
 "tests/**" = ["S101", "S105", "S106", "TID251"]
 
 [tool.pytest.ini_options]
