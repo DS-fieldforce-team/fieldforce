@@ -170,7 +170,7 @@ frontend/src/app/
 ## 5. Database
 
 - Migrations: `backend/migrations/versions/NNNN_description.py`. Each migration's `upgrade()` runs **raw SQL** (`op.execute("""CREATE TABLE …""")`), not autogenerate — we have no ORM models, and the schema is ours to write. The API container runs `alembic upgrade head` before starting Uvicorn. **Never edit a merged migration — add a new one.**
-- Seed (`0002_seed_data`): 1 admin, 2 planners, 4 field staff, 5 customers, 10 sites in Lahore, ~30 jobs across this week in every status.
+- Seed (`0002_seed_data`, `0003_seed_customers_sites_jobs`): 1 admin, 2 planners, 4 field staff, 5 customers, 10 sites in Lahore, and ~30 jobs across this week with every status represented today.
 - Indexes: `jobs(job_date, assigned_to)`, `jobs(status)`, `location_pings(user_id, recorded_at)`, `job_status_history(job_id)`.
 - All times `DATETIME` in UTC; dates of jobs are local business dates (`DATE`).
 
