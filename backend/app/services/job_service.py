@@ -60,10 +60,44 @@ class JobService:
         new = JobStateMachine.next_status(job.status, JobAction.FAIL)
         return await self._save(job, new, user, reason)
 
-    async def _own_job(self, job_id: int, user: CurrentUser) -> JobForStatus:
+    async def assign(
+        self, job_id: int, staff_id: int, version: int, user: CurrentUser
+    ) -> JobStatusOut:
+        """Created -> Assigned, or Assigned -> Assigned (reassign), to an active field worker."""
+        job = await self._job(job_id)
+        action = JobAction.REASSIGN if job.status == JobStatus.ASSIGNED else JobAction.ASSIGN
+        new = JobStateMachine.next_status(job.status, action)
+        staff = await self.jobs.get_assignable_staff(staff_id)
+        if staff is None:
+            message = "Choose an active field worker."
+            raise ValidationFailedError(message, errors={"staffId": [message]})
+        if job.status == JobStatus.ASSIGNED and job.assigned_to == staff.id:
+            return JobStatusOut(id=job.id, status=job.status)  # already true: write nothing
+        note = f"Assigned to {staff.full_name}"
+        saved = await self.jobs.change_assignment(
+            job.id, job.status, new, staff.id, version, user.id, note
+        )
+        self._require_saved(saved)
+        return JobStatusOut(id=job.id, status=new)
+
+    async def unassign(self, job_id: int, version: int, user: CurrentUser) -> JobStatusOut:
+        """Assigned -> Created, with nobody assigned."""
+        job = await self._job(job_id)
+        new = JobStateMachine.next_status(job.status, JobAction.UNASSIGN)
+        saved = await self.jobs.change_assignment(
+            job.id, job.status, new, None, version, user.id, "Unassigned"
+        )
+        self._require_saved(saved)
+        return JobStatusOut(id=job.id, status=new)
+
+    async def _job(self, job_id: int) -> JobForStatus:
         job = await self.jobs.get_job(job_id)
         if job is None:
             raise NotFoundError("Job not found.")
+        return job
+
+    async def _own_job(self, job_id: int, user: CurrentUser) -> JobForStatus:
+        job = await self._job(job_id)
         if job.assigned_to != user.id:
             raise ForbiddenError("This job is assigned to someone else.")
         return job
@@ -72,6 +106,11 @@ class JobService:
         self, job: JobForStatus, new: JobStatus, user: CurrentUser, reason: str | None = None
     ) -> JobStatusOut:
         saved = await self.jobs.change_status(job.id, job.status, new, user.id, reason)
+        self._require_saved(saved)
+        return JobStatusOut(id=job.id, status=new, failure_reason=reason)
+
+    @staticmethod
+    def _require_saved(saved: bool) -> None:
+        """The repository saves nothing if the job changed in the meantime: tell the caller."""
         if not saved:
             raise ConcurrencyError("This job was just changed by someone else. Reload it.")
-        return JobStatusOut(id=job.id, status=new, failure_reason=reason)

@@ -22,3 +22,20 @@ class FailJobIn(BaseModel):
     # Every queued offline request carries one (spec section 9.2). Only reports use it to
     # drop duplicates; for status actions a repeat is already refused by the state machine.
     client_request_id: str | None = Field(default=None, alias="clientRequestId", max_length=36)
+
+
+class AssignJobIn(BaseModel):
+    """Body of POST /jobs/{id}/assign. `version` is the job version the planner was looking at."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    staff_id: int = Field(alias="staffId", ge=1)
+    version: int = Field(ge=1)
+
+
+class UnassignJobIn(BaseModel):
+    """Body of POST /jobs/{id}/unassign."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    version: int = Field(ge=1)

@@ -79,7 +79,7 @@ Roles: **A** = Admin, **P** = Planner, **F** = FieldStaff
 | POST | `/jobs/{id}/complete` | F(own) | `{ clientRequestId? }` — requires report |
 | POST | `/jobs/{id}/fail` | F(own) | `{ reason, clientRequestId? }` |
 
-Every status action returns `{ id, status, failureReason }`. Errors: `403 FORBIDDEN` (not your job), `403 NOT_ON_DUTY` (start), `404 NOT_FOUND`, `409 INVALID_TRANSITION`, `409 JOB_NOT_TODAY` (start; the job is for another day), `400 VALIDATION_FAILED` (complete without a report; fail with a reason shorter than 5 characters).
+Every status action returns `{ id, status, failureReason }`. Errors: `403 FORBIDDEN` (not your job), `403 NOT_ON_DUTY` (start), `404 NOT_FOUND`, `409 INVALID_TRANSITION`, `409 JOB_NOT_TODAY` (start; the job is for another day), `400 VALIDATION_FAILED` (complete without a report; fail with a reason shorter than 5 characters; assign to someone who is not an active FieldStaff), `409 CONCURRENT_MODIFICATION` (assign/unassign with an old `version`, or the job changed at the same moment). Assigning a job that is already Assigned is a reassign. Reload the job after any action to get its new `version`.
 
 ## Reports
 | Method | Path | Roles | Notes |
