@@ -7,6 +7,7 @@ from app.domain.enums import JobAction, JobStatus
 from app.domain.exceptions import (
     ConcurrencyError,
     ForbiddenError,
+    IdempotencyKeyReusedError,
     JobNotTodayError,
     NotFoundError,
     NotOnDutyError,
@@ -32,8 +33,13 @@ class JobService:
         self.jobs = jobs
         self.today = today
 
-    async def start(self, job_id: int, user: CurrentUser) -> JobStatusOut:
+    async def start(
+        self, job_id: int, user: CurrentUser, client_request_id: str | None = None
+    ) -> JobStatusOut:
         """Assigned -> Started. The worker must be on duty and the job is for today."""
+        replay = await self._replay(client_request_id, job_id, user, JobAction.START)
+        if replay is not None:
+            return replay
         job = await self._own_job(job_id, user)
         new = JobStateMachine.next_status(job.status, JobAction.START)
         if not await self.jobs.is_on_duty(user.id):
@@ -43,22 +49,32 @@ class JobService:
                 f"This job is for {job.job_date:%d %b}. "
                 "You can only start jobs scheduled for today."
             )
-        return await self._save(job, new, user)
+        return await self._save(job, new, user, JobAction.START, client_request_id)
 
-    async def complete(self, job_id: int, user: CurrentUser) -> JobStatusOut:
+    async def complete(
+        self, job_id: int, user: CurrentUser, client_request_id: str | None = None
+    ) -> JobStatusOut:
         """Started -> Completed. A report must exist."""
+        replay = await self._replay(client_request_id, job_id, user, JobAction.COMPLETE)
+        if replay is not None:
+            return replay
         job = await self._own_job(job_id, user)
         new = JobStateMachine.next_status(job.status, JobAction.COMPLETE)
         if not await self.jobs.has_report(job.id):
             message = "Submit the job report (photos and signature) before completing."
             raise ValidationFailedError(message, errors={"report": [message]})
-        return await self._save(job, new, user)
+        return await self._save(job, new, user, JobAction.COMPLETE, client_request_id)
 
-    async def fail(self, job_id: int, user: CurrentUser, reason: str) -> JobStatusOut:
+    async def fail(
+        self, job_id: int, user: CurrentUser, reason: str, client_request_id: str | None = None
+    ) -> JobStatusOut:
         """Started -> Failed, with the reason the worker gave."""
+        replay = await self._replay(client_request_id, job_id, user, JobAction.FAIL, reason)
+        if replay is not None:
+            return replay
         job = await self._own_job(job_id, user)
         new = JobStateMachine.next_status(job.status, JobAction.FAIL)
-        return await self._save(job, new, user, reason)
+        return await self._save(job, new, user, JobAction.FAIL, client_request_id, reason)
 
     async def assign(
         self, job_id: int, staff_id: int, version: int, user: CurrentUser
@@ -102,10 +118,55 @@ class JobService:
             raise ForbiddenError("This job is assigned to someone else.")
         return job
 
+    async def _replay(
+        self,
+        client_request_id: str | None,
+        job_id: int,
+        user: CurrentUser,
+        action: JobAction,
+        reason: str | None = None,
+    ) -> JobStatusOut | None:
+        """If this id was already used for this very request, return the first answer.
+
+        The same id for anything else (another worker, job, action or reason) is refused:
+        never hand one person's answer to a different request.
+        """
+        if client_request_id is None:
+            return None
+        prior = await self.jobs.get_action_request(client_request_id)
+        if prior is None:
+            return None
+        same = (prior.user_id, prior.job_id, prior.action, prior.failure_reason) == (
+            user.id,
+            job_id,
+            action,
+            reason,
+        )
+        if not same:
+            raise IdempotencyKeyReusedError(
+                "This request id was already used for a different request."
+            )
+        return JobStatusOut(
+            id=prior.job_id, status=prior.result_status, failure_reason=prior.failure_reason
+        )
+
     async def _save(
-        self, job: JobForStatus, new: JobStatus, user: CurrentUser, reason: str | None = None
+        self,
+        job: JobForStatus,
+        new: JobStatus,
+        user: CurrentUser,
+        action: JobAction,
+        client_request_id: str | None,
+        reason: str | None = None,
     ) -> JobStatusOut:
-        saved = await self.jobs.change_status(job.id, job.status, new, user.id, reason)
+        saved = await self.jobs.change_status(
+            job.id, job.status, new, user.id, reason, action, client_request_id
+        )
+        if not saved:
+            # Two identical requests at once: the loser gets the winner's answer.
+            replay = await self._replay(client_request_id, job.id, user, action, reason)
+            if replay is not None:
+                return replay
         await self._require_saved(saved, job.id)
         return JobStatusOut(id=job.id, status=new, failure_reason=reason)
 

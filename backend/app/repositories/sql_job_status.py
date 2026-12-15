@@ -1,10 +1,11 @@
 from typing import Any
 
 from sqlalchemy import TextClause, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from app.domain.enums import JobStatus, Role
-from app.repositories.base import AssignableStaff, JobForStatus, JobSnapshot
+from app.domain.enums import JobAction, JobStatus, Role
+from app.repositories.base import ActionRequest, AssignableStaff, JobForStatus, JobSnapshot
 
 GET_JOB = text("""
     SELECT id, status, assigned_to, job_date
@@ -63,6 +64,22 @@ INSERT_HISTORY = text("""
 """)
 
 
+GET_ACTION_REQUEST = text("""
+    SELECT client_request_id, user_id, job_id, action, result_status, failure_reason
+    FROM job_action_requests
+    WHERE client_request_id = :client_request_id
+""")
+
+# Written in the same transaction as the status change, so the answer is remembered
+# exactly when the change is saved. The primary key refuses a second use of the id.
+INSERT_ACTION_REQUEST = text("""
+    INSERT INTO job_action_requests
+        (client_request_id, user_id, job_id, action, result_status, failure_reason)
+    VALUES
+        (:client_request_id, :user_id, :job_id, :action, :result_status, :failure_reason)
+""")
+
+
 class SqlJobStatusRepository:
     """JobStatusRepository backed by MySQL."""
 
@@ -105,8 +122,13 @@ class SqlJobStatusRepository:
         new: JobStatus,
         changed_by: int,
         failure_reason: str | None,
+        action: JobAction,
+        client_request_id: str | None = None,
     ) -> bool:
-        """Set the new status and write the history row in one transaction."""
+        """Set the new status and write the history row in one transaction.
+
+        With a `client_request_id` the request is remembered in the same transaction.
+        """
         params = {
             "job_id": job_id,
             "old": old.value,
@@ -114,7 +136,27 @@ class SqlJobStatusRepository:
             "changed_by": changed_by,
             "failure_reason": failure_reason,
         }
-        return await self._update_and_log(UPDATE_STATUS, params, note=failure_reason)
+        request = None
+        if client_request_id is not None:
+            request = {
+                "client_request_id": client_request_id,
+                "user_id": changed_by,
+                "job_id": job_id,
+                "action": action.value,
+                "result_status": new.value,
+                "failure_reason": failure_reason,
+            }
+        return await self._update_and_log(
+            UPDATE_STATUS, params, note=failure_reason, request=request
+        )
+
+    async def get_action_request(self, client_request_id: str) -> ActionRequest | None:
+        """Return the action already done under this id, or None."""
+        result = await self.conn.execute(
+            GET_ACTION_REQUEST, {"client_request_id": client_request_id}
+        )
+        row = result.mappings().first()
+        return None if row is None else ActionRequest.model_validate(dict(row))
 
     async def change_assignment(
         self,
@@ -138,9 +180,13 @@ class SqlJobStatusRepository:
         return await self._update_and_log(UPDATE_ASSIGNMENT, params, note=note)
 
     async def _update_and_log(
-        self, update: TextClause, params: dict[str, Any], note: str | None
+        self,
+        update: TextClause,
+        params: dict[str, Any],
+        note: str | None,
+        request: dict[str, Any] | None = None,
     ) -> bool:
-        """Run the guarded update and the history insert together, or neither."""
+        """Run the guarded update, the history insert and the request memo together, or none."""
         try:
             updated = await self.conn.execute(update, params)
             if updated.rowcount == 0:
@@ -148,6 +194,13 @@ class SqlJobStatusRepository:
                 return False
             history = {k: params[k] for k in ("job_id", "old", "new", "changed_by")}
             await self.conn.execute(INSERT_HISTORY, {**history, "note": note})
+            if request is not None:
+                try:
+                    await self.conn.execute(INSERT_ACTION_REQUEST, request)
+                except IntegrityError:
+                    # The id was used a moment ago by another request: change nothing.
+                    await self.conn.rollback()
+                    return False
             await self.conn.commit()
         except Exception:
             await self.conn.rollback()

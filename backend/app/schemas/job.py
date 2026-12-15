@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -22,9 +23,16 @@ class FailJobIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, populate_by_name=True)
 
     reason: str = Field(min_length=5, max_length=500)
-    # Every queued offline request carries one (spec section 9.2). Only reports use it to
-    # drop duplicates; for status actions a repeat is already refused by the state machine.
-    client_request_id: str | None = Field(default=None, alias="clientRequestId", max_length=36)
+    # Every queued offline request carries one (spec section 9.2): a repeat gets the first answer.
+    client_request_id: UUID | None = Field(default=None, alias="clientRequestId")
+
+
+class StatusActionIn(BaseModel):
+    """Optional body of POST /jobs/{id}/start and /complete."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    client_request_id: UUID | None = Field(default=None, alias="clientRequestId")
 
 
 class AssignJobIn(BaseModel):

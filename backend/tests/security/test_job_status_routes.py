@@ -154,3 +154,55 @@ async def test_a_stale_assign_returns_409_with_the_current_state():
     assert body["code"] == "CONCURRENT_MODIFICATION"
     assert body["current"]["version"] == 2
     assert body["current"]["lastChange"]["changedBy"] == "Hira Planner"
+
+
+RID = "6f1c2d3e-0000-4000-8000-000000000001"
+
+
+async def test_start_without_a_body_still_works():
+    response = await post("1/start", WORKER, repo_with(JobStatus.ASSIGNED))
+    assert response.status_code == 200
+
+
+async def test_a_repeated_start_with_the_same_id_returns_200_and_the_same_body():
+    repo = repo_with(JobStatus.ASSIGNED)
+    first = await post("1/start", WORKER, repo, clientRequestId=RID)
+    again = await post("1/start", WORKER, repo, clientRequestId=RID)
+    assert (first.status_code, again.status_code) == (200, 200)
+    assert again.json() == first.json() == {"id": 1, "status": "Started", "failureReason": None}
+    assert len(repo.changes) == 1
+
+
+async def test_a_repeated_fail_with_the_same_id_returns_the_first_answer():
+    repo = repo_with(JobStatus.STARTED)
+    body = {"reason": "Gate was locked", "clientRequestId": RID}
+    first = await post("1/fail", WORKER, repo, **body)
+    again = await post("1/fail", WORKER, repo, **body)
+    assert again.status_code == 200
+    assert again.json() == first.json()
+    assert len(repo.changes) == 1
+
+
+async def test_the_same_id_for_a_different_request_is_422():
+    repo = repo_with(JobStatus.STARTED)
+    await post("1/complete", WORKER, repo, clientRequestId=RID)
+    response = await post("1/fail", WORKER, repo, reason="Gate was locked", clientRequestId=RID)
+    assert response.status_code == 422
+    assert response.json()["code"] == "IDEMPOTENCY_KEY_REUSED"
+    assert len(repo.changes) == 1
+
+
+@pytest.mark.parametrize("action", ["start", "complete"])
+async def test_a_client_request_id_that_is_not_a_uuid_is_a_validation_error(action):
+    repo = repo_with(JobStatus.ASSIGNED)
+    response = await post(f"1/{action}", WORKER, repo, clientRequestId="not-a-uuid")
+    assert response.status_code == 400
+    assert response.json()["code"] == "VALIDATION_FAILED"
+    assert repo.changes == []
+
+
+async def test_start_rejects_fields_it_does_not_define():
+    repo = repo_with(JobStatus.ASSIGNED)
+    response = await post("1/start", WORKER, repo, status="Completed")
+    assert response.status_code == 400
+    assert repo.changes == []
