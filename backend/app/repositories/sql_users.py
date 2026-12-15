@@ -1,17 +1,7 @@
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from app.domain.enums import Role
-from app.repositories.base import AuthUser, CurrentUser, LoginUser
-
-FIRST_ACTIVE_BY_ROLE = text("""
-    SELECT id, full_name, email, role
-    FROM users
-    WHERE role = :role AND is_active = TRUE
-    ORDER BY id
-    LIMIT 1
-""")
-
+from app.repositories.base import AuthUser, LoginUser
 
 GET_FOR_LOGIN = text("""
     SELECT id, full_name, email, role, password_hash, is_active, token_version
@@ -35,14 +25,6 @@ class SqlUserRepository:
 
     def __init__(self, conn: AsyncConnection) -> None:
         self.conn = conn
-
-    async def first_active_by_role(self, role: Role) -> CurrentUser | None:
-        """Return the oldest active user with this role."""
-        result = await self.conn.execute(FIRST_ACTIVE_BY_ROLE, {"role": role.value})
-        row = result.mappings().first()
-        if row is None:
-            return None
-        return CurrentUser.model_validate(dict(row))
 
     async def get_for_login(self, email: str) -> LoginUser | None:
         """Return the user with this email, or None."""

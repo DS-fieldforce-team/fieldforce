@@ -47,10 +47,6 @@ class UserRepository(Protocol):
         """Add 1 to token_version, which makes every token issued so far invalid."""
         ...
 
-    async def first_active_by_role(self, role: Role) -> CurrentUser | None:
-        """Return the oldest active user with this role."""
-        ...
-
 
 class JobForStatus(BaseModel):
     """The few job fields the status rules need."""

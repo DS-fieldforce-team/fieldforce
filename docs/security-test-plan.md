@@ -22,7 +22,7 @@
 | A12 | Admin changes a user's role / deactivates them / resets their password → that user's old token | 401 on the next request |
 | A13 | App starts with `JWT_SECRET` shorter than 32 bytes or equal to the placeholder | Startup fails with a clear message |
 | A14 | `/api/auth/token` with `APP_ENV=production` | 404 (route not registered) |
-| A15 | Start the API with `APP_ENV=production` and `DEV_FAKE_ROLE` set | Startup fails (the dev stub user can never reach production) |
+| A15 | A request with no cookie and no Authorization header | 401 on every protected route; nobody is ever signed in by default |
 | A16 | `POST /api/auth/token` in development: right password, wrong password, unknown email, deactivated user, 5000-character password | 200 with a Bearer token and no cookie; 401 (same body) for the failures; 400 for the long password |
 | A17 | Log in, call `/auth/me` with a cookie and with a Bearer header (good and junk), log out, log in with a wrong password | No log line contains a token, a cookie value, the XSRF token or a password |
 

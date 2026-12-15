@@ -91,7 +91,7 @@ After the lead's setup (repo + board + invites, evening of 14 Dec), **all five s
 | All screens | Shared UI kit (M3) | Use plain Angular Material until then; swap components in | 15 Dec noon |
 | M4 "Complete job" | Status endpoints (M1) | M1 builds status endpoints **first** on 15 Dec | 15 Dec |
 | M5 map popup "current job" | Jobs data (M2) | M5 writes its own join in the location repository | — |
-| Testing as each role in the UI | Real login (M1) | Stub user via dev-only setting `DEV_FAKE_ROLE` (refused at startup when `APP_ENV=production`; covered by security test A14) | 15 Dec |
+| Testing as each role in the UI | Real login (M1, done) | Sign in with a seeded account: `admin@`, `planner@`, `usman@` and the others `@fieldforce.test`, password `Demo@12345` | 15 Dec |
 
 ### Integration rhythm
 - Merge to `main` **every day**; `main` must run with `docker compose up`.
