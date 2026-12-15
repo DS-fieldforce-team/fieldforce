@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends
 
-from app.api.deps import get_job_service, require_role
+from app.api.deps import get_job_service, require_role, verify_csrf
 from app.domain.enums import Role
 from app.repositories.base import CurrentUser
 from app.schemas.job import AssignJobIn, FailJobIn, JobStatusOut, UnassignJobIn
 from app.services.job_service import JobService
 
-router = APIRouter(prefix="/jobs", tags=["jobs"])
+router = APIRouter(prefix="/jobs", tags=["jobs"], dependencies=[Depends(verify_csrf)])
 
 planner = require_role(Role.ADMIN, Role.PLANNER)
 field_staff = require_role(Role.FIELD_STAFF)

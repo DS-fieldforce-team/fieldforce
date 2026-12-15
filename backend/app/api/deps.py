@@ -1,13 +1,16 @@
+import hmac
 from collections.abc import AsyncIterator, Callable
 
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.core.config import Settings, get_settings
+from app.core.csrf import CSRF_COOKIE as CSRF_COOKIE_NAME
+from app.core.csrf import CSRF_HEADER, csrf_token_is_valid
 from app.core.security import ACCESS_COOKIE, decode_access_token
 from app.db.engine import get_engine
 from app.domain.enums import Role
-from app.domain.exceptions import ForbiddenError, UnauthorizedError
+from app.domain.exceptions import CsrfError, ForbiddenError, UnauthorizedError
 from app.repositories.base import CurrentUser, UserRepository
 from app.repositories.sql_job_status import SqlJobStatusRepository
 from app.repositories.sql_users import SqlUserRepository
@@ -80,6 +83,31 @@ async def _dev_stub_user(settings: Settings, users: UserRepository) -> CurrentUs
         if user is not None:
             return user
     raise UnauthorizedError()
+
+
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+async def verify_csrf(
+    request: Request,
+    user: CurrentUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> None:
+    """Refuse a change request that was not made by our own page.
+
+    Only a request logged in by cookie needs it. A request with an Authorization header
+    (Swagger, scripts, tests) carries nothing a browser sends on its own, and a request with
+    no credentials has nothing to forge. Runs after get_current_user, so a bad token is 401.
+    """
+    if request.method in SAFE_METHODS or "authorization" in request.headers:
+        return
+    if ACCESS_COOKIE not in request.cookies:
+        return
+    cookie = request.cookies.get(CSRF_COOKIE_NAME, "")
+    header = request.headers.get(CSRF_HEADER, "")
+    same = bool(cookie) and hmac.compare_digest(cookie.encode(), header.encode())
+    if not same or not csrf_token_is_valid(header, user.id, settings):
+        raise CsrfError("The security token is missing or wrong. Reload the page and try again.")
 
 
 def require_role(*roles: Role) -> Callable[..., CurrentUser]:

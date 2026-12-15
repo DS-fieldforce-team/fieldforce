@@ -2,10 +2,12 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
+from fastapi.routing import APIRoute
 from httpx import ASGITransport, AsyncClient, Response
 
-from app.api.deps import get_user_repository
+from app.api.deps import get_user_repository, verify_csrf
 from app.core.config import Settings, get_settings
+from app.core.csrf import make_csrf_token
 from app.core.security import create_access_token
 from app.domain.enums import Role
 from app.main import create_app
@@ -35,10 +37,29 @@ class Api:
             headers["Cookie"] = f"ff_access={token}"
         return await self.client.get(f"/api{path}", headers=headers)
 
-    async def post(self, path: str, token: str | None = None, **headers: str) -> Response:
+    async def post(
+        self,
+        path: str,
+        token: str | None = None,
+        cookie_csrf: str | None = None,
+        header_csrf: str | None = None,
+        **headers: str,
+    ) -> Response:
+        cookies = []
         if token is not None:
-            headers["Cookie"] = f"ff_access={token}"
+            cookies.append(f"ff_access={token}")
+        if cookie_csrf is not None:
+            cookies.append(f"XSRF-TOKEN={cookie_csrf}")
+        if cookies:
+            headers["Cookie"] = "; ".join(cookies)
+        if header_csrf is not None:
+            headers["X-XSRF-TOKEN"] = header_csrf
         return await self.client.post(f"/api{path}", headers=headers)
+
+    async def session(self) -> tuple[str, str]:
+        """Log in and return the access token and the CSRF token, as a browser would hold them."""
+        response = await self.login()
+        return response.cookies["ff_access"], response.cookies["XSRF-TOKEN"]
 
 
 def token_from(response: Response) -> str:
@@ -145,8 +166,8 @@ async def test_a10_a_token_without_tv_is_401():
 
 async def test_a11_after_logout_the_old_token_is_401():
     api = Api()
-    token = token_from(await api.login())
-    logout = await api.post("/auth/logout", token)
+    token, csrf = await api.session()
+    logout = await api.post("/auth/logout", token, csrf, csrf)
     assert logout.status_code == 204
     assert "ff_access=" in logout.headers["set-cookie"]
     assert "max-age=0" in logout.headers["set-cookie"].lower()
@@ -194,3 +215,112 @@ async def test_the_dev_stub_only_answers_a_request_with_no_token():
     assert (
         await api.get("/auth/me", "junk-token")
     ).status_code == 401  # a token is checked for real
+
+
+# --- CSRF (security-test-plan C1-C8) ---
+
+
+async def test_login_and_me_issue_a_readable_xsrf_cookie():
+    api = Api()
+    login = await api.login()
+    cookie = next(c for c in login.headers.get_list("set-cookie") if c.startswith("XSRF-TOKEN="))
+    assert "httponly" not in cookie.lower()  # the app must be able to read it
+    for part in ("secure", "samesite=strict", "path=/"):
+        assert part in cookie.lower()
+    me = await api.get("/auth/me", login.cookies["ff_access"])
+    assert "XSRF-TOKEN=" in me.headers["set-cookie"]
+
+
+async def test_c1_a_cookie_request_without_the_header_is_400():
+    api = Api()
+    token, csrf = await api.session()
+    response = await api.post("/auth/logout", token, cookie_csrf=csrf)
+    assert response.status_code == 400
+    assert response.json()["code"] == "CSRF_FAILED"
+    assert (await api.get("/auth/me", token)).status_code == 200  # nothing happened
+
+
+async def test_c2_a_header_that_differs_from_the_cookie_is_400():
+    api = Api()
+    token, csrf = await api.session()
+    other = await Api().session()
+    response = await api.post("/auth/logout", token, cookie_csrf=csrf, header_csrf=other[1])
+    assert response.status_code == 400
+    assert response.json()["code"] == "CSRF_FAILED"
+
+
+@pytest.mark.parametrize("forged", ["abc.def", "no-dot-at-all", "a" * 43 + "." + "0" * 64, "."])
+async def test_c3_a_forged_token_is_400_even_when_header_equals_cookie(forged):
+    api = Api()
+    token, _ = await api.session()
+    response = await api.post("/auth/logout", token, cookie_csrf=forged, header_csrf=forged)
+    assert response.status_code == 400
+    assert response.json()["code"] == "CSRF_FAILED"
+
+
+async def test_c3_a_valid_token_made_for_another_user_is_400():
+    api = Api(FakeUserRepository({4: login_user(4), 5: login_user(5)}))
+    token_for_4 = good_token(user_id=4)
+    csrf_for_5 = make_csrf_token(5, settings)
+    response = await api.post("/auth/logout", token_for_4, csrf_for_5, csrf_for_5)
+    assert response.status_code == 400
+
+
+async def test_c4_the_right_cookie_and_header_are_accepted():
+    api = Api()
+    token, csrf = await api.session()
+    assert (await api.post("/auth/logout", token, csrf, csrf)).status_code == 204
+
+
+async def test_c7_logout_without_the_header_is_400():
+    api = Api()
+    token, csrf = await api.session()
+    assert (await api.post("/auth/logout", token, csrf)).status_code == 400
+
+
+async def test_c6_a_bearer_request_needs_no_csrf_header():
+    response = await Api().post("/auth/logout", Authorization=f"Bearer {good_token()}")
+    assert response.status_code == 204
+
+
+async def test_a_job_route_also_needs_the_header_for_a_cookie_request():
+    api = Api()
+    token, csrf = await api.session()
+    response = await api.post("/jobs/1/start", token, cookie_csrf=csrf)
+    assert response.status_code == 400
+    assert response.json()["code"] == "CSRF_FAILED"
+
+
+async def test_a_bad_token_is_401_not_400_even_without_the_header():
+    response = await Api().post("/jobs/1/start", "not-a-token")
+    assert response.status_code == 401
+
+
+async def test_a_request_with_no_credentials_is_not_a_csrf_case():
+    api = Api(config=Settings(jwt_secret=SECRET, dev_fake_role=Role.FIELD_STAFF))
+    response = await api.post("/auth/logout")  # dev stub user, no cookie to forge
+    assert response.status_code == 204
+
+
+async def test_logout_clears_the_xsrf_cookie_too():
+    api = Api()
+    token, csrf = await api.session()
+    logout = await api.post("/auth/logout", token, csrf, csrf)
+    cleared = " ".join(logout.headers.get_list("set-cookie")).lower()
+    assert "xsrf-token=" in cleared
+    assert cleared.count("max-age=0") == 2
+
+
+def test_c8_every_state_changing_route_except_login_checks_csrf():
+    def uses_csrf(dependant) -> bool:
+        return any(d.call is verify_csrf or uses_csrf(d) for d in dependant.dependencies)
+
+    unprotected = [
+        f"{sorted(route.methods)} {route.path}"
+        for route in create_app().routes
+        if isinstance(route, APIRoute)
+        and route.methods & {"POST", "PUT", "PATCH", "DELETE"}
+        and route.path != "/api/auth/login"
+        and not uses_csrf(route.dependant)
+    ]
+    assert unprotected == []
