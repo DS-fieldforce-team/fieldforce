@@ -2,6 +2,7 @@ import hmac
 from collections.abc import AsyncIterator, Callable
 
 from fastapi import Depends, Request
+from fastapi.security import HTTPBearer, OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.core.config import Settings, get_settings
@@ -42,6 +43,20 @@ def get_auth_service(
     return AuthService(users, settings)
 
 
+def _swagger_scheme() -> OAuth2PasswordBearer | HTTPBearer:
+    """What Swagger's Authorize button shows. It describes the API; _token_from reads the token.
+
+    In development the button logs in through /auth/token. Without that route (production) it asks
+    for a pasted Bearer token instead.
+    """
+    if get_settings().app_env == "development":
+        return OAuth2PasswordBearer(tokenUrl="/api/auth/token", auto_error=False)
+    return HTTPBearer(auto_error=False)
+
+
+_swagger_auth = _swagger_scheme()
+
+
 def _token_from(request: Request) -> str | None:
     """The token the request carries, or None if it carries none.
 
@@ -61,6 +76,7 @@ async def get_current_user(
     request: Request,
     settings: Settings = Depends(get_settings),
     users: UserRepository = Depends(get_user_repository),
+    _swagger: object = Depends(_swagger_auth),
 ) -> CurrentUser:
     """The logged-in user. The role, active flag and token_version come from the database."""
     token = _token_from(request)

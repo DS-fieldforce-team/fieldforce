@@ -1,3 +1,4 @@
+import logging
 import re
 from datetime import UTC, datetime, timedelta
 
@@ -361,6 +362,10 @@ async def test_a_cookie_request_from_our_own_site_is_allowed():
     ).status_code == 204
 
 
+# Public routes that check a password and need no cookie to exist yet. /auth/token sets no cookie.
+LOGIN_PATHS = {"/api/auth/login", "/api/auth/token"}
+
+
 async def test_c8_every_state_changing_route_except_login_refuses_a_cookie_request_without_csrf():
     """Walks the real route list (from the OpenAPI document) and tries each one.
 
@@ -373,10 +378,7 @@ async def test_c8_every_state_changing_route_except_login_refuses_a_cookie_reque
     tried = []
     for path, operations in paths.items():
         for method in operations:
-            if (
-                method.upper() not in {"POST", "PUT", "PATCH", "DELETE"}
-                or path == "/api/auth/login"
-            ):
+            if method.upper() not in {"POST", "PUT", "PATCH", "DELETE"} or path in LOGIN_PATHS:
                 continue
             url = re.sub(r"\{[^}]+\}", "1", path)
             response = await api.client.request(
@@ -386,3 +388,91 @@ async def test_c8_every_state_changing_route_except_login_refuses_a_cookie_reque
             assert response.json()["code"] == "CSRF_FAILED", f"{method.upper()} {path}"
             tried.append(f"{method.upper()} {path}")
     assert len(tried) >= 6, tried  # logout + the five job actions, at least
+
+
+# --- the development-only token route (A14) ---------------------------------------------------
+
+
+async def get_dev_token(
+    api: Api, username: str = "usman@fieldforce.test", password: str = PASSWORD
+):
+    return await api.client.post(
+        "/api/auth/token", data={"username": username, "password": password}
+    )
+
+
+async def test_a16_the_dev_token_route_gives_a_bearer_token_and_sets_no_cookie():
+    api = Api()
+    response = await get_dev_token(api)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["token_type"] == "bearer"
+    assert "set-cookie" not in response.headers
+    me = await api.client.get(
+        "/api/auth/me", headers={"Authorization": f"Bearer {body['access_token']}"}
+    )
+    assert me.status_code == 200
+    assert me.json()["email"] == "usman@fieldforce.test"
+
+
+async def test_a16_the_dev_token_route_refuses_a_wrong_password_and_an_unknown_email():
+    api = Api()
+    wrong = await get_dev_token(api, password="not-the-password")  # noqa: S106
+    unknown = await get_dev_token(api, username="nobody@fieldforce.test")
+    assert wrong.status_code == unknown.status_code == 401
+    assert wrong.json() == unknown.json()
+
+
+async def test_a16_the_dev_token_route_refuses_a_deactivated_user():
+    api = Api()
+    api.users.users[4] = api.users.users[4].model_copy(update={"is_active": False})
+    assert (await get_dev_token(api)).status_code == 401
+
+
+async def test_a16_the_dev_token_route_refuses_a_huge_password_without_hashing_it():
+    response = await get_dev_token(Api(), password="x" * 5000)
+    assert response.status_code == 400
+
+
+async def test_a16_swagger_shows_a_login_form_that_points_at_the_token_route():
+    schemes = Api().app.openapi()["components"]["securitySchemes"]
+    flow = next(iter(schemes.values()))["flows"]["password"]
+    assert flow["tokenUrl"] == "/api/auth/token"
+
+
+def production_app(monkeypatch):
+    """The real app built with APP_ENV=production."""
+    config = Settings(jwt_secret=SECRET, app_env="production", dev_fake_role=None)
+    monkeypatch.setattr("app.main.get_settings", lambda: config)
+    return create_app()
+
+
+def test_a14_in_production_the_token_route_does_not_exist(monkeypatch):
+    app = production_app(monkeypatch)
+    paths = app.openapi()["paths"]
+    assert "/api/auth/token" not in paths
+    assert "/api/auth/login" in paths  # the real login is still there
+
+
+async def test_a14_in_production_a_request_to_the_token_route_is_404(monkeypatch):
+    app = production_app(monkeypatch)
+    client = AsyncClient(transport=ASGITransport(app), base_url="http://test")
+    response = await client.post("/api/auth/token", data={"username": "a", "password": "b"})
+    assert response.status_code == 404
+
+
+async def test_a17_no_log_line_contains_a_token_a_cookie_or_a_password(caplog):
+    caplog.set_level(logging.DEBUG)
+    api = Api()
+    login = await api.login()
+    cookie_token = login.cookies["ff_access"]
+    xsrf = login.cookies["XSRF-TOKEN"]
+    bearer = (await get_dev_token(api)).json()["access_token"]
+    await api.get("/auth/me", cookie_token)
+    await api.client.get("/api/auth/me", headers={"Authorization": f"Bearer {bearer}"})
+    await api.client.get("/api/auth/me", headers={"Authorization": "Bearer not.a.token"})
+    await api.post("/auth/logout", cookie_token, xsrf, xsrf)
+    await api.login(password="a-wrong-password-9")  # noqa: S106
+    logged = caplog.text
+    for secret in (cookie_token, xsrf, bearer, PASSWORD, "a-wrong-password-9", "not.a.token"):
+        assert secret not in logged

@@ -347,7 +347,7 @@ All config through environment variables, loaded and validated by `core/config.p
 | `UPLOADS_PATH` | `/data/uploads` | api |
 | `PING_RETENTION_DAYS` | `30` | api |
 | `DUTY_AUTOCLOSE_HOURS` | `12` | api |
-| `APP_ENV` | `development` / `production` (production disables `/auth/token`) | api |
+| `APP_ENV` | `development` / `production`; unset means `production` (production disables `/auth/token`) | api |
 
 ## 14. Deployment
 
