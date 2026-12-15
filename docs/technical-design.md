@@ -305,7 +305,7 @@ All errors use RFC 7807 **ProblemDetails** (`application/problem+json`), produce
            4xx (e.g. 409) ──► "needs attention" list with server message
 ```
 
-Server side: `client_request_id` unique index on `job_reports`; status-change endpoints accept an optional `clientRequestId` and return the original result for duplicates.
+Server side: `client_request_id` unique index on `job_reports`; start/complete/fail accept an optional `clientRequestId`, stored in `job_action_requests` in the same transaction as the status change, and return the original result for a repeat (the same id on a different request is `422 IDEMPOTENCY_KEY_REUSED`).
 
 ## 10. Location tracking
 

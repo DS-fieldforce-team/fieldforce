@@ -147,6 +147,7 @@ erDiagram
 | `version` column on `JOBS` | Optimistic concurrency for the two-planner problem (§9.3). |
 | `JOB_REPORT_PHOTOS` separate table | A report has one or more photos. |
 | `client_request_id` on reports | Idempotency: an offline retry can never create a duplicate report (§9.2). |
+| `JOB_ACTION_REQUESTS` table | Idempotency for start/complete/fail: the first answer is stored with its `client_request_id`, written in the same transaction as the status change, and a retry gets that answer back (§9.2). |
 | `DUTY_SESSIONS` table (added) | The server can reject pings when no duty session is open, and we can show hours on duty. Justifies the privacy rule (§9.1). |
 | Files on disk, path in DB | Keeps MySQL small; files live in a Docker volume. |
 | Soft-deactivate users (`is_active`) | Users referenced by history must never be deleted. |
@@ -305,7 +306,7 @@ Low-fidelity sketches below. High-fidelity mockups of the main screens: [FieldFo
 - The field app is a **PWA**: the app shell is cached by a Service Worker, so it opens without signal.
 - Status changes and reports that fail with a network error are put in an **IndexedDB outbox** and shown on screen F5 and as a banner ("1 pending").
 - The outbox retries when the browser fires `online` and every 30 s with back-off.
-- Every queued request carries a **`clientRequestId` (UUID)**; the server stores it and ignores duplicates, so a retry never creates a second report.
+- Every queued request carries a **`clientRequestId` (UUID)**; the server stores it and ignores duplicates, so a retry never creates a second report. A repeated start/complete/fail returns the first answer instead of an error.
 - Photos are stored compressed (max 1600 px) in IndexedDB until sent.
 - If a queued action is rejected (e.g. 409 because the planner reassigned the job meanwhile), it is moved to "needs attention" with the server's message — never silently dropped.
 

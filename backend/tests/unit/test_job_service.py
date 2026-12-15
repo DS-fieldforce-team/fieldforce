@@ -2,17 +2,19 @@ from datetime import date, datetime
 
 import pytest
 
+from app.domain.enums import JobAction
 from app.domain.enums import JobStatus as S
 from app.domain.exceptions import (
     ConcurrencyError,
     ForbiddenError,
+    IdempotencyKeyReusedError,
     InvalidTransitionError,
     JobNotTodayError,
     NotFoundError,
     NotOnDutyError,
     ValidationFailedError,
 )
-from app.repositories.base import JobSnapshot
+from app.repositories.base import ActionRequest, JobSnapshot
 from app.services.job_service import JobService
 from tests.fakes import OTHER_WORKER, PLANNER, TODAY, WORKER, FakeJobStatusRepository
 
@@ -228,3 +230,107 @@ async def test_a_lost_race_on_a_deleted_job_has_no_current_state():
     with pytest.raises(ConcurrencyError) as error:
         await service.assign(job_id, WORKER.id, 1, PLANNER)
     assert "current" not in error.value.extra
+
+
+RID = "6f1c2d3e-0000-4000-8000-000000000001"
+
+
+async def test_start_repeated_with_the_same_id_returns_the_first_answer_and_writes_once():
+    service, repo, job_id = make(S.ASSIGNED)
+    first = await service.start(job_id, WORKER, RID)
+    again = await service.start(job_id, WORKER, RID)
+    assert again == first
+    assert again.status == S.STARTED
+    assert len(repo.changes) == 1
+
+
+async def test_start_repeated_without_an_id_is_still_refused():
+    service, _, job_id = make(S.ASSIGNED)
+    await service.start(job_id, WORKER)
+    with pytest.raises(InvalidTransitionError):
+        await service.start(job_id, WORKER)
+
+
+async def test_a_new_id_on_a_job_already_started_is_a_real_conflict():
+    service, _, job_id = make(S.ASSIGNED)
+    await service.start(job_id, WORKER, RID)
+    with pytest.raises(InvalidTransitionError):
+        await service.start(job_id, WORKER, "6f1c2d3e-0000-4000-8000-000000000002")
+
+
+async def test_complete_repeated_with_the_same_id_returns_the_first_answer():
+    service, repo, job_id = make(S.STARTED)
+    first = await service.complete(job_id, WORKER, RID)
+    again = await service.complete(job_id, WORKER, RID)
+    assert again == first
+    assert again.status == S.COMPLETED
+    assert len(repo.changes) == 1
+
+
+async def test_fail_repeated_with_the_same_id_returns_the_first_reason():
+    service, repo, job_id = make(S.STARTED)
+    first = await service.fail(job_id, WORKER, "Gate was locked", RID)
+    again = await service.fail(job_id, WORKER, "Gate was locked", RID)
+    assert again == first
+    assert again.failure_reason == "Gate was locked"
+    assert len(repo.changes) == 1
+
+
+async def test_an_action_without_an_id_remembers_nothing():
+    service, repo, job_id = make(S.ASSIGNED)
+    await service.start(job_id, WORKER)
+    assert repo.requests == {}
+
+
+async def test_the_same_id_for_another_job_is_refused():
+    service, repo, job_id = make(S.ASSIGNED)
+    repo.add_job(S.ASSIGNED, job_id=2)
+    await service.start(job_id, WORKER, RID)
+    with pytest.raises(IdempotencyKeyReusedError):
+        await service.start(2, WORKER, RID)
+    assert len(repo.changes) == 1
+
+
+async def test_the_same_id_for_another_action_is_refused():
+    service, repo, job_id = make(S.STARTED)
+    await service.complete(job_id, WORKER, RID)
+    with pytest.raises(IdempotencyKeyReusedError):
+        await service.fail(job_id, WORKER, "Gate was locked", RID)
+    assert len(repo.changes) == 1
+
+
+async def test_the_same_id_with_another_reason_is_refused():
+    service, repo, job_id = make(S.STARTED)
+    await service.fail(job_id, WORKER, "Gate was locked", RID)
+    with pytest.raises(IdempotencyKeyReusedError):
+        await service.fail(job_id, WORKER, "Customer cancelled", RID)
+    assert len(repo.changes) == 1
+
+
+async def test_another_worker_cannot_replay_someone_elses_id():
+    """Z-style check: an id never hands one worker's answer to a different worker."""
+    service, repo, job_id = make(S.ASSIGNED)
+    await service.start(job_id, WORKER, RID)
+    with pytest.raises(IdempotencyKeyReusedError):
+        await service.start(job_id, OTHER_WORKER, RID)
+
+
+async def test_two_identical_requests_at_once_the_loser_gets_the_winners_answer():
+    service, repo, job_id = make(S.ASSIGNED)
+    repo.lose_race_to = ActionRequest(
+        client_request_id=RID,
+        user_id=WORKER.id,
+        job_id=job_id,
+        action=JobAction.START,
+        result_status=S.STARTED,
+    )
+    result = await service.start(job_id, WORKER, RID)
+    assert (result.id, result.status) == (job_id, S.STARTED)
+    assert repo.changes == []
+
+
+async def test_a_lost_race_with_a_different_request_is_still_a_conflict():
+    service, repo, job_id = make(S.ASSIGNED)
+    repo.still_in_old_status = False
+    with pytest.raises(ConcurrencyError):
+        await service.start(job_id, WORKER, RID)

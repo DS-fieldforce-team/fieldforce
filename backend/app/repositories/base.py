@@ -5,7 +5,7 @@ from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict
 
-from app.domain.enums import JobStatus, Role
+from app.domain.enums import JobAction, JobStatus, Role
 
 
 class CurrentUser(BaseModel):
@@ -59,6 +59,17 @@ class JobForStatus(BaseModel):
     job_date: date
 
 
+class ActionRequest(BaseModel):
+    """A status action that was already done, remembered by its clientRequestId."""
+
+    client_request_id: str
+    user_id: int
+    job_id: int
+    action: JobAction
+    result_status: JobStatus
+    failure_reason: str | None = None
+
+
 class JobSnapshot(BaseModel):
     """A job's current state and its last change, shown to someone whose edit lost a race."""
 
@@ -105,11 +116,19 @@ class JobStatusRepository(Protocol):
         new: JobStatus,
         changed_by: int,
         failure_reason: str | None,
+        action: JobAction,
+        client_request_id: str | None = None,
     ) -> bool:
         """Set the new status and write the history row in one transaction.
 
-        Returns False, changing nothing, if the job is no longer in the `old` status.
+        With a `client_request_id`, the request is remembered in the same transaction.
+        Returns False, changing nothing, if the job is no longer in the `old` status or
+        the id was just used by another request.
         """
+        ...
+
+    async def get_action_request(self, client_request_id: str) -> ActionRequest | None:
+        """Return the action already done under this id, or None."""
         ...
 
     async def get_snapshot(self, job_id: int) -> JobSnapshot | None:

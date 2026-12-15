@@ -3,8 +3,9 @@ from datetime import date
 
 import bcrypt
 
-from app.domain.enums import JobStatus, Role
+from app.domain.enums import JobAction, JobStatus, Role
 from app.repositories.base import (
+    ActionRequest,
     AssignableStaff,
     AuthUser,
     CurrentUser,
@@ -43,6 +44,9 @@ class FakeJobStatusRepository:
         default_factory=list
     )
     changes: list[tuple[int, JobStatus, JobStatus, int, str | None]] = field(default_factory=list)
+    requests: dict[str, ActionRequest] = field(default_factory=dict)
+    # An identical request that wins the race: it is saved at the moment ours is refused.
+    lose_race_to: ActionRequest | None = None
 
     def add_job(
         self,
@@ -72,11 +76,29 @@ class FakeJobStatusRepository:
         new: JobStatus,
         changed_by: int,
         failure_reason: str | None,
+        action: JobAction,
+        client_request_id: str | None = None,
     ) -> bool:
+        if self.lose_race_to is not None:
+            self.requests[self.lose_race_to.client_request_id] = self.lose_race_to
+            return False
         if not self.still_in_old_status:
             return False
         self.changes.append((job_id, old, new, changed_by, failure_reason))
+        self.jobs[job_id] = self.jobs[job_id].model_copy(update={"status": new})
+        if client_request_id is not None:
+            self.requests[client_request_id] = ActionRequest(
+                client_request_id=client_request_id,
+                user_id=changed_by,
+                job_id=job_id,
+                action=action,
+                result_status=new,
+                failure_reason=failure_reason,
+            )
         return True
+
+    async def get_action_request(self, client_request_id: str) -> ActionRequest | None:
+        return self.requests.get(client_request_id)
 
     async def get_assignable_staff(self, staff_id: int) -> AssignableStaff | None:
         return self.staff.get(staff_id)

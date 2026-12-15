@@ -58,5 +58,11 @@ class ConcurrencyError(DomainError):
     status, code, title = 409, "CONCURRENT_MODIFICATION", "Someone else changed this"
 
 
+class IdempotencyKeyReusedError(DomainError):
+    """The same clientRequestId arrived for a different request than the first time."""
+
+    status, code, title = 422, "IDEMPOTENCY_KEY_REUSED", "Request id already used"
+
+
 class InUseError(DomainError):
     status, code, title = 409, "IN_USE", "Still in use"
