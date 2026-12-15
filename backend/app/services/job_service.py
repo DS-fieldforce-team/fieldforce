@@ -71,10 +71,14 @@ class JobService:
         if staff is None:
             message = "Choose an active field worker."
             raise ValidationFailedError(message, errors={"staffId": [message]})
+        if job.status == JobStatus.ASSIGNED and job.assigned_to == staff.id:
+            return JobStatusOut(id=job.id, status=job.status)  # already true: write nothing
+        note = f"Assigned to {staff.full_name}"
         saved = await self.jobs.change_assignment(
-            job.id, job.status, new, staff.id, version, user.id, f"Assigned to {staff.full_name}"
+            job.id, job.status, new, staff.id, version, user.id, note
         )
-        return self._result(saved, job.id, new)
+        self._require_saved(saved)
+        return JobStatusOut(id=job.id, status=new)
 
     async def unassign(self, job_id: int, version: int, user: CurrentUser) -> JobStatusOut:
         """Assigned -> Created, with nobody assigned."""
@@ -83,7 +87,8 @@ class JobService:
         saved = await self.jobs.change_assignment(
             job.id, job.status, new, None, version, user.id, "Unassigned"
         )
-        return self._result(saved, job.id, new)
+        self._require_saved(saved)
+        return JobStatusOut(id=job.id, status=new)
 
     async def _job(self, job_id: int) -> JobForStatus:
         job = await self.jobs.get_job(job_id)
@@ -101,12 +106,11 @@ class JobService:
         self, job: JobForStatus, new: JobStatus, user: CurrentUser, reason: str | None = None
     ) -> JobStatusOut:
         saved = await self.jobs.change_status(job.id, job.status, new, user.id, reason)
-        return self._result(saved, job.id, new, reason=reason)
+        self._require_saved(saved)
+        return JobStatusOut(id=job.id, status=new, failure_reason=reason)
 
     @staticmethod
-    def _result(
-        saved: bool, job_id: int, status: JobStatus, reason: str | None = None
-    ) -> JobStatusOut:
+    def _require_saved(saved: bool) -> None:
+        """The repository saves nothing if the job changed in the meantime: tell the caller."""
         if not saved:
             raise ConcurrencyError("This job was just changed by someone else. Reload it.")
-        return JobStatusOut(id=job_id, status=status, failure_reason=reason)

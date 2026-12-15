@@ -170,3 +170,10 @@ async def test_assign_with_an_old_version_is_a_conflict():
     repo.still_in_old_status = False  # the repository reports the version or status moved on
     with pytest.raises(ConcurrencyError):
         await service.assign(job_id, WORKER.id, 1, PLANNER)
+
+
+async def test_assign_to_the_current_worker_changes_and_writes_nothing():
+    service, repo, job_id = make(S.ASSIGNED)  # already assigned to WORKER
+    result = await service.assign(job_id, WORKER.id, 1, PLANNER)
+    assert (result.id, result.status) == (job_id, S.ASSIGNED)
+    assert repo.assignments == []
