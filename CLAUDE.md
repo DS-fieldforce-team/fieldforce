@@ -9,6 +9,7 @@ Field staff scheduling and tracking. Angular + FastAPI (hand-written SQL) + MySQ
 - [docs/specification.md](docs/specification.md) §5–6 — data model and job state machine.
 - [docs/project-management.md](docs/project-management.md) §6 — who owns what, and who waits for whom.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — branches, commits, pull requests.
+- **Building a screen:** open its picture in [docs/diagrams/wireframes/](docs/diagrams/wireframes/) (list in [docs/diagrams/README.md](docs/diagrams/README.md)) and match it. Style rules: [docs/ui-design-system.md](docs/ui-design-system.md). Logos and icons: [docs/brand/](docs/brand/README.md).
 
 ## 2. Rules
 - One issue = one branch = one PR. Conventional Commit messages.

@@ -2,6 +2,7 @@
 
 > The rulebook for every screen. Three people build UI (M3 planner, M4 field, M5 map/dashboard); this file is what makes it look like **one app**. The brief marks "one set of colours, one button style, one way of showing status" — this is how we meet it.
 > Owner: M3 (shared UI kit). Mockups: [FieldForce UI mockups canvas](https://claude.ai/artifact/FD77kPLPSfxMMYTqMkpR6c) — every screen there uses exactly these tokens.
+> Screen pictures: [docs/diagrams/wireframes/](diagrams/README.md). Logos and icons: [docs/brand/](brand/README.md).
 
 ---
 
