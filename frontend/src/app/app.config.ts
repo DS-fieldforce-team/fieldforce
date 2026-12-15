@@ -1,8 +1,16 @@
-import { provideHttpClient, withXsrfConfiguration } from '@angular/common/http';
-import { ApplicationConfig, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideHttpClient, withInterceptors, withXsrfConfiguration } from '@angular/common/http';
+import {
+  ApplicationConfig,
+  inject,
+  isDevMode,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { routes } from './app.routes';
+import { AuthService } from './core/auth.service';
+import { sessionInterceptor } from './core/session.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -10,7 +18,10 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideHttpClient(
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN', headerName: 'X-XSRF-TOKEN' }),
+      withInterceptors([sessionInterceptor]),
     ),
+    // Know who is signed in before the first page opens, so a refresh keeps the session.
+    provideAppInitializer(() => inject(AuthService).load()),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',

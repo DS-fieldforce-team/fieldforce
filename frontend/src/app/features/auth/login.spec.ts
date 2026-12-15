@@ -1,34 +1,114 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
 import { Login } from './login';
 
 describe('Login', () => {
-  async function render(status: number, body: object) {
+  let backend: HttpTestingController;
+  let router: Router;
+
+  function render() {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
+    backend = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(Login);
-    TestBed.tick();
-    TestBed.inject(HttpTestingController)
-      .expectOne('/api/auth/me')
-      .flush(body, { status, statusText: 'x' });
-    await fixture.whenStable();
-    return fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    return fixture;
   }
 
-  it('shows the user the API read from the database', async () => {
-    const page = await render(200, { id: 2, fullName: 'Sana Planner', role: 'Planner' });
-    expect(page.textContent).toContain('Sana Planner (Planner)');
+  function fill(page: HTMLElement, email: string, password: string) {
+    const inputs = page.querySelectorAll('input');
+    for (const [input, value] of [
+      [inputs[0], email],
+      [inputs[1], password],
+    ] as const) {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+  }
+
+  async function submit(fixture: ReturnType<typeof render>) {
+    (fixture.nativeElement as HTMLElement)
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+  }
+
+  afterEach(() => backend.verify());
+
+  it('does not call the API while the form is empty or the email is wrong', async () => {
+    const fixture = render();
+    await submit(fixture);
+    fill(fixture.nativeElement, 'not-an-email', 'x');
+    await submit(fixture);
+    backend.expectNone('/api/auth/login');
   });
 
-  it('treats 401 as connected but not signed in', async () => {
-    const page = await render(401, {});
-    expect(page.textContent).toContain('not signed in');
+  it('shows what to fix under each field after a submit', async () => {
+    const fixture = render();
+    await submit(fixture);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.textContent).toContain('Enter your email address');
+    expect(page.textContent).toContain('Enter your password');
+    expect(page.querySelector('#email')!.getAttribute('aria-describedby')).toBe('email-error');
   });
 
-  it('offers a retry when the server fails', async () => {
-    const page = await render(500, {});
-    expect(page.textContent).toContain('Retry');
+  it.each([
+    ['Planner', '/dashboard'],
+    ['Admin', '/dashboard'],
+    ['FieldStaff', '/field/today'],
+  ] as const)('sends a %s to %s after signing in', async (role, landing) => {
+    const fixture = render();
+    fill(fixture.nativeElement, ' usman@fieldforce.test ', 'Demo@12345');
+    const done = submit(fixture);
+    const login = backend.expectOne('/api/auth/login');
+    expect(login.request.body).toEqual({ email: 'usman@fieldforce.test', password: 'Demo@12345' });
+    login.flush({ user: { id: 4, fullName: 'Usman', role }, expiresAt: 'x' });
+    await Promise.resolve();
+    backend
+      .expectOne('/api/auth/me')
+      .flush({ id: 4, fullName: 'Usman', email: 'usman@fieldforce.test', role });
+    await done;
+    await fixture.whenStable();
+    expect(router.navigateByUrl).toHaveBeenCalledWith(landing);
+  });
+
+  it('shows "email or password is incorrect" for a 401 and stays on the page', async () => {
+    const fixture = render();
+    fill(fixture.nativeElement, 'usman@fieldforce.test', 'nope');
+    const done = submit(fixture);
+    backend.expectOne('/api/auth/login').flush({}, { status: 401, statusText: 'Unauthorized' });
+    await done;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Email or password is incorrect.');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [0, 'Cannot reach the server'],
+    [400, 'Reload the page'],
+    [429, 'Too many attempts'],
+    [500, 'Something went wrong'],
+  ])('shows a clear message for status %i', async (status, text) => {
+    const fixture = render();
+    fill(fixture.nativeElement, 'usman@fieldforce.test', 'x');
+    const done = submit(fixture);
+    backend.expectOne('/api/auth/login').flush({}, { status, statusText: 'x' });
+    await done;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(text);
+  });
+
+  it('shows "session expired" when the session ended', () => {
+    const fixture = render();
+    TestBed.inject(AuthService).sessionExpired.set(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Your session expired');
   });
 });

@@ -14,6 +14,7 @@ describe('XSRF protection', () => {
     });
     http = TestBed.inject(HttpClient);
     backend = TestBed.inject(HttpTestingController);
+    backend.expectOne('/api/auth/me').flush({}, { status: 401, statusText: 'Unauthorized' });
   });
 
   afterEach(() => {
