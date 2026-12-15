@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     uploads_path: str = "/data/uploads"
     ping_retention_days: int = 30
     duty_autoclose_hours: int = 12
-    app_env: Literal["development", "production"] = "development"
+    app_env: Literal["development", "production"] = "production"  # unset means safe
     dev_fake_role: Role | None = None
 
     @field_validator("jwt_secret")

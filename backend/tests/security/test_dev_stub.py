@@ -25,6 +25,12 @@ def test_app_refuses_to_start_with_a_weak_jwt_secret(secret):
         Settings(jwt_secret=secret)
 
 
+def test_an_unset_app_env_means_production_so_a_forgotten_setting_is_safe(monkeypatch):
+    monkeypatch.delenv("APP_ENV")
+    settings = Settings(_env_file=None)
+    assert settings.app_env == "production"
+
+
 def test_fake_role_is_refused_in_production():
     with pytest.raises(ValidationError):
         Settings(app_env="production", dev_fake_role=Role.ADMIN)
