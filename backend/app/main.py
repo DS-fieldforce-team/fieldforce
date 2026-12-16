@@ -1,8 +1,9 @@
 from fastapi import FastAPI
 
-from app.api.routes import auth, dev_auth, health, jobs
+from app.api.routes import auth, dev_auth, health, jobs, users
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
+from app.core.rate_limit import limiter
 
 
 def create_app() -> FastAPI:
@@ -15,10 +16,12 @@ def create_app() -> FastAPI:
         openapi_url="/swagger/openapi.json",
         redoc_url=None,
     )
+    app.state.limiter = limiter
     register_error_handlers(app)
     app.include_router(health.router, prefix="/api")
     app.include_router(auth.router, prefix="/api")
     app.include_router(jobs.router, prefix="/api")
+    app.include_router(users.router, prefix="/api")
     if settings.app_env == "development":
         app.include_router(dev_auth.router, prefix="/api")
     return app
