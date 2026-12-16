@@ -28,6 +28,7 @@ from app.repositories.sql_users import SqlUserRepository
 from app.services.auth_service import AuthService
 from app.services.customer_service import CustomerService
 from app.services.job_crud_service import JobCrudService
+from app.services.job_query_service import JobQueryService
 from app.services.job_service import JobService
 from app.services.site_service import SiteService
 from app.services.user_service import UserService
@@ -54,6 +55,12 @@ def get_job_crud_service(conn: AsyncConnection = Depends(get_db)) -> JobCrudServ
     jobs: JobRepository = SqlJobRepository(conn)
     statuses: JobStatusRepository = SqlJobStatusRepository(conn)
     return JobCrudService(jobs, statuses)
+
+
+def get_job_query_service(conn: AsyncConnection = Depends(get_db)) -> JobQueryService:
+    """The planner query service routes get."""
+    jobs: JobRepository = SqlJobRepository(conn)
+    return JobQueryService(jobs)
 
 
 def get_customer_service(conn: AsyncConnection = Depends(get_db)) -> CustomerService:

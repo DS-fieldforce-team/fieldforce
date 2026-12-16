@@ -61,8 +61,8 @@ Roles: **A** = Admin, **P** = Planner, **F** = FieldStaff
 
 | Method | Path | Roles | Notes |
 |---|---|---|---|
-| GET | `/jobs?from=&to=&status=&assignedTo=&unassigned=true` | A P | planner query, paged |
-| GET | `/jobs/schedule?from=&to=` | A P | `{ unassigned: JobDto[], staff: [{ user, jobs: JobDto[] }] }` for day/week views |
+| GET | `/jobs?from=&to=&status=&assignedTo=&unassigned=true&page=&pageSize=` | A P | inclusive date filters; `status`, `assignedTo`, or `unassigned=true`; `assignedTo` and `unassigned=true` cannot be combined. Paginated `{ items: JobDto[], page, pageSize, totalCount }`, default 20, max 100 |
+| GET | `/jobs/schedule?from=&to=` | A P | required inclusive date range; `{ unassigned: JobDto[], staff: [{ user, jobs: JobDto[] }] }`; includes active FieldStaff with no jobs |
 | GET | `/jobs/mine?date=YYYY-MM-DD` | F | own jobs, ordered by windowStart then priority |
 | GET | `/jobs/{id}` | A P, F(own) | `JobDto`; FieldStaff receives 403 for another worker's job |
 | POST | `/jobs` | A P | `{ title, description, siteId, jobDate, windowStart, windowEnd, priority, assignedTo? }` → 201 (status Created or Assigned); `windowEnd` must be later than `windowStart` |
