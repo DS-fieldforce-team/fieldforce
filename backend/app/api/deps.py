@@ -12,13 +12,15 @@ from app.core.security import ACCESS_COOKIE, decode_access_token
 from app.db.engine import get_engine
 from app.domain.enums import Role
 from app.domain.exceptions import CsrfError, ForbiddenError, UnauthorizedError
-from app.repositories.base import CurrentUser, CustomerRepository, UserRepository
+from app.repositories.base import CurrentUser, CustomerRepository, SiteRepository, UserRepository
 from app.repositories.sql_customers import SqlCustomerRepository
 from app.repositories.sql_job_status import SqlJobStatusRepository
+from app.repositories.sql_sites import SqlSiteRepository
 from app.repositories.sql_users import SqlUserRepository
 from app.services.auth_service import AuthService
 from app.services.customer_service import CustomerService
 from app.services.job_service import JobService
+from app.services.site_service import SiteService
 from app.services.user_service import UserService
 
 
@@ -42,6 +44,12 @@ def get_customer_service(conn: AsyncConnection = Depends(get_db)) -> CustomerSer
     """The customer service routes get."""
     customers: CustomerRepository = SqlCustomerRepository(conn)
     return CustomerService(customers)
+
+
+def get_site_service(conn: AsyncConnection = Depends(get_db)) -> SiteService:
+    """The site service routes get."""
+    sites: SiteRepository = SqlSiteRepository(conn)
+    return SiteService(sites)
 
 
 def get_user_service(users: UserRepository = Depends(get_user_repository)) -> UserService:
