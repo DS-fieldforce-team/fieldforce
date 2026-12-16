@@ -12,10 +12,12 @@ from app.core.security import ACCESS_COOKIE, decode_access_token
 from app.db.engine import get_engine
 from app.domain.enums import Role
 from app.domain.exceptions import CsrfError, ForbiddenError, UnauthorizedError
-from app.repositories.base import CurrentUser, UserRepository
+from app.repositories.base import CurrentUser, CustomerRepository, UserRepository
+from app.repositories.sql_customers import SqlCustomerRepository
 from app.repositories.sql_job_status import SqlJobStatusRepository
 from app.repositories.sql_users import SqlUserRepository
 from app.services.auth_service import AuthService
+from app.services.customer_service import CustomerService
 from app.services.job_service import JobService
 from app.services.user_service import UserService
 
@@ -34,6 +36,12 @@ def get_user_repository(conn: AsyncConnection = Depends(get_db)) -> UserReposito
 def get_job_service(conn: AsyncConnection = Depends(get_db)) -> JobService:
     """The job service routes get; tests override this with one built on fakes."""
     return JobService(SqlJobStatusRepository(conn))
+
+
+def get_customer_service(conn: AsyncConnection = Depends(get_db)) -> CustomerService:
+    """The customer service routes get."""
+    customers: CustomerRepository = SqlCustomerRepository(conn)
+    return CustomerService(customers)
 
 
 def get_user_service(users: UserRepository = Depends(get_user_repository)) -> UserService:

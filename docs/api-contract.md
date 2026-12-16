@@ -31,11 +31,11 @@ Roles: **A** = Admin, **P** = Planner, **F** = FieldStaff
 ## Customers
 | Method | Path | Roles | Notes |
 |---|---|---|---|
-| GET | `/customers?search=` | A P | paged |
+| GET | `/customers?search=&page=&pageSize=` | A P | `{ items, page, pageSize, totalCount }`; ordered by name then id |
 | GET | `/customers/{id}` | A P | includes `sites[]` |
-| POST | `/customers` | A P | `{ name, contactName, phone, email }` |
-| PUT | `/customers/{id}` | A P | |
-| DELETE | `/customers/{id}` | A P | 409 `IN_USE` if it has sites with jobs |
+| POST | `/customers` | A P | `{ name, contactName, phone, email }` → 201 |
+| PUT | `/customers/{id}` | A P | `{ name, contactName, phone, email }` |
+| DELETE | `/customers/{id}` | A P | → 204; deletes unused sites; 409 `IN_USE` if a site has jobs |
 
 ## Sites
 | Method | Path | Roles | Notes |
