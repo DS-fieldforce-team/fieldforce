@@ -69,6 +69,19 @@ class Customer(BaseModel):
     sites: list[CustomerSite] | None = None
 
 
+class Site(BaseModel):
+    """A site belonging to a customer."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    customer_id: int
+    name: str
+    address: str
+    latitude: float
+    longitude: float
+
+
 class UserRepository(Protocol):
     """Queries on the users table."""
 
@@ -148,6 +161,42 @@ class CustomerRepository(Protocol):
 
     async def delete_customer(self, customer_id: int) -> bool:
         """Delete a customer unless a site belonging to it has jobs."""
+        ...
+
+
+class SiteRepository(Protocol):
+    """Queries and writes for sites."""
+
+    async def list_sites(
+        self, customer_id: int | None, search: str | None, limit: int, offset: int
+    ) -> tuple[list[Site], int]:
+        """Return a stable page of matching sites and the total matching count."""
+        ...
+
+    async def get_site(self, site_id: int, field_staff_id: int | None) -> Site | None:
+        """Return a site, restricting FieldStaff to sites with their own jobs."""
+        ...
+
+    async def create_site(
+        self, customer_id: int, name: str, address: str, latitude: float, longitude: float
+    ) -> Site | None:
+        """Create a site, or return None if its customer does not exist."""
+        ...
+
+    async def update_site(
+        self,
+        site_id: int,
+        customer_id: int,
+        name: str,
+        address: str,
+        latitude: float,
+        longitude: float,
+    ) -> Site | None:
+        """Update a site, or return None if the site or customer does not exist."""
+        ...
+
+    async def delete_site(self, site_id: int) -> bool:
+        """Delete a site unless jobs refer to it."""
         ...
 
 

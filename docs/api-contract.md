@@ -40,11 +40,11 @@ Roles: **A** = Admin, **P** = Planner, **F** = FieldStaff
 ## Sites
 | Method | Path | Roles | Notes |
 |---|---|---|---|
-| GET | `/sites?customerId=&search=` | A P | paged |
-| GET | `/sites/{id}` | A P F(only if one of their jobs) | |
-| POST | `/sites` | A P | `{ customerId, name, address, latitude, longitude }` |
-| PUT | `/sites/{id}` | A P | |
-| DELETE | `/sites/{id}` | A P | 409 `IN_USE` if it has jobs |
+| GET | `/sites?customerId=&search=&page=&pageSize=` | A P | `{ items, page, pageSize, totalCount }`; ordered by name then id |
+| GET | `/sites/{id}` | A P F(only if one of their jobs) | `{ id, customerId, name, address, latitude, longitude }` |
+| POST | `/sites` | A P | `{ customerId, name, address, latitude, longitude }` → 201; latitude −90..90, longitude −180..180 |
+| PUT | `/sites/{id}` | A P | same fields as create |
+| DELETE | `/sites/{id}` | A P | → 204; 409 `IN_USE` if it has jobs |
 
 ## Jobs
 `JobDto`:
