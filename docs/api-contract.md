@@ -64,10 +64,10 @@ Roles: **A** = Admin, **P** = Planner, **F** = FieldStaff
 | GET | `/jobs?from=&to=&status=&assignedTo=&unassigned=true` | A P | planner query, paged |
 | GET | `/jobs/schedule?from=&to=` | A P | `{ unassigned: JobDto[], staff: [{ user, jobs: JobDto[] }] }` for day/week views |
 | GET | `/jobs/mine?date=YYYY-MM-DD` | F | own jobs, ordered by windowStart then priority |
-| GET | `/jobs/{id}` | A P, F(own) | |
-| POST | `/jobs` | A P | `{ title, description, siteId, jobDate, windowStart, windowEnd, priority, assignedTo? }` → 201 (status Created or Assigned) |
-| PUT | `/jobs/{id}` | A P | same fields + `version`; only while Created/Assigned |
-| DELETE | `/jobs/{id}` | A P | only while Created |
+| GET | `/jobs/{id}` | A P, F(own) | `JobDto`; FieldStaff receives 403 for another worker's job |
+| POST | `/jobs` | A P | `{ title, description, siteId, jobDate, windowStart, windowEnd, priority, assignedTo? }` → 201 (status Created or Assigned); `windowEnd` must be later than `windowStart` |
+| PUT | `/jobs/{id}` | A P | same fields + `version`; only while Created/Assigned; stale version → 409 `CONCURRENT_MODIFICATION` with current state |
+| DELETE | `/jobs/{id}` | A P | → 204; only while Created |
 | GET | `/jobs/{id}/history` | A P, F(own) | `[{ oldStatus, newStatus, changedBy, changedAt, note }]` |
 
 ### Status actions (each validated by the state machine)

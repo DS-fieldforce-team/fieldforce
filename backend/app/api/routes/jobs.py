@@ -1,22 +1,25 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 
-from app.api.deps import get_job_service, require_role, verify_csrf
+from app.api.deps import get_job_crud_service, get_job_service, require_role, verify_csrf
 from app.domain.enums import Role
 from app.repositories.base import CurrentUser
 from app.schemas.job import AssignJobIn, FailJobIn, JobStatusOut, StatusActionIn, UnassignJobIn
+from app.schemas.job_crud import JobIn, JobOut, JobUpdateIn, job_out
+from app.services.job_crud_service import JobCrudService
 from app.services.job_service import JobService
 
 router = APIRouter(prefix="/jobs", tags=["jobs"], dependencies=[Depends(verify_csrf)])
 
 planner = require_role(Role.ADMIN, Role.PLANNER)
 field_staff = require_role(Role.FIELD_STAFF)
+job_reader = require_role(Role.ADMIN, Role.PLANNER, Role.FIELD_STAFF)
 ERRORS: dict[int | str, dict[str, str]] = {
     400: {"description": "A field is missing or invalid, or the report is missing"},
     401: {"description": "Not logged in"},
     403: {"description": "Wrong role, not your job, or not on duty"},
     404: {"description": "Job not found"},
     409: {
-        "description": "Invalid status transition, job not for today, or changed by someone else"
+        "description": "Invalid status transition, job not for today, or concurrent modification"
     },
     422: {"description": "This clientRequestId was already used for a different request"},
 }
@@ -25,6 +28,62 @@ ERRORS: dict[int | str, dict[str, str]] = {
 def _request_id(body: StatusActionIn | None) -> str | None:
     """The clientRequestId as the canonical lower-case string, if the caller sent one."""
     return None if body is None or body.client_request_id is None else str(body.client_request_id)
+
+
+@router.post("", summary="Create a job", status_code=201, responses=ERRORS)
+async def create_job(
+    body: JobIn,
+    user: CurrentUser = Depends(planner),
+    service: JobCrudService = Depends(get_job_crud_service),
+) -> JobOut:
+    """Create a job, optionally assigned to an active field worker."""
+    job = await service.create_job(
+        body.title,
+        body.description,
+        body.site_id,
+        body.job_date,
+        body.window_start,
+        body.window_end,
+        body.priority,
+        body.assigned_to,
+        user,
+    )
+    return job_out(job)
+
+
+@router.put("/{job_id}", summary="Update a job", responses=ERRORS)
+async def update_job(
+    job_id: int,
+    body: JobUpdateIn,
+    user: CurrentUser = Depends(planner),
+    service: JobCrudService = Depends(get_job_crud_service),
+) -> JobOut:
+    """Update a Created or Assigned job with optimistic concurrency."""
+    job = await service.update_job(
+        job_id,
+        body.title,
+        body.description,
+        body.site_id,
+        body.job_date,
+        body.window_start,
+        body.window_end,
+        body.priority,
+        body.assigned_to,
+        body.version,
+        user,
+    )
+    return job_out(job)
+
+
+@router.delete("/{job_id}", summary="Delete a created job", status_code=204, responses=ERRORS)
+async def delete_job(
+    job_id: int,
+    _: CurrentUser = Depends(planner),
+    service: JobCrudService = Depends(get_job_crud_service),
+) -> Response:
+    """Delete a job only while its status is Created."""
+    await service.delete_job(job_id)
+    return Response(status_code=204)
 
 
 @router.post("/{job_id}/assign", summary="Assign or reassign a job", responses=ERRORS)
@@ -90,3 +149,13 @@ async def fail_job(
     """
     request_id = None if body.client_request_id is None else str(body.client_request_id)
     return await service.fail(job_id, user, body.reason, request_id)
+
+
+@router.get("/{job_id}", summary="Get a job", responses=ERRORS)
+async def get_job(
+    job_id: int,
+    user: CurrentUser = Depends(job_reader),
+    service: JobCrudService = Depends(get_job_crud_service),
+) -> JobOut:
+    """Return a job; FieldStaff can only read their own assignment."""
+    return job_out(await service.get_job(job_id, user))
