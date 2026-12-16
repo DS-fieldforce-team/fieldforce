@@ -1,11 +1,21 @@
-from fastapi import APIRouter, Depends, Response
+from datetime import date
 
-from app.api.deps import get_job_crud_service, get_job_service, require_role, verify_csrf
-from app.domain.enums import Role
+from fastapi import APIRouter, Depends, Query, Response
+
+from app.api.deps import (
+    get_job_crud_service,
+    get_job_query_service,
+    get_job_service,
+    require_role,
+    verify_csrf,
+)
+from app.domain.enums import JobStatus, Role
 from app.repositories.base import CurrentUser
 from app.schemas.job import AssignJobIn, FailJobIn, JobStatusOut, StatusActionIn, UnassignJobIn
 from app.schemas.job_crud import JobIn, JobOut, JobUpdateIn, job_out
+from app.schemas.job_queries import JobListOut, JobScheduleOut, job_list_out, job_schedule_out
 from app.services.job_crud_service import JobCrudService
+from app.services.job_query_service import JobQueryService
 from app.services.job_service import JobService
 
 router = APIRouter(prefix="/jobs", tags=["jobs"], dependencies=[Depends(verify_csrf)])
@@ -28,6 +38,43 @@ ERRORS: dict[int | str, dict[str, str]] = {
 def _request_id(body: StatusActionIn | None) -> str | None:
     """The clientRequestId as the canonical lower-case string, if the caller sent one."""
     return None if body is None or body.client_request_id is None else str(body.client_request_id)
+
+
+@router.get("", summary="List jobs", responses=ERRORS)
+async def list_jobs(
+    from_date: date | None = Query(None, alias="from"),
+    to_date: date | None = Query(None, alias="to"),
+    status: JobStatus | None = None,
+    assigned_to: int | None = Query(None, alias="assignedTo", ge=1),
+    unassigned: bool = False,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, alias="pageSize", ge=1, le=100),
+    _: CurrentUser = Depends(planner),
+    service: JobQueryService = Depends(get_job_query_service),
+) -> JobListOut:
+    """Return one planner-filtered, paginated page of jobs."""
+    jobs, total_count = await service.list_jobs(
+        from_date,
+        to_date,
+        status,
+        assigned_to,
+        unassigned,
+        page,
+        page_size,
+    )
+    return job_list_out(jobs, page, page_size, total_count)
+
+
+@router.get("/schedule", summary="Get planner schedule", responses=ERRORS)
+async def get_schedule(
+    from_date: date = Query(alias="from"),
+    to_date: date = Query(alias="to"),
+    _: CurrentUser = Depends(planner),
+    service: JobQueryService = Depends(get_job_query_service),
+) -> JobScheduleOut:
+    """Return jobs grouped by assignee for an inclusive date range."""
+    jobs, staff = await service.get_schedule(from_date, to_date)
+    return job_schedule_out(jobs, staff)
 
 
 @router.post("", summary="Create a job", status_code=201, responses=ERRORS)

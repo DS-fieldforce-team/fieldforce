@@ -1,20 +1,23 @@
 """Hand-written SQL repository for job CRUD."""
 
+from collections.abc import Mapping
 from datetime import date, time
+from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from app.domain.enums import JobPriority, JobStatus
+from app.domain.enums import JobPriority, JobStatus, Role
 from app.domain.exceptions import NotFoundError
 from app.repositories.base import (
+    AssignableStaff,
     JobAssignee,
     JobCustomer,
     JobRecord,
     JobSiteDetail,
 )
 
-GET_JOB_DETAIL = text("""
+JOB_DETAIL_SELECT = """
     SELECT j.id, j.title, j.description, j.job_date, j.window_start, j.window_end,
            j.priority, j.status, j.failure_reason, j.version, j.assigned_to,
            s.id AS site_id, s.name AS site_name, s.address AS site_address,
@@ -32,7 +35,52 @@ GET_JOB_DETAIL = text("""
     JOIN sites s ON s.id = j.site_id
     JOIN customers c ON c.id = s.customer_id
     LEFT JOIN users u ON u.id = j.assigned_to
-    WHERE j.id = :job_id
+"""
+
+GET_JOB_DETAIL = text(JOB_DETAIL_SELECT + " WHERE j.id = :job_id")
+
+JOB_FILTERS = """
+    WHERE (:from_date IS NULL OR j.job_date >= :from_date)
+      AND (:to_date IS NULL OR j.job_date <= :to_date)
+      AND (:status IS NULL OR j.status = :status)
+      AND (:assigned_to IS NULL OR j.assigned_to = :assigned_to)
+      AND (:unassigned = FALSE OR j.assigned_to IS NULL)
+"""
+
+LIST_JOBS = text(
+    JOB_DETAIL_SELECT
+    + JOB_FILTERS
+    + """
+    ORDER BY j.job_date, j.window_start,
+             FIELD(j.priority, 'Urgent', 'High', 'Normal', 'Low'), j.id
+    LIMIT :limit OFFSET :offset
+"""
+)
+
+COUNT_JOBS = text("""
+    SELECT COUNT(*)
+    FROM jobs j
+    WHERE (:from_date IS NULL OR j.job_date >= :from_date)
+      AND (:to_date IS NULL OR j.job_date <= :to_date)
+      AND (:status IS NULL OR j.status = :status)
+      AND (:assigned_to IS NULL OR j.assigned_to = :assigned_to)
+      AND (:unassigned = FALSE OR j.assigned_to IS NULL)
+""")
+
+SCHEDULE_JOBS = text(
+    JOB_DETAIL_SELECT
+    + """
+    WHERE j.job_date >= :from_date AND j.job_date <= :to_date
+    ORDER BY j.job_date, j.window_start,
+             FIELD(j.priority, 'Urgent', 'High', 'Normal', 'Low'), j.id
+"""
+)
+
+SCHEDULE_STAFF = text("""
+    SELECT id, full_name
+    FROM users
+    WHERE role = :role AND is_active = TRUE
+    ORDER BY full_name, id
 """)
 
 LOCK_SITE = text("""
@@ -91,44 +139,46 @@ class SqlJobRepository:
     def __init__(self, conn: AsyncConnection) -> None:
         self.conn = conn
 
+    async def list_jobs(
+        self,
+        from_date: date | None,
+        to_date: date | None,
+        status: JobStatus | None,
+        assigned_to: int | None,
+        unassigned: bool,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[JobRecord], int]:
+        """Return a stable page of jobs matching planner filters."""
+        params = {
+            "from_date": from_date,
+            "to_date": to_date,
+            "status": None if status is None else status.value,
+            "assigned_to": assigned_to,
+            "unassigned": unassigned,
+        }
+        count = await self.conn.execute(COUNT_JOBS, params)
+        total_count = int(count.scalar_one())
+        result = await self.conn.execute(LIST_JOBS, {**params, "limit": limit, "offset": offset})
+        return [_job_record(dict(row)) for row in result.mappings()], total_count
+
+    async def get_schedule(
+        self, from_date: date, to_date: date
+    ) -> tuple[list[JobRecord], list[AssignableStaff]]:
+        """Return range jobs and all active field staff without per-worker queries."""
+        jobs_result = await self.conn.execute(
+            SCHEDULE_JOBS, {"from_date": from_date, "to_date": to_date}
+        )
+        staff_result = await self.conn.execute(SCHEDULE_STAFF, {"role": Role.FIELD_STAFF.value})
+        jobs = [_job_record(dict(row)) for row in jobs_result.mappings()]
+        staff = [AssignableStaff.model_validate(dict(row)) for row in staff_result.mappings()]
+        return jobs, staff
+
     async def get_job_detail(self, job_id: int) -> JobRecord | None:
         """Return a job with its site and customer details."""
         result = await self.conn.execute(GET_JOB_DETAIL, {"job_id": job_id})
         row = result.mappings().first()
-        if row is None:
-            return None
-        assigned_to = (
-            None
-            if row["assigned_to_id"] is None
-            else JobAssignee(id=row["assigned_to_id"], full_name=row["assigned_to_name"])
-        )
-        return JobRecord(
-            id=row["id"],
-            title=row["title"],
-            description=row["description"],
-            site=JobSiteDetail(
-                id=row["site_id"],
-                name=row["site_name"],
-                address=row["site_address"],
-                latitude=row["site_latitude"],
-                longitude=row["site_longitude"],
-                customer=JobCustomer(
-                    id=row["customer_id"],
-                    name=row["customer_name"],
-                    contact_name=row["customer_contact_name"],
-                    phone=row["customer_phone"],
-                ),
-            ),
-            job_date=row["job_date"],
-            window_start=row["window_start"],
-            window_end=row["window_end"],
-            priority=JobPriority(row["priority"]),
-            assigned_to=assigned_to,
-            status=JobStatus(row["status"]),
-            failure_reason=row["failure_reason"],
-            is_overdue=bool(row["is_overdue"]),
-            version=row["version"],
-        )
+        return None if row is None else _job_record(dict(row))
 
     async def create_job(
         self,
@@ -248,3 +298,39 @@ class SqlJobRepository:
             return False
         await self.conn.commit()
         return True
+
+
+def _job_record(row: Mapping[str, Any]) -> JobRecord:
+    """Map one joined query row to the shared job record."""
+    assigned_to = (
+        None
+        if row["assigned_to_id"] is None
+        else JobAssignee(id=row["assigned_to_id"], full_name=row["assigned_to_name"])
+    )
+    return JobRecord(
+        id=row["id"],
+        title=row["title"],
+        description=row["description"],
+        site=JobSiteDetail(
+            id=row["site_id"],
+            name=row["site_name"],
+            address=row["site_address"],
+            latitude=row["site_latitude"],
+            longitude=row["site_longitude"],
+            customer=JobCustomer(
+                id=row["customer_id"],
+                name=row["customer_name"],
+                contact_name=row["customer_contact_name"],
+                phone=row["customer_phone"],
+            ),
+        ),
+        job_date=row["job_date"],
+        window_start=row["window_start"],
+        window_end=row["window_end"],
+        priority=JobPriority(row["priority"]),
+        assigned_to=assigned_to,
+        status=JobStatus(row["status"]),
+        failure_reason=row["failure_reason"],
+        is_overdue=bool(row["is_overdue"]),
+        version=row["version"],
+    )

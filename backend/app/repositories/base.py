@@ -127,6 +127,15 @@ class JobRecord(BaseModel):
     version: int
 
 
+class AssignableStaff(BaseModel):
+    """An active field worker a job can be given to."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    full_name: str
+
+
 class UserRepository(Protocol):
     """Queries on the users table."""
 
@@ -285,6 +294,25 @@ class JobSnapshot(BaseModel):
 class JobRepository(Protocol):
     """Queries and writes for job CRUD."""
 
+    async def list_jobs(
+        self,
+        from_date: date | None,
+        to_date: date | None,
+        status: JobStatus | None,
+        assigned_to: int | None,
+        unassigned: bool,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[JobRecord], int]:
+        """Return a stable page of jobs matching the planner filters."""
+        ...
+
+    async def get_schedule(
+        self, from_date: date, to_date: date
+    ) -> tuple[list[JobRecord], list[AssignableStaff]]:
+        """Return matching jobs and all active field staff, including those without jobs."""
+        ...
+
     async def get_job_detail(self, job_id: int) -> JobRecord | None:
         """Return a job with its site and customer details."""
         ...
@@ -327,15 +355,6 @@ class JobRepository(Protocol):
     async def delete_created_job(self, job_id: int) -> bool:
         """Delete a job only while its status is Created."""
         ...
-
-
-class AssignableStaff(BaseModel):
-    """An active field worker a job can be given to."""
-
-    model_config = ConfigDict(frozen=True)
-
-    id: int
-    full_name: str
 
 
 class JobStatusRepository(Protocol):

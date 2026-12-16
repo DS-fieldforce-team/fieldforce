@@ -1,0 +1,53 @@
+"""Planner job query use cases."""
+
+from datetime import date
+
+from app.domain.enums import JobStatus
+from app.domain.exceptions import ValidationFailedError
+from app.repositories.base import AssignableStaff, JobRecord, JobRepository
+
+
+class JobQueryService:
+    def __init__(self, jobs: JobRepository) -> None:
+        self.jobs = jobs
+
+    async def list_jobs(
+        self,
+        from_date: date | None,
+        to_date: date | None,
+        status: JobStatus | None,
+        assigned_to: int | None,
+        unassigned: bool,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[JobRecord], int]:
+        """Return one page of jobs matching planner filters."""
+        self._validate_date_range(from_date, to_date)
+        if unassigned and assigned_to is not None:
+            message = "Choose either assignedTo or unassigned, not both."
+            raise ValidationFailedError(
+                message,
+                errors={"assignedTo": [message], "unassigned": [message]},
+            )
+        return await self.jobs.list_jobs(
+            from_date,
+            to_date,
+            status,
+            assigned_to,
+            unassigned,
+            page_size,
+            (page - 1) * page_size,
+        )
+
+    async def get_schedule(
+        self, from_date: date, to_date: date
+    ) -> tuple[list[JobRecord], list[AssignableStaff]]:
+        """Return jobs and active field staff for a bounded schedule range."""
+        self._validate_date_range(from_date, to_date)
+        return await self.jobs.get_schedule(from_date, to_date)
+
+    @staticmethod
+    def _validate_date_range(from_date: date | None, to_date: date | None) -> None:
+        if from_date is not None and to_date is not None and from_date > to_date:
+            message = "from must be on or before to."
+            raise ValidationFailedError(message, errors={"from": [message], "to": [message]})
