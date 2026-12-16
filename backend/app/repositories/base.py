@@ -32,6 +32,18 @@ class LoginUser(AuthUser):
     password_hash: str
 
 
+class ManagedUser(BaseModel):
+    """A user record shown by the user-management API."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    full_name: str
+    email: str
+    role: Role
+    is_active: bool
+
+
 class UserRepository(Protocol):
     """Queries on the users table."""
 
@@ -45,6 +57,42 @@ class UserRepository(Protocol):
 
     async def bump_token_version(self, user_id: int) -> None:
         """Add 1 to token_version, which makes every token issued so far invalid."""
+        ...
+
+    async def list_users(
+        self,
+        role: Role | None,
+        is_active: bool | None,
+        search: str | None,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[ManagedUser], int]:
+        """Return a stable page of matching users and the total matching count."""
+        ...
+
+    async def get_user(self, user_id: int) -> ManagedUser | None:
+        """Return a managed user, or None."""
+        ...
+
+    async def create_user(
+        self, full_name: str, email: str, password_hash: str, role: Role
+    ) -> ManagedUser:
+        """Create a user and return it without its password hash."""
+        ...
+
+    async def update_user(
+        self,
+        user_id: int,
+        full_name: str,
+        email: str,
+        role: Role,
+        is_active: bool,
+    ) -> ManagedUser | None:
+        """Update a user and bump token_version only when role or active status changes."""
+        ...
+
+    async def reset_password(self, user_id: int, password_hash: str) -> bool:
+        """Replace a password and revoke existing tokens in the same statement."""
         ...
 
 

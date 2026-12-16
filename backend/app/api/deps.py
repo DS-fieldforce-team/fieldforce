@@ -17,6 +17,7 @@ from app.repositories.sql_job_status import SqlJobStatusRepository
 from app.repositories.sql_users import SqlUserRepository
 from app.services.auth_service import AuthService
 from app.services.job_service import JobService
+from app.services.user_service import UserService
 
 
 async def get_db() -> AsyncIterator[AsyncConnection]:
@@ -33,6 +34,11 @@ def get_user_repository(conn: AsyncConnection = Depends(get_db)) -> UserReposito
 def get_job_service(conn: AsyncConnection = Depends(get_db)) -> JobService:
     """The job service routes get; tests override this with one built on fakes."""
     return JobService(SqlJobStatusRepository(conn))
+
+
+def get_user_service(users: UserRepository = Depends(get_user_repository)) -> UserService:
+    """The user-management service routes get."""
+    return UserService(users)
 
 
 def get_auth_service(

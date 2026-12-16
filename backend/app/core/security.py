@@ -19,6 +19,7 @@ REQUIRED_CLAIMS = ["exp", "iat", "sub", "tv"]
 # A real bcrypt hash (cost 12) of a random string nobody knows. Login checks a password against
 # it when the email is unknown, so unknown and known emails take the same time.
 DUMMY_HASH = "$2b$12$JfGfoJqu3UioiCEiXXAj6Ol5o2XcmdZt4UqvhxZitWfMK988dkWOO"
+BCRYPT_ROUNDS = 12
 
 
 @dataclass(frozen=True)
@@ -86,3 +87,11 @@ def _check_password(password: str, password_hash: str) -> bool:
 async def verify_password(password: str, password_hash: str) -> bool:
     """Check a password against its bcrypt hash without blocking the server."""
     return await asyncio.to_thread(_check_password, password, password_hash)
+
+
+async def hash_password(password: str) -> str:
+    """Hash a password with bcrypt without blocking the server."""
+    password_hash = await asyncio.to_thread(
+        bcrypt.hashpw, password.encode(), bcrypt.gensalt(rounds=BCRYPT_ROUNDS)
+    )
+    return password_hash.decode()

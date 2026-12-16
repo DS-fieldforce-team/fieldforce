@@ -6,6 +6,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
 from starlette.exceptions import HTTPException
 
 from app.domain.exceptions import DomainError
@@ -55,9 +56,14 @@ async def _unexpected_error(_: Request, exc: Exception) -> JSONResponse:
     return problem(500, "INTERNAL_ERROR", "Unexpected error", "Something went wrong.")
 
 
+async def _rate_limit_error(_: Request, exc: RateLimitExceeded) -> JSONResponse:
+    return problem(429, "RATE_LIMITED", "Too many requests", "Try again later.")
+
+
 def register_error_handlers(app: FastAPI) -> None:
     """Attach the handlers to the app."""
     app.add_exception_handler(DomainError, _domain_error)  # type: ignore[arg-type]
     app.add_exception_handler(HTTPException, _http_error)  # type: ignore[arg-type]
     app.add_exception_handler(RequestValidationError, _validation_error)  # type: ignore[arg-type]
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_error)  # type: ignore[arg-type]
     app.add_exception_handler(Exception, _unexpected_error)

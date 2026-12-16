@@ -26,6 +26,16 @@ class ValidationFailedError(DomainError):
     status, code, title = 400, "VALIDATION_FAILED", "Validation failed"
 
 
+class DuplicateEmailError(ValidationFailedError):
+    """The requested email address is already in use."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "An account with this email already exists.",
+            errors={"email": ["An account with this email already exists."]},
+        )
+
+
 class CsrfError(DomainError):
     status, code, title = 400, "CSRF_FAILED", "CSRF check failed"
 

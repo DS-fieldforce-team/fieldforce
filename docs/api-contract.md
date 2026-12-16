@@ -22,11 +22,11 @@ Roles: **A** = Admin, **P** = Planner, **F** = FieldStaff
 ## Users
 | Method | Path | Roles | Notes |
 |---|---|---|---|
-| GET | `/users?role=&isActive=&search=` | A (P read-only for `role=FieldStaff`) | paged |
+| GET | `/users?role=&isActive=&search=&page=&pageSize=` | A | `{ items, page, pageSize, totalCount }`; ordered by name then id |
 | GET | `/users/{id}` | A | |
-| POST | `/users` | A | `{ fullName, email, password, role }` → 201 |
-| PUT | `/users/{id}` | A | `{ fullName, email, role, isActive }` — role change or deactivation bumps `token_version` (user is signed out immediately) |
-| POST | `/users/{id}/reset-password` | A | `{ newPassword }` — rate limited; bumps that user's `token_version` |
+| POST | `/users` | A | `{ fullName, email, password, role }` → 201; duplicate email → 400 with an `email` field error |
+| PUT | `/users/{id}` | A | `{ fullName, email, role, isActive }` — role change or deactivation bumps `token_version` in the same update |
+| POST | `/users/{id}/reset-password` | A | `{ newPassword }` → 204; 5/minute per IP; bumps `token_version` in the same update |
 
 ## Customers
 | Method | Path | Roles | Notes |
