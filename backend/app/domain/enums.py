@@ -17,6 +17,13 @@ class JobStatus(StrEnum):
     FAILED = "Failed"
 
 
+class JobPriority(StrEnum):
+    LOW = "Low"
+    NORMAL = "Normal"
+    HIGH = "High"
+    URGENT = "Urgent"
+
+
 class JobAction(StrEnum):
     """Things that can change a job's status (docs/specification.md section 6)."""
 

@@ -1,11 +1,11 @@
 """Repository interfaces. Unit tests pass fakes that satisfy these."""
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict
 
-from app.domain.enums import JobAction, JobStatus, Role
+from app.domain.enums import JobAction, JobPriority, JobStatus, Role
 
 
 class CurrentUser(BaseModel):
@@ -80,6 +80,51 @@ class Site(BaseModel):
     address: str
     latitude: float
     longitude: float
+
+
+class JobCustomer(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    name: str
+    contact_name: str
+    phone: str
+
+
+class JobSiteDetail(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    name: str
+    address: str
+    latitude: float
+    longitude: float
+    customer: JobCustomer
+
+
+class JobAssignee(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    full_name: str
+
+
+class JobRecord(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    title: str
+    description: str
+    site: JobSiteDetail
+    job_date: date
+    window_start: time
+    window_end: time
+    priority: JobPriority
+    assigned_to: JobAssignee | None
+    status: JobStatus
+    failure_reason: str | None
+    is_overdue: bool
+    version: int
 
 
 class UserRepository(Protocol):
@@ -235,6 +280,53 @@ class JobSnapshot(BaseModel):
     last_changed_by: str | None
     last_changed_at: datetime | None
     last_note: str | None
+
+
+class JobRepository(Protocol):
+    """Queries and writes for job CRUD."""
+
+    async def get_job_detail(self, job_id: int) -> JobRecord | None:
+        """Return a job with its site and customer details."""
+        ...
+
+    async def create_job(
+        self,
+        title: str,
+        description: str,
+        site_id: int,
+        job_date: date,
+        window_start: time,
+        window_end: time,
+        priority: JobPriority,
+        assigned_to: int | None,
+        changed_by: int,
+    ) -> JobRecord | None:
+        """Create a job, or return None if its site does not exist."""
+        ...
+
+    async def update_job(
+        self,
+        job_id: int,
+        title: str,
+        description: str,
+        site_id: int,
+        job_date: date,
+        window_start: time,
+        window_end: time,
+        priority: JobPriority,
+        assigned_to: int | None,
+        new_status: JobStatus,
+        expected_status: JobStatus,
+        expected_version: int,
+        previous_assignee: int | None,
+        changed_by: int,
+    ) -> bool:
+        """Update an editable job only if its version and status are unchanged."""
+        ...
+
+    async def delete_created_job(self, job_id: int) -> bool:
+        """Delete a job only while its status is Created."""
+        ...
 
 
 class AssignableStaff(BaseModel):
