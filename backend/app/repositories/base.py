@@ -44,6 +44,31 @@ class ManagedUser(BaseModel):
     is_active: bool
 
 
+class CustomerSite(BaseModel):
+    """A site included in a customer detail response."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    name: str
+    address: str
+    latitude: float
+    longitude: float
+
+
+class Customer(BaseModel):
+    """A customer record, optionally with its sites."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    name: str
+    contact_name: str
+    phone: str
+    email: str
+    sites: list[CustomerSite] | None = None
+
+
 class UserRepository(Protocol):
     """Queries on the users table."""
 
@@ -93,6 +118,36 @@ class UserRepository(Protocol):
 
     async def reset_password(self, user_id: int, password_hash: str) -> bool:
         """Replace a password and revoke existing tokens in the same statement."""
+        ...
+
+
+class CustomerRepository(Protocol):
+    """Queries and writes for customers and their sites."""
+
+    async def list_customers(
+        self, search: str | None, limit: int, offset: int
+    ) -> tuple[list[Customer], int]:
+        """Return a stable page of customers and the total matching count."""
+        ...
+
+    async def get_customer(self, customer_id: int) -> Customer | None:
+        """Return a customer and its sites, or None."""
+        ...
+
+    async def create_customer(
+        self, name: str, contact_name: str, phone: str, email: str
+    ) -> Customer:
+        """Create a customer."""
+        ...
+
+    async def update_customer(
+        self, customer_id: int, name: str, contact_name: str, phone: str, email: str
+    ) -> Customer | None:
+        """Update a customer."""
+        ...
+
+    async def delete_customer(self, customer_id: int) -> bool:
+        """Delete a customer unless a site belonging to it has jobs."""
         ...
 
 
