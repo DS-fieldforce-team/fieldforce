@@ -11,7 +11,14 @@ from app.api.deps import (
 )
 from app.domain.enums import JobStatus, Role
 from app.repositories.base import CurrentUser
-from app.schemas.job import AssignJobIn, FailJobIn, JobStatusOut, StatusActionIn, UnassignJobIn
+from app.schemas.job import (
+    AssignJobIn,
+    FailJobIn,
+    JobHistoryOut,
+    JobStatusOut,
+    StatusActionIn,
+    UnassignJobIn,
+)
 from app.schemas.job_crud import JobIn, JobOut, JobUpdateIn, job_out
 from app.schemas.job_queries import JobListOut, JobScheduleOut, job_list_out, job_schedule_out
 from app.services.job_crud_service import JobCrudService
@@ -207,6 +214,17 @@ async def fail_job(
     """
     request_id = None if body.client_request_id is None else str(body.client_request_id)
     return await service.fail(job_id, user, body.reason, request_id)
+
+
+@router.get("/{job_id}/history", summary="Get job history", responses=ERRORS)
+async def get_job_history(
+    job_id: int,
+    user: CurrentUser = Depends(job_reader),
+    service: JobService = Depends(get_job_service),
+) -> list[JobHistoryOut]:
+    """Return status history oldest first, including the name of each actor."""
+    records = await service.get_history(job_id, user)
+    return [JobHistoryOut.from_record(record) for record in records]
 
 
 @router.get("/{job_id}", summary="Get a job", responses=ERRORS)

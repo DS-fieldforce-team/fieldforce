@@ -68,7 +68,7 @@ Roles: **A** = Admin, **P** = Planner, **F** = FieldStaff
 | POST | `/jobs` | A P | `{ title, description, siteId, jobDate, windowStart, windowEnd, priority, assignedTo? }` → 201 (status Created or Assigned); `windowEnd` must be later than `windowStart` |
 | PUT | `/jobs/{id}` | A P | same fields + `version`; only while Created/Assigned; stale version → 409 `CONCURRENT_MODIFICATION` with current state |
 | DELETE | `/jobs/{id}` | A P | → 204; only while Created |
-| GET | `/jobs/{id}/history` | A P, F(own) | `[{ oldStatus, newStatus, changedBy, changedAt, note }]` |
+| GET | `/jobs/{id}/history` | A P, F(own) | oldest-first `[{ oldStatus, newStatus, changedBy, changedAt, note }]`; initial `oldStatus` is `null`; `changedBy` is the actor's full name |
 
 ### Status actions (each validated by the state machine)
 | Method | Path | Roles | Body |

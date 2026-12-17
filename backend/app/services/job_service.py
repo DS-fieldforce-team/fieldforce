@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta, timezone
 
-from app.domain.enums import JobAction, JobStatus
+from app.domain.enums import JobAction, JobStatus, Role
 from app.domain.exceptions import (
     ConcurrencyError,
     ForbiddenError,
@@ -13,7 +13,7 @@ from app.domain.exceptions import (
     NotOnDutyError,
     ValidationFailedError,
 )
-from app.repositories.base import CurrentUser, JobForStatus, JobStatusRepository
+from app.repositories.base import CurrentUser, JobForStatus, JobHistoryRecord, JobStatusRepository
 from app.schemas.job import CurrentJobOut, JobStatusOut
 from app.services.job_state_machine import JobStateMachine
 
@@ -105,6 +105,13 @@ class JobService:
         )
         await self._require_saved(saved, job.id)
         return JobStatusOut(id=job.id, status=new)
+
+    async def get_history(self, job_id: int, user: CurrentUser) -> list[JobHistoryRecord]:
+        """Return a job's status history to planners or its assigned field worker."""
+        job = await self._job(job_id)
+        if user.role == Role.FIELD_STAFF and job.assigned_to != user.id:
+            raise ForbiddenError("This job is assigned to someone else.")
+        return await self.jobs.get_history(job_id)
 
     async def _job(self, job_id: int) -> JobForStatus:
         job = await self.jobs.get_job(job_id)
