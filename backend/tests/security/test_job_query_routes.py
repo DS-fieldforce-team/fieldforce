@@ -18,7 +18,13 @@ from app.services.job_query_service import JobQueryService
 from tests.fakes import OTHER_WORKER, PLANNER, WORKER
 
 
-def sample_job(job_id: int, assigned_to: CurrentUser | None) -> JobRecord:
+def sample_job(
+    job_id: int,
+    assigned_to: CurrentUser | None,
+    job_date: date = date(2026, 12, 16),
+    window_start: time = time(9),
+    priority: JobPriority = JobPriority.HIGH,
+) -> JobRecord:
     assignee = (
         None
         if assigned_to is None
@@ -36,10 +42,10 @@ def sample_job(job_id: int, assigned_to: CurrentUser | None) -> JobRecord:
             longitude=74.41,
             customer=JobCustomer(id=1, name="Nishat", contact_name="Ahmed", phone="+920000000000"),
         ),
-        job_date=date(2026, 12, 16),
-        window_start=time(9),
+        job_date=job_date,
+        window_start=window_start,
         window_end=time(10),
-        priority=JobPriority.HIGH,
+        priority=priority,
         assigned_to=assignee,
         status=JobStatus.ASSIGNED if assigned_to is not None else JobStatus.CREATED,
         failure_reason=None,
@@ -56,7 +62,27 @@ class FakeJobQueryRepository:
             AssignableStaff(id=OTHER_WORKER.id, full_name=OTHER_WORKER.full_name),
         ]
         self.list_request: tuple[object, ...] | None = None
+        self.my_request: tuple[int, date] | None = None
         self.schedule_range: tuple[date, date] | None = None
+
+    async def list_my_jobs(self, user_id: int, job_date: date) -> list[JobRecord]:
+        self.my_request = (user_id, job_date)
+        priority_order = {
+            JobPriority.URGENT: 0,
+            JobPriority.HIGH: 1,
+            JobPriority.NORMAL: 2,
+            JobPriority.LOW: 3,
+        }
+        return sorted(
+            [
+                job
+                for job in self.jobs
+                if job.job_date == job_date
+                and job.assigned_to is not None
+                and job.assigned_to.id == user_id
+            ],
+            key=lambda job: (job.window_start, priority_order[job.priority], job.id),
+        )
 
     async def list_jobs(
         self,
@@ -178,3 +204,43 @@ async def test_field_staff_cannot_use_planner_job_queries() -> None:
 
     assert jobs_response.status_code == 403
     assert schedule_response.status_code == 403
+
+
+async def test_field_staff_gets_only_own_jobs_in_window_and_priority_order() -> None:
+    client, jobs, app = make_client()
+    jobs.jobs = [
+        sample_job(1, WORKER, window_start=time(10)),
+        sample_job(2, OTHER_WORKER, window_start=time(9), priority=JobPriority.URGENT),
+        sample_job(3, WORKER, window_start=time(9), priority=JobPriority.HIGH),
+        sample_job(4, WORKER, window_start=time(9), priority=JobPriority.URGENT),
+        sample_job(5, WORKER, job_date=date(2026, 12, 17), window_start=time(8)),
+        sample_job(6, None, window_start=time(8)),
+    ]
+    app.dependency_overrides[get_current_user] = lambda: WORKER
+    async with client:
+        response = await client.get("/api/jobs/mine?date=2026-12-16")
+    app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert jobs.my_request == (WORKER.id, date(2026, 12, 16))
+    assert [job["id"] for job in response.json()] == [4, 3, 1]
+
+
+async def test_planner_cannot_read_field_staff_jobs() -> None:
+    client, _, app = make_client()
+    async with client:
+        response = await client.get("/api/jobs/mine?date=2026-12-16")
+    app.dependency_overrides.clear()
+
+    assert response.status_code == 403
+
+
+async def test_my_jobs_requires_a_date() -> None:
+    client, _, app = make_client()
+    app.dependency_overrides[get_current_user] = lambda: WORKER
+    async with client:
+        response = await client.get("/api/jobs/mine")
+    app.dependency_overrides.clear()
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "VALIDATION_FAILED"

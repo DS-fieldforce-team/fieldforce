@@ -77,6 +77,17 @@ async def get_schedule(
     return job_schedule_out(jobs, staff)
 
 
+@router.get("/mine", summary="List my jobs", responses=ERRORS)
+async def list_my_jobs(
+    job_date: date = Query(alias="date"),
+    user: CurrentUser = Depends(field_staff),
+    service: JobQueryService = Depends(get_job_query_service),
+) -> list[JobOut]:
+    """Return only the caller's jobs for the requested date."""
+    jobs = await service.list_my_jobs(user.id, job_date)
+    return [job_out(job) for job in jobs]
+
+
 @router.post("", summary="Create a job", status_code=201, responses=ERRORS)
 async def create_job(
     body: JobIn,
