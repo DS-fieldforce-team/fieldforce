@@ -294,6 +294,10 @@ class JobSnapshot(BaseModel):
 class JobRepository(Protocol):
     """Queries and writes for job CRUD."""
 
+    async def list_my_jobs(self, user_id: int, job_date: date) -> list[JobRecord]:
+        """Return only this field worker's jobs for a date in schedule order."""
+        ...
+
     async def list_jobs(
         self,
         from_date: date | None,

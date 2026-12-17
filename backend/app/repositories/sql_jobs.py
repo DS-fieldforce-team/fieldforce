@@ -39,6 +39,14 @@ JOB_DETAIL_SELECT = """
 
 GET_JOB_DETAIL = text(JOB_DETAIL_SELECT + " WHERE j.id = :job_id")
 
+GET_MY_JOBS = text(
+    JOB_DETAIL_SELECT
+    + """
+    WHERE j.assigned_to = :user_id AND j.job_date = :job_date
+    ORDER BY j.window_start, FIELD(j.priority, 'Urgent', 'High', 'Normal', 'Low'), j.id
+"""
+)
+
 JOB_FILTERS = """
     WHERE (:from_date IS NULL OR j.job_date >= :from_date)
       AND (:to_date IS NULL OR j.job_date <= :to_date)
@@ -138,6 +146,11 @@ class SqlJobRepository:
 
     def __init__(self, conn: AsyncConnection) -> None:
         self.conn = conn
+
+    async def list_my_jobs(self, user_id: int, job_date: date) -> list[JobRecord]:
+        """Return only this field worker's jobs for the requested date."""
+        result = await self.conn.execute(GET_MY_JOBS, {"user_id": user_id, "job_date": job_date})
+        return [_job_record(dict(row)) for row in result.mappings()]
 
     async def list_jobs(
         self,

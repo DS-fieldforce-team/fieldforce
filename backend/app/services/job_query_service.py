@@ -39,6 +39,10 @@ class JobQueryService:
             (page - 1) * page_size,
         )
 
+    async def list_my_jobs(self, user_id: int, job_date: date) -> list[JobRecord]:
+        """Return the authenticated field worker's jobs for the requested date."""
+        return await self.jobs.list_my_jobs(user_id, job_date)
+
     async def get_schedule(
         self, from_date: date, to_date: date
     ) -> tuple[list[JobRecord], list[AssignableStaff]]:
