@@ -1,9 +1,23 @@
+from typing import Any
+
 from fastapi import FastAPI
+from fastapi.openapi.utils import get_openapi
 
 from app.api.routes import auth, customers, dev_auth, health, jobs, sites, users
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.rate_limit import limiter
+from app.schemas.problem_details import ProblemDetails
+
+OPENAPI_TAGS = [
+    {"name": "auth", "description": "Login, logout, and the current session."},
+    {"name": "auth (development only)", "description": "Development-only Swagger token helper."},
+    {"name": "users", "description": "Administrator user management."},
+    {"name": "customers", "description": "Customer records."},
+    {"name": "sites", "description": "Customer sites."},
+    {"name": "jobs", "description": "Job planning, field actions, and status history."},
+    {"name": "health", "description": "Process liveness and dependency readiness."},
+]
 
 
 def create_app() -> FastAPI:
@@ -12,6 +26,11 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="FieldForce API",
         version="0.1.0",
+        description=(
+            "FieldForce REST API. Protected endpoints accept the ff_access cookie or a "
+            "Bearer token. Errors use the documented ProblemDetails response model."
+        ),
+        openapi_tags=OPENAPI_TAGS,
         docs_url="/swagger",
         openapi_url="/swagger/openapi.json",
         redoc_url=None,
@@ -26,6 +45,48 @@ def create_app() -> FastAPI:
     app.include_router(users.router, prefix="/api")
     if settings.app_env == "development":
         app.include_router(dev_auth.router, prefix="/api")
+
+    def custom_openapi() -> dict[str, Any]:
+        """Publish the actual validation and ProblemDetails error response shapes."""
+        if app.openapi_schema is not None:
+            return app.openapi_schema
+
+        schema = get_openapi(
+            title=app.title,
+            version=app.version,
+            description=app.description,
+            tags=app.openapi_tags,
+            routes=app.routes,
+        )
+        components = schema.setdefault("components", {}).setdefault("schemas", {})
+        components["ProblemDetails"] = ProblemDetails.model_json_schema()
+
+        for path_item in schema.get("paths", {}).values():
+            for operation in path_item.values():
+                if not isinstance(operation, dict) or "responses" not in operation:
+                    continue
+                responses = operation["responses"]
+                generated_validation = responses.get("422")
+                if (
+                    generated_validation is not None
+                    and generated_validation.get("description") == "Validation Error"
+                ):
+                    del responses["422"]
+                    responses.setdefault("400", {"description": "Request validation failed."})
+                responses.setdefault("500", {"description": "Unexpected server error."})
+                for code, response in responses.items():
+                    if code == "default" or (code.isdigit() and int(code) >= 400):
+                        response.setdefault("description", "ProblemDetails error response.")
+                        response["content"] = {
+                            "application/problem+json": {
+                                "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+                            }
+                        }
+
+        app.openapi_schema = schema
+        return app.openapi_schema
+
+    app.openapi = custom_openapi  # type: ignore[method-assign]
     return app
 
 

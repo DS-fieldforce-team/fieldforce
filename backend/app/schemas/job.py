@@ -43,7 +43,19 @@ class JobHistoryOut(BaseModel):
 class FailJobIn(BaseModel):
     """Body of POST /jobs/{id}/fail."""
 
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, populate_by_name=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+        populate_by_name=True,
+        json_schema_extra={
+            "examples": [
+                {
+                    "reason": "The access gate was locked.",
+                    "clientRequestId": "6f1c2d3e-0000-4000-8000-000000000001",
+                }
+            ]
+        },
+    )
 
     reason: str = Field(min_length=5, max_length=500)
     # Every queued offline request carries one (spec section 9.2): a repeat gets the first answer.
@@ -53,7 +65,13 @@ class FailJobIn(BaseModel):
 class StatusActionIn(BaseModel):
     """Optional body of POST /jobs/{id}/start and /complete."""
 
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+        json_schema_extra={
+            "examples": [{"clientRequestId": "6f1c2d3e-0000-4000-8000-000000000001"}]
+        },
+    )
 
     client_request_id: UUID | None = Field(default=None, alias="clientRequestId")
 
@@ -61,7 +79,11 @@ class StatusActionIn(BaseModel):
 class AssignJobIn(BaseModel):
     """Body of POST /jobs/{id}/assign. `version` is the job version the planner was looking at."""
 
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+        json_schema_extra={"examples": [{"staffId": 7, "version": 1}]},
+    )
 
     staff_id: int = Field(alias="staffId", ge=1)
     version: int = Field(ge=1)
@@ -70,7 +92,10 @@ class AssignJobIn(BaseModel):
 class UnassignJobIn(BaseModel):
     """Body of POST /jobs/{id}/unassign."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={"examples": [{"version": 1}]},
+    )
 
     version: int = Field(ge=1)
 

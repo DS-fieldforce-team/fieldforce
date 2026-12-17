@@ -8,7 +8,12 @@ from app.domain.enums import Role
 class LoginIn(BaseModel):
     """Body of POST /auth/login. The length limits keep a huge body from costing bcrypt time."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "examples": [{"email": "planner@fieldforce.test", "password": "Example-Password1"}]
+        },
+    )
 
     email: str = Field(min_length=1, max_length=254)
     password: str = Field(min_length=1, max_length=128)
