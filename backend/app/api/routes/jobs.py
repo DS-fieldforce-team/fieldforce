@@ -38,6 +38,9 @@ ERRORS: dict[int | str, dict[str, str]] = {
     409: {
         "description": "Invalid status transition, job not for today, or concurrent modification"
     },
+}
+IDEMPOTENCY_ERRORS = {
+    **ERRORS,
     422: {"description": "This clientRequestId was already used for a different request"},
 }
 
@@ -173,7 +176,7 @@ async def unassign_job(
     return await service.unassign(job_id, body.version, user)
 
 
-@router.post("/{job_id}/start", summary="Start a job", responses=ERRORS)
+@router.post("/{job_id}/start", summary="Start a job", responses=IDEMPOTENCY_ERRORS)
 async def start_job(
     job_id: int,
     body: StatusActionIn | None = None,
@@ -187,7 +190,7 @@ async def start_job(
     return await service.start(job_id, user, _request_id(body))
 
 
-@router.post("/{job_id}/complete", summary="Complete a job", responses=ERRORS)
+@router.post("/{job_id}/complete", summary="Complete a job", responses=IDEMPOTENCY_ERRORS)
 async def complete_job(
     job_id: int,
     body: StatusActionIn | None = None,
@@ -201,7 +204,7 @@ async def complete_job(
     return await service.complete(job_id, user, _request_id(body))
 
 
-@router.post("/{job_id}/fail", summary="Fail a job", responses=ERRORS)
+@router.post("/{job_id}/fail", summary="Fail a job", responses=IDEMPOTENCY_ERRORS)
 async def fail_job(
     job_id: int,
     body: FailJobIn,

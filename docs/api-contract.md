@@ -8,6 +8,19 @@
 - Errors: ProblemDetails (see technical-design §7)
 - Lists: `?page=1&pageSize=20` → `{ items: [], page, pageSize, totalCount }`
 - Concurrency: job updates carry `version`; mismatch → `409 CONCURRENT_MODIFICATION`
+- Interactive API documentation is served at `/swagger` (also proxied by nginx); its error responses use `application/problem+json`.
+
+Example error response:
+```json
+{
+  "type": "https://fieldforce/errors/validation-failed",
+  "title": "Validation failed",
+  "status": 400,
+  "code": "VALIDATION_FAILED",
+  "detail": "Check the fields.",
+  "errors": { "title": ["This field cannot be blank."] }
+}
+```
 
 Roles: **A** = Admin, **P** = Planner, **F** = FieldStaff
 

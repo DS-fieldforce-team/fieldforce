@@ -18,7 +18,24 @@ from app.repositories.base import JobRecord
 class JobIn(BaseModel):
     """Fields accepted when creating or updating a job."""
 
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+        json_schema_extra={
+            "examples": [
+                {
+                    "title": "Pump check",
+                    "description": "Inspect the pump and record its condition.",
+                    "siteId": 3,
+                    "jobDate": "2026-12-17",
+                    "windowStart": "09:00",
+                    "windowEnd": "10:00",
+                    "priority": "High",
+                    "assignedTo": 7,
+                }
+            ]
+        },
+    )
 
     title: str = Field(min_length=1, max_length=160)
     description: str = Field(max_length=65535)
@@ -54,6 +71,25 @@ class JobIn(BaseModel):
 class JobUpdateIn(JobIn):
     """Fields accepted when updating a job, including its optimistic-lock version."""
 
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+        json_schema_extra={
+            "examples": [
+                {
+                    "title": "Pump check",
+                    "description": "Inspect the pump and record its condition.",
+                    "siteId": 3,
+                    "jobDate": "2026-12-17",
+                    "windowStart": "09:00",
+                    "windowEnd": "10:00",
+                    "priority": "High",
+                    "assignedTo": 7,
+                    "version": 1,
+                }
+            ]
+        },
+    )
     version: int = Field(ge=1)
 
 

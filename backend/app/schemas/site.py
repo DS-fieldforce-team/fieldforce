@@ -8,7 +8,21 @@ from app.repositories.base import Site
 class SiteIn(BaseModel):
     """Fields accepted when creating or updating a site."""
 
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+        json_schema_extra={
+            "examples": [
+                {
+                    "customerId": 1,
+                    "name": "Main Plant",
+                    "address": "1 Main Road, Lahore",
+                    "latitude": 31.47,
+                    "longitude": 74.41,
+                }
+            ]
+        },
+    )
 
     customer_id: int = Field(alias="customerId", gt=0)
     name: str = Field(min_length=1, max_length=160)

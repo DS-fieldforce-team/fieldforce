@@ -25,7 +25,20 @@ class UserManagementOut(UserOut):
 class UserCreateIn(BaseModel):
     """Fields an administrator may set when creating a user."""
 
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+        json_schema_extra={
+            "examples": [
+                {
+                    "fullName": "Usman Worker",
+                    "email": "usman@fieldforce.test",
+                    "password": "Example-Password1",
+                    "role": "FieldStaff",
+                }
+            ]
+        },
+    )
 
     full_name: str = Field(alias="fullName", min_length=1, max_length=120)
     email: str = Field(min_length=3, max_length=254)
@@ -59,7 +72,20 @@ class UserCreateIn(BaseModel):
 class UserUpdateIn(BaseModel):
     """Fields an administrator may change on an existing user."""
 
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+        json_schema_extra={
+            "examples": [
+                {
+                    "fullName": "Usman Worker",
+                    "email": "usman@fieldforce.test",
+                    "role": "FieldStaff",
+                    "isActive": True,
+                }
+            ]
+        },
+    )
 
     full_name: str = Field(alias="fullName", min_length=1, max_length=120)
     email: str = Field(min_length=3, max_length=254)
@@ -86,7 +112,10 @@ class UserUpdateIn(BaseModel):
 class ResetPasswordIn(BaseModel):
     """A new password supplied by an administrator."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={"examples": [{"newPassword": "New-Example-Password2"}]},
+    )
 
     new_password: str = Field(alias="newPassword", min_length=8, max_length=72)
 

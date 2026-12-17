@@ -10,7 +10,20 @@ from app.repositories.base import Customer
 class CustomerIn(BaseModel):
     """Fields accepted when creating or updating a customer."""
 
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        populate_by_name=True,
+        json_schema_extra={
+            "examples": [
+                {
+                    "name": "Nishat Mills",
+                    "contactName": "Ahmed Khan",
+                    "phone": "+920000000000",
+                    "email": "operations@example.test",
+                }
+            ]
+        },
+    )
 
     name: str = Field(min_length=1, max_length=160)
     contact_name: str = Field(alias="contactName", min_length=1, max_length=120)
