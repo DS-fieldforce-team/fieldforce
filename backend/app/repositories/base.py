@@ -265,6 +265,18 @@ class JobForStatus(BaseModel):
     job_date: date
 
 
+class JobHistoryRecord(BaseModel):
+    """One immutable job-status transition and its actor."""
+
+    model_config = ConfigDict(frozen=True)
+
+    old_status: JobStatus | None
+    new_status: JobStatus
+    changed_by: str
+    changed_at: datetime
+    note: str | None
+
+
 class ActionRequest(BaseModel):
     """A status action that was already done, remembered by its clientRequestId."""
 
@@ -366,6 +378,10 @@ class JobStatusRepository(Protocol):
 
     async def get_job(self, job_id: int) -> JobForStatus | None:
         """Return the job, or None if it does not exist."""
+        ...
+
+    async def get_history(self, job_id: int) -> list[JobHistoryRecord]:
+        """Return the job's history from oldest to newest with actor names."""
         ...
 
     async def is_on_duty(self, user_id: int) -> bool:

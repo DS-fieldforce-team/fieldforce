@@ -5,7 +5,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.domain.enums import JobAction, JobStatus, Role
-from app.repositories.base import ActionRequest, AssignableStaff, JobForStatus, JobSnapshot
+from app.repositories.base import (
+    ActionRequest,
+    AssignableStaff,
+    JobForStatus,
+    JobHistoryRecord,
+    JobSnapshot,
+)
 
 GET_JOB = text("""
     SELECT id, status, assigned_to, job_date
@@ -25,6 +31,14 @@ GET_SNAPSHOT = text("""
            ON h.id = (SELECT MAX(id) FROM job_status_history WHERE job_id = j.id)
     LEFT JOIN users c ON c.id = h.changed_by
     WHERE j.id = :job_id
+""")
+
+GET_JOB_HISTORY = text("""
+    SELECT h.old_status, h.new_status, u.full_name AS changed_by, h.changed_at, h.note
+    FROM job_status_history h
+    JOIN users u ON u.id = h.changed_by
+    WHERE h.job_id = :job_id
+    ORDER BY h.id
 """)
 
 GET_ASSIGNABLE_STAFF = text("""
@@ -97,6 +111,11 @@ class SqlJobStatusRepository:
         result = await self.conn.execute(GET_SNAPSHOT, {"job_id": job_id})
         row = result.mappings().first()
         return None if row is None else JobSnapshot.model_validate(dict(row))
+
+    async def get_history(self, job_id: int) -> list[JobHistoryRecord]:
+        """Return history in insertion order, including each actor's display name."""
+        result = await self.conn.execute(GET_JOB_HISTORY, {"job_id": job_id})
+        return [JobHistoryRecord.model_validate(dict(row)) for row in result.mappings()]
 
     async def get_assignable_staff(self, staff_id: int) -> AssignableStaff | None:
         """Return the user if they are an active FieldStaff, else None."""
