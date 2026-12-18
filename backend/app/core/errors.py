@@ -57,7 +57,11 @@ async def _unexpected_error(_: Request, exc: Exception) -> JSONResponse:
 
 
 async def _rate_limit_error(_: Request, exc: RateLimitExceeded) -> JSONResponse:
-    return problem(429, "RATE_LIMITED", "Too many requests", "Try again later.")
+    response = problem(429, "RATE_LIMITED", "Too many requests", "Try again later.")
+    # The whole window is a safe upper bound for when the next attempt will be accepted
+    if exc.limit is not None:
+        response.headers["Retry-After"] = str(int(exc.limit.limit.get_expiry()))
+    return response
 
 
 def register_error_handlers(app: FastAPI) -> None:

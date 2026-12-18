@@ -134,9 +134,6 @@ async def test_login_rejects_missing_or_unknown_fields(body):
     assert response.json()["code"] == "VALIDATION_FAILED"
 
 
-@pytest.mark.xfail(
-    strict=True, reason="login rate limit not built yet (#41): remove this mark then"
-)
 async def test_a4_the_sixth_login_in_a_minute_is_429():
     api = Api()
     responses = [await api.login(password="wrong-password-1") for _ in range(6)]  # noqa: S106
