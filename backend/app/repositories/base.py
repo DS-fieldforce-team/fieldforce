@@ -438,3 +438,41 @@ class JobStatusRepository(Protocol):
         version is not `expected_version`.
         """
         ...
+
+
+class OpenDutySession(BaseModel):
+    """A duty session that has not ended. `started_at` is UTC."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    started_at: datetime
+
+
+class DutyClosure(BaseModel):
+    """The end time to give one open duty session. `ended_at` is UTC."""
+
+    model_config = ConfigDict(frozen=True)
+
+    session_id: int
+    ended_at: datetime
+
+
+class DutyAutoCloseRepository(Protocol):
+    """Queries behind the duty auto-close job."""
+
+    async def list_open_sessions(self) -> list[OpenDutySession]:
+        """Return every session with no end time."""
+        ...
+
+    async def close_sessions(self, closures: list[DutyClosure]) -> int:
+        """Set each session's end time if it is still open; return how many were closed."""
+        ...
+
+
+class PingRetentionRepository(Protocol):
+    """Queries behind the ping retention job."""
+
+    async def delete_pings_before(self, cutoff: datetime, limit: int) -> int:
+        """Delete up to `limit` pings recorded before the UTC `cutoff`; return how many."""
+        ...
