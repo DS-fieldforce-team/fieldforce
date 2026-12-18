@@ -116,7 +116,12 @@ Every status action returns `{ id, status, failureReason }`. Errors: `403 FORBID
 | Method | Path | Roles | Response |
 |---|---|---|---|
 | GET | `/dashboard/summary?date=` | A P | `{ completedToday, inProgress, overdue, unassigned }` |
-| GET | `/dashboard/attention?date=` | A P | overdue + unassigned jobs list |
+| GET | `/dashboard/attention?date=&limit=` | A P | `{ items: [{ id, title, siteName, jobDate, windowStart, windowEnd, status, priority, assignedTo, reason }], totalCount }` |
+
+- `date` (`YYYY-MM-DD`) is optional and defaults to today in Asia/Karachi; an invalid date is `400`. For today, "overdue" means the window end has passed now; for any other date, it had passed by the end of that date. Definitions: [specification §8](specification.md).
+- The four counters come from one SQL aggregate query. "Completed today" counts jobs whose history row for `Completed` falls inside that Karachi day.
+- `attention` lists overdue jobs first, then unassigned ones (a job that is both shows once, as `overdue`), ordered by `jobDate`, `windowStart`, priority, `id`. `reason` is `overdue` or `unassigned`; `assignedTo` is `{ id, fullName }` or `null`.
+- `limit` is 1–100 (default 20); `totalCount` is how many jobs need attention in all, so the screen can say "20 of 57". There is no paging: counters link to the filtered job list for the rest.
 
 ## Health
 | GET | `/health` · `/health/ready` | public | 200 / 503 |

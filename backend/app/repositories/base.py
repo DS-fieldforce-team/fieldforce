@@ -5,7 +5,7 @@ from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict
 
-from app.domain.enums import JobAction, JobPriority, JobStatus, Role
+from app.domain.enums import AttentionReason, JobAction, JobPriority, JobStatus, Role
 
 
 class CurrentUser(BaseModel):
@@ -437,4 +437,62 @@ class JobStatusRepository(Protocol):
         Returns False, changing nothing, if the job is no longer in the `old` status or its
         version is not `expected_version`.
         """
+        ...
+
+
+class DashboardPeriod(BaseModel):
+    """The business day the dashboard describes, worked out once by the service.
+
+    `as_of` is the business-local moment "window end passed" is judged against (a naive
+    datetime). `day_start_utc`/`day_end_utc` are the UTC bounds of the business day, because
+    history timestamps are stored in UTC.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    day: date
+    as_of: datetime
+    day_start_utc: datetime
+    day_end_utc: datetime
+
+
+class DashboardCounts(BaseModel):
+    """The four dashboard counters (docs/specification.md section 8)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    completed_today: int
+    in_progress: int
+    overdue: int
+    unassigned: int
+
+
+class AttentionJob(BaseModel):
+    """One overdue or unassigned job, with just the fields the dashboard shows."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    title: str
+    site_name: str
+    job_date: date
+    window_start: time
+    window_end: time
+    status: JobStatus
+    priority: JobPriority
+    assigned_to: JobAssignee | None
+    reason: AttentionReason
+
+
+class DashboardRepository(Protocol):
+    """Read-only dashboard aggregates."""
+
+    async def get_counts(self, period: DashboardPeriod) -> DashboardCounts:
+        """Return the four counters from one aggregate query."""
+        ...
+
+    async def list_attention(
+        self, period: DashboardPeriod, limit: int
+    ) -> tuple[list[AttentionJob], int]:
+        """Return at most `limit` overdue/unassigned jobs and how many there are in all."""
         ...

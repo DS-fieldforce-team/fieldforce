@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 
-from app.api.routes import auth, customers, dev_auth, health, jobs, sites, users
+from app.api.routes import auth, customers, dashboard, dev_auth, health, jobs, sites, users
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.rate_limit import limiter
@@ -16,6 +16,7 @@ OPENAPI_TAGS = [
     {"name": "customers", "description": "Customer records."},
     {"name": "sites", "description": "Customer sites."},
     {"name": "jobs", "description": "Job planning, field actions, and status history."},
+    {"name": "dashboard", "description": "Planner dashboard counters and attention list."},
     {"name": "health", "description": "Process liveness and dependency readiness."},
 ]
 
@@ -43,6 +44,7 @@ def create_app() -> FastAPI:
     app.include_router(sites.router, prefix="/api")
     app.include_router(jobs.router, prefix="/api")
     app.include_router(users.router, prefix="/api")
+    app.include_router(dashboard.router, prefix="/api")
     if settings.app_env == "development":
         app.include_router(dev_auth.router, prefix="/api")
 
