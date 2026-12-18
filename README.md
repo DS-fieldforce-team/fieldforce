@@ -99,6 +99,7 @@ docker-compose.yml
 | [ADRs](docs/adr/) | Why we made each key decision (incl. ADR-0008: FastAPI, approved by the teacher) |
 | [Architecture diagram](docs/diagrams/architecture.png) | Containers, API layers, security and data flow |
 | [Deployment runbook](docs/deployment-runbook.md) | Server setup, deploys, safety rules, rollback, stopping |
+| [Live demo backup](docs/demo-backup.md) | Lead laptop with Compose + Funnel: checklist, phone test, fallbacks, reset |
 | [Contributing](CONTRIBUTING.md) | Branches, commits, PRs, Definition of Done |
 | [Contribution statement](docs/CONTRIBUTIONS.md) | Who built what |
 
