@@ -5,7 +5,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.repositories.sql_location import LIST_CURRENT_POSITIONS, SqlLocationRepository
+from app.repositories.sql_location import (
+    COUNT_PINGS,
+    LIST_CURRENT_POSITIONS,
+    LIST_PINGS,
+    SqlLocationRepository,
+)
 
 RECORDED = datetime(2026, 12, 15, 4, 30, 0)
 
@@ -19,13 +24,20 @@ class RecordingConnection:
         self.rowcount = rowcount
         self.rows = rows or []
         self.fail = False
+        self.scalar = 0
 
     async def execute(self, statement, params=None):
         if self.fail:
             raise RuntimeError("database is down")
         self.log.append(" ".join(str(statement).split()))
         self.params.append(params)
-        return SimpleNamespace(rowcount=self.rowcount, all=lambda: self.rows)
+        return SimpleNamespace(
+            rowcount=self.rowcount,
+            all=lambda: self.rows,
+            first=lambda: self.rows[0] if self.rows else None,
+            scalar_one=lambda: self.scalar,
+            mappings=lambda: self.rows,
+        )
 
     async def commit(self) -> None:
         self.log.append("COMMIT")
@@ -113,3 +125,54 @@ def test_the_current_positions_query_uses_the_ping_index_and_only_on_duty_worker
     assert "ORDER BY latest.recorded_at DESC" in sql  # served by ix_pings_user_time
     assert "started.status = 'Started'" in sql
     assert "d.ended_at IS NULL" in sql
+
+
+async def test_a_ping_history_page_is_one_existence_check_one_count_and_one_page() -> None:
+    from_utc, to_utc = datetime(2026, 12, 15), datetime(2026, 12, 16)
+    conn = RecordingConnection(
+        rows=[
+            {
+                "latitude": 24.86,
+                "longitude": 67.0,
+                "accuracy_m": None,
+                "recorded_at": RECORDED,
+            }
+        ]
+    )
+    conn.scalar = 41
+
+    history = await repository(conn).list_pings(3, from_utc, to_utc, 20, 40)
+
+    assert history is not None
+    pings, total_count = history
+    assert total_count == 41
+    assert [p.recorded_at for p in pings] == [RECORDED]
+    assert pings[0].accuracy_m is None
+    assert len(conn.log) == 3
+    assert conn.params[1] == {"user_id": 3, "from_utc": from_utc, "to_utc": to_utc}
+    assert conn.params[2] == {
+        "user_id": 3,
+        "from_utc": from_utc,
+        "to_utc": to_utc,
+        "limit": 20,
+        "offset": 40,
+    }
+
+
+async def test_ping_history_of_a_user_that_does_not_exist_runs_no_further_query() -> None:
+    conn = RecordingConnection(rows=[])
+
+    history = await repository(conn).list_pings(999, datetime(2026, 12, 15), RECORDED, 20, 0)
+
+    assert history is None
+    assert len(conn.log) == 1
+
+
+def test_the_ping_history_queries_use_the_ping_index_and_a_stable_newest_first_order() -> None:
+    page = " ".join(str(LIST_PINGS).split())
+    count = " ".join(str(COUNT_PINGS).split())
+
+    assert "SELECT *" not in page and ".*" not in page
+    assert "WHERE user_id = :user_id AND recorded_at BETWEEN :from_utc AND :to_utc" in page
+    assert "ORDER BY recorded_at DESC, id DESC LIMIT :limit OFFSET :offset" in page
+    assert "WHERE user_id = :user_id AND recorded_at BETWEEN :from_utc AND :to_utc" in count

@@ -5,7 +5,7 @@ from datetime import datetime
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from app.repositories.base import CurrentPosition, PositionJob, PositionUser
+from app.repositories.base import CurrentPosition, PingRecord, PositionJob, PositionUser
 
 # One statement checks the duty session and stores the ping, so going off duty between the check
 # and the insert cannot leave a ping behind. No rows inserted means the user is off duty.
@@ -50,6 +50,28 @@ LIST_CURRENT_POSITIONS = text("""
           WHERE d.user_id = u.id AND d.ended_at IS NULL
       )
     ORDER BY u.full_name, u.id
+""")
+
+USER_EXISTS = text("""
+    SELECT 1
+    FROM users
+    WHERE id = :user_id
+""")
+
+# Both history queries filter on user_id and a recorded_at range, so ix_pings_user_time serves them.
+# InnoDB adds the primary key (id) to every secondary index, so the ORDER BY needs no sort.
+COUNT_PINGS = text("""
+    SELECT COUNT(*)
+    FROM location_pings
+    WHERE user_id = :user_id AND recorded_at BETWEEN :from_utc AND :to_utc
+""")
+
+LIST_PINGS = text("""
+    SELECT latitude, longitude, accuracy_m, recorded_at
+    FROM location_pings
+    WHERE user_id = :user_id AND recorded_at BETWEEN :from_utc AND :to_utc
+    ORDER BY recorded_at DESC, id DESC
+    LIMIT :limit OFFSET :offset
 """)
 
 
@@ -98,3 +120,16 @@ class SqlLocationRepository:
             )
             for row in result.all()
         ]
+
+    async def list_pings(
+        self, user_id: int, from_utc: datetime, to_utc: datetime, limit: int, offset: int
+    ) -> tuple[list[PingRecord], int] | None:
+        """Return a newest-first page of the user's pings in the range and the total count."""
+        found = await self.conn.execute(USER_EXISTS, {"user_id": user_id})
+        if found.first() is None:
+            return None
+        window = {"user_id": user_id, "from_utc": from_utc, "to_utc": to_utc}
+        total_count = int((await self.conn.execute(COUNT_PINGS, window)).scalar_one())
+        result = await self.conn.execute(LIST_PINGS, {**window, "limit": limit, "offset": offset})
+        pings = [PingRecord.model_validate(dict(row)) for row in result.mappings()]
+        return pings, total_count

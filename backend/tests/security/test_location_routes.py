@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -5,11 +6,19 @@ from datetime import datetime
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from app.api.deps import get_current_user, get_location_service
+from app.api.deps import get_current_user, get_location_service, get_user_repository
+from app.core.config import Settings, get_settings
 from app.domain.enums import Role
 from app.main import app
-from app.repositories.base import CurrentPosition, CurrentUser, PositionJob, PositionUser
+from app.repositories.base import (
+    CurrentPosition,
+    CurrentUser,
+    PingRecord,
+    PositionJob,
+    PositionUser,
+)
 from app.services.location_service import LocationService
+from tests.fakes import FakeUserRepository
 
 RECORDED = datetime(2026, 12, 15, 4, 30, 0)
 VALID = {
@@ -27,6 +36,8 @@ class FakeLocationRepository:
     on_duty: set[int]
     pings: list[tuple[int, float, float, float | None, datetime]] = field(default_factory=list)
     positions: list[CurrentPosition] = field(default_factory=list)
+    history: dict[int, list[PingRecord]] = field(default_factory=dict)
+    known_users: set[int] = field(default_factory=lambda: {3, 7})
 
     async def add_ping(
         self,
@@ -43,6 +54,15 @@ class FakeLocationRepository:
 
     async def list_current_positions(self) -> list[CurrentPosition]:
         return self.positions
+
+    async def list_pings(
+        self, user_id: int, from_utc: datetime, to_utc: datetime, limit: int, offset: int
+    ) -> tuple[list[PingRecord], int] | None:
+        if user_id not in self.known_users:
+            return None
+        inside = [p for p in self.history.get(user_id, []) if from_utc <= p.recorded_at <= to_utc]
+        inside.sort(key=lambda p: p.recorded_at, reverse=True)
+        return inside[offset : offset + limit], len(inside)
 
 
 def user_with(role: Role) -> CurrentUser:
@@ -210,3 +230,174 @@ async def test_z8_field_staff_cannot_read_current_positions(as_user) -> None:
     assert response.status_code == 403
     assert response.json()["code"] == "FORBIDDEN"
     assert "Ayesha" not in response.text
+
+
+def ping(minute: int, accuracy: float | None = 5.0) -> PingRecord:
+    return PingRecord(
+        latitude=24.86 + minute / 1000,
+        longitude=67.0,
+        accuracy_m=accuracy,
+        recorded_at=datetime(2026, 12, 15, 4, minute, 0),
+    )
+
+
+HISTORY_QUERY = "/api/locations/history?userId=3&from=2026-12-15T00:00:00Z&to=2026-12-16T00:00:00Z"
+
+
+async def test_admin_reads_a_workers_ping_history_newest_first_as_utc(as_user) -> None:
+    client, repository = as_user(Role.ADMIN)
+    repository.history[3] = [ping(10), ping(30, accuracy=None), ping(20)]
+    async with client:
+        response = await client.get(HISTORY_QUERY)
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "items": [
+            {
+                "latitude": 24.89,
+                "longitude": 67.0,
+                "accuracy": None,
+                "recordedAt": "2026-12-15T04:30:00Z",
+            },
+            {
+                "latitude": 24.88,
+                "longitude": 67.0,
+                "accuracy": 5.0,
+                "recordedAt": "2026-12-15T04:20:00Z",
+            },
+            {
+                "latitude": 24.87,
+                "longitude": 67.0,
+                "accuracy": 5.0,
+                "recordedAt": "2026-12-15T04:10:00Z",
+            },
+        ],
+        "page": 1,
+        "pageSize": 20,
+        "totalCount": 3,
+    }
+
+
+async def test_ping_history_is_paginated_and_the_total_covers_every_page(as_user) -> None:
+    client, repository = as_user(Role.ADMIN)
+    repository.history[3] = [ping(minute) for minute in range(5)]
+    async with client:
+        response = await client.get(HISTORY_QUERY + "&page=2&pageSize=2")
+
+    body = response.json()
+    assert response.status_code == 200
+    assert [item["recordedAt"] for item in body["items"]] == [
+        "2026-12-15T04:02:00Z",
+        "2026-12-15T04:01:00Z",
+    ]
+    assert (body["page"], body["pageSize"], body["totalCount"]) == (2, 2, 5)
+
+
+async def test_ping_history_only_returns_pings_inside_the_range_in_utc(as_user) -> None:
+    client, repository = as_user(Role.ADMIN)
+    repository.history[3] = [ping(10), ping(30)]
+    async with client:
+        # 09:15+05:00 is 04:15Z, so only the 04:30 ping is at or after it.
+        response = await client.get(
+            "/api/locations/history?userId=3&from=2026-12-15T09:15:00%2B05:00"
+            "&to=2026-12-15T05:00:00Z"
+        )
+
+    assert response.status_code == 200
+    assert [item["recordedAt"] for item in response.json()["items"]] == ["2026-12-15T04:30:00Z"]
+
+
+async def test_a_worker_with_no_pings_in_the_range_gets_an_empty_page(as_user) -> None:
+    client, _ = as_user(Role.ADMIN)
+    async with client:
+        response = await client.get(HISTORY_QUERY)
+
+    assert response.status_code == 200
+    assert response.json()["items"] == []
+    assert response.json()["totalCount"] == 0
+
+
+async def test_ping_history_of_an_unknown_user_is_404(as_user) -> None:
+    client, _ = as_user(Role.ADMIN)
+    async with client:
+        response = await client.get(HISTORY_QUERY.replace("userId=3", "userId=999"))
+
+    assert response.status_code == 404
+    assert response.json()["code"] == "NOT_FOUND"
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "from=2026-12-15T00:00:00Z&to=2026-12-16T00:00:00Z",  # no userId
+        "userId=3&to=2026-12-16T00:00:00Z",  # no from
+        "userId=3&from=2026-12-15T00:00:00Z",  # no to
+        "userId=0&from=2026-12-15T00:00:00Z&to=2026-12-16T00:00:00Z",
+        "userId=x&from=2026-12-15T00:00:00Z&to=2026-12-16T00:00:00Z",
+        "userId=3&from=2026-12-15T00:00:00&to=2026-12-16T00:00:00Z",  # no time zone
+        "userId=3&from=yesterday&to=2026-12-16T00:00:00Z",
+        "userId=3&from=2026-12-16T00:00:00Z&to=2026-12-15T00:00:00Z",  # to before from
+        "userId=3&from=2026-12-01T00:00:00Z&to=2027-01-01T00:00:01Z",  # 31 days and a second
+        "userId=3&from=2026-12-15T00:00:00Z&to=2026-12-16T00:00:00Z&page=0",
+        "userId=3&from=2026-12-15T00:00:00Z&to=2026-12-16T00:00:00Z&pageSize=0",
+        "userId=3&from=2026-12-15T00:00:00Z&to=2026-12-16T00:00:00Z&pageSize=101",
+    ],
+)
+async def test_an_invalid_ping_history_request_is_a_400(as_user, query: str) -> None:
+    client, repository = as_user(Role.ADMIN)
+    repository.history[3] = [ping(10)]
+    async with client:
+        response = await client.get(f"/api/locations/history?{query}")
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "VALIDATION_FAILED"
+
+
+async def test_a_range_of_exactly_31_days_is_allowed(as_user) -> None:
+    client, _ = as_user(Role.ADMIN)
+    async with client:
+        response = await client.get(
+            "/api/locations/history?userId=3&from=2026-12-01T00:00:00Z&to=2027-01-01T00:00:00Z"
+        )
+
+    assert response.status_code == 200
+
+
+async def test_each_ping_history_read_is_logged_with_both_ids_and_no_coordinates(
+    as_user, caplog
+) -> None:
+    client, repository = as_user(Role.ADMIN)
+    repository.history[3] = [ping(10)]
+    with caplog.at_level(logging.INFO, logger="app.services.location_service"):
+        async with client:
+            await client.get(HISTORY_QUERY)
+
+    assert [r.getMessage() for r in caplog.records] == [
+        "Admin 7 read the location history of user 3"
+    ]
+    assert "24.8" not in caplog.text
+
+
+@pytest.mark.parametrize("role", [Role.PLANNER, Role.FIELD_STAFF])
+async def test_z9_only_an_admin_can_read_ping_history(as_user, role: Role, caplog) -> None:
+    client, repository = as_user(role)
+    repository.history[3] = [ping(10)]
+    with caplog.at_level(logging.INFO):
+        async with client:
+            response = await client.get(HISTORY_QUERY)
+
+    assert response.status_code == 403
+    assert response.json()["code"] == "FORBIDDEN"
+    assert "24.87" not in response.text
+    assert "read the location history" not in caplog.text
+
+
+async def test_z10_ping_history_needs_a_signed_in_user() -> None:
+    app.dependency_overrides.clear()
+    app.dependency_overrides[get_user_repository] = lambda: FakeUserRepository()
+    app.dependency_overrides[get_settings] = lambda: Settings(jwt_secret="x" * 40)
+    async with AsyncClient(transport=ASGITransport(app), base_url="http://test") as client:
+        response = await client.get(HISTORY_QUERY)
+
+    assert response.status_code == 401
+    app.dependency_overrides.clear()

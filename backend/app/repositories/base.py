@@ -495,6 +495,17 @@ class CurrentPosition(BaseModel):
     current_job: PositionJob | None
 
 
+class PingRecord(BaseModel):
+    """One stored location ping; recorded_at is a UTC time without a zone."""
+
+    model_config = ConfigDict(frozen=True)
+
+    latitude: float
+    longitude: float
+    accuracy_m: float | None
+    recorded_at: datetime
+
+
 class LocationRepository(Protocol):
     """Queries and writes for location pings."""
 
@@ -514,4 +525,13 @@ class LocationRepository(Protocol):
 
     async def list_current_positions(self) -> list[CurrentPosition]:
         """Return the latest ping of every on-duty worker, with the job they have started."""
+        ...
+
+    async def list_pings(
+        self, user_id: int, from_utc: datetime, to_utc: datetime, limit: int, offset: int
+    ) -> tuple[list[PingRecord], int] | None:
+        """Return a newest-first page of the user's pings in the range and the total count.
+
+        The range is inclusive and in UTC without a zone. Returns None if the user does not exist.
+        """
         ...

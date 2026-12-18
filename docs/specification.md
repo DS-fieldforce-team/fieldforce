@@ -292,13 +292,17 @@ Low-fidelity sketches below. High-fidelity mockups of the main screens: [FieldFo
 
 ### 9.1 Privacy
 
-- **What we collect:** latitude, longitude, accuracy and timestamp, **only during a duty session**. Nothing else (no speed, no history of apps, no background tracking when the tab is closed).
-- **Who can see it:** Planners and Admins see the **latest position** of on-duty staff on the live map. The full ping history is visible to Admins only. Field staff see only their own status. Staff cannot see each other.
-- **How long we keep it:** raw pings are deleted after **30 days** by a scheduled background job (`delete_old_pings`, configurable `PING_RETENTION_DAYS`). Duty sessions (start/end only) are kept for payroll-style reporting.
+- **What we collect:** latitude, longitude, accuracy and timestamp, **only during a duty session**. Nothing else (no speed, no history of apps, no background tracking when the tab is closed). A ping is stored in the same SQL statement that checks the duty session is open, so going off duty between the check and the insert cannot leave a ping behind. Times are stored in UTC.
+- **Who can see it:**
+  - **Planners and Admins** see the **latest position** of on-duty staff on the live map (`GET /locations/current`). It has no age limit: a worker who is on duty but whose phone has gone quiet is shown at their last ping, and the map shows how old that ping is from its `recordedAt`. A worker with an open session and no ping yet is not listed.
+  - **Admins only** can read the **full ping history** of one worker (`GET /locations/history`, [api-contract](api-contract.md)): a required `userId` and a required time range of at most 31 days, newest first, 20 per page (max 100). Planners and Field staff get 403; an unknown user gets 404.
+  - **Access note:** every Admin read of a history page writes one log line with the admin's id and the worker's id (never the coordinates), so who looked at whose movements can be reviewed.
+  - **Field staff** see only their own duty status and cannot read any position, including their own. Staff cannot see each other.
+- **How long we keep it:** raw pings are deleted after **30 days** (`PING_RETENTION_DAYS`) by a scheduled background job (`delete_old_pings`). It runs once at API start and then every 24 hours (`PING_RETENTION_INTERVAL_HOURS`), deleting in batches of 1000 rows (`PING_RETENTION_BATCH_SIZE`) so no delete holds locks for long. Older history therefore does not exist, for Admins either. Duty sessions (start/end only) are kept for payroll-style reporting.
 - **What stops weekend/off-duty tracking (three layers):**
   1. **Client:** the browser only watches location while the duty toggle is ON; going off duty stops `watchPosition`.
   2. **Server:** `POST /locations` returns `403 NOT_ON_DUTY` if the user has no open duty session — a buggy or malicious client cannot store pings.
-  3. **Auto-close:** an open duty session is closed automatically after **12 hours** or at midnight, so forgetting to go off duty does not mean tracking all weekend.
+  3. **Auto-close:** the background job `close_stale_duty_sessions` (every 5 minutes) closes an open duty session **12 hours** (`DUTY_AUTOCLOSE_HOURS`) after it started, or at the next **midnight in the business time zone (Asia/Karachi)** after it started, whichever comes first. A session started at 23:50 therefore ends at 00:00. This means **a night shift ends at midnight**: the worker must start duty again to be tracked after it. `ended_at` is set to that deadline, not to the time the job ran, and the session is never deleted. After it closes, the server refuses pings (layer 2), so forgetting to go off duty does not mean tracking all weekend.
 - The staff member always sees a clear **"ON DUTY — location shared"** banner.
 
 ### 9.2 Offline

@@ -54,6 +54,8 @@ A test called `test_<id>_...` covers that row (for example `test_c4_...` covers 
 | Z6 | FieldStaff sends `role: "Admin"` or `is_active` in any body they can post | M1 | Field ignored or 400; role unchanged in DB |
 | Z7 | FieldStaff posts a location while off duty | M5 | 403 `NOT_ON_DUTY`, nothing stored |
 | Z8 | FieldStaff reads `/api/locations/current` | M5 | 403 |
+| Z9 | Planner and FieldStaff read `/api/locations/history` | M5 | 403, no coordinates in the body, nothing logged |
+| Z10 | Anonymous reads `/api/locations/history` | M5 | 401 |
 
 ### Input and data (M2, M4)
 | # | Test | Expected |
