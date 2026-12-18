@@ -171,7 +171,7 @@ frontend/src/app/
 
 - Migrations: `backend/migrations/versions/NNNN_description.py`. Each migration's `upgrade()` runs **raw SQL** (`op.execute("""CREATE TABLE …""")`), not autogenerate — we have no ORM models, and the schema is ours to write. The API container runs `alembic upgrade head` before starting Uvicorn. **Never edit a merged migration — add a new one.**
 - Seed (`0002_seed_data`, `0003_seed_customers_sites_jobs`): 1 admin, 2 planners, 4 field staff, 5 customers, 10 sites in Lahore, and ~30 jobs across this week with every status represented today.
-- Indexes: `jobs(job_date, assigned_to)`, `jobs(status, job_date)`, `location_pings(user_id, recorded_at)`, `job_status_history(job_id)`, `job_status_history(new_status, changed_at)` (the dashboard; migration `0005`).
+- Indexes: `jobs(job_date, assigned_to)`, `jobs(status, job_date)`, `location_pings(user_id, recorded_at)`, `job_status_history(job_id)`, `job_status_history(new_status, changed_at)` (the dashboard; migration `0006`).
 - All times `DATETIME` in UTC; dates of jobs are local business dates (`DATE`).
 
 ## 6. Security
@@ -313,8 +313,9 @@ Server side: `client_request_id` unique index on `job_reports`; start/complete/f
 - `POST /api/locations` — rejected with 403 `NOT_ON_DUTY` if no open duty session.
 - `GET /api/locations/current` — latest ping per on-duty user (within last 10 min) joined with their current Started/next Assigned job.
 - Live map polls every **15 s** (see ADR-0005).
-- `close_stale_duty_sessions` (APScheduler job, every 5 min) closes sessions older than `DUTY_AUTOCLOSE_HOURS`.
-- `delete_old_pings` (APScheduler job, daily 03:00) deletes pings older than `PING_RETENTION_DAYS`.
+- `close_stale_duty_sessions` (APScheduler job, every `DUTY_AUTOCLOSE_INTERVAL_MINUTES`, default 5) closes a session `DUTY_AUTOCLOSE_HOURS` after it started, or at the first midnight (Asia/Karachi) after it started if that comes sooner. It sets `ended_at` to that moment and never deletes the session.
+- `delete_old_pings` (APScheduler job, every `PING_RETENTION_INTERVAL_HOURS`, default 24) deletes pings older than `PING_RETENTION_DAYS`, `PING_RETENTION_BATCH_SIZE` rows per `DELETE … LIMIT`, until none are left.
+- Both jobs also run once when the API starts. A failed run is logged and the next one still happens. The jobs live in `app/workers/` and are started and stopped by the FastAPI lifespan, so run the API as one process (one scheduler).
 
 ## 11. File storage
 
@@ -347,6 +348,9 @@ All config through environment variables, loaded and validated by `core/config.p
 | `UPLOADS_PATH` | `/data/uploads` | api |
 | `PING_RETENTION_DAYS` | `30` | api |
 | `DUTY_AUTOCLOSE_HOURS` | `12` | api |
+| `DUTY_AUTOCLOSE_INTERVAL_MINUTES` | `5` | api |
+| `PING_RETENTION_INTERVAL_HOURS` | `24` | api |
+| `PING_RETENTION_BATCH_SIZE` | `1000` | api |
 | `APP_ENV` | `development` / `production`; unset means `production` (production disables `/auth/token`) | api |
 
 ## 14. Deployment

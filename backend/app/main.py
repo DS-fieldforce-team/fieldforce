@@ -1,3 +1,5 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI
@@ -8,6 +10,7 @@ from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.rate_limit import limiter
 from app.schemas.problem_details import ProblemDetails
+from app.workers.scheduler import build_scheduler
 
 OPENAPI_TAGS = [
     {"name": "auth", "description": "Login, logout, and the current session."},
@@ -21,10 +24,22 @@ OPENAPI_TAGS = [
 ]
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Run the background jobs (duty auto-close, ping retention) while the API is up."""
+    scheduler = build_scheduler(get_settings())
+    scheduler.start()
+    try:
+        yield
+    finally:
+        scheduler.shutdown(wait=False)
+
+
 def create_app() -> FastAPI:
     """Build the API."""
     settings = get_settings()  # fail fast on missing or unsafe configuration
     app = FastAPI(
+        lifespan=lifespan,
         title="FieldForce API",
         version="0.1.0",
         description=(
