@@ -1,0 +1,16 @@
+<h2 mat-dialog-title class="confirm__title">{{ data.title }}</h2>
+<mat-dialog-content class="confirm__body">{{ data.message }}</mat-dialog-content>
+<mat-dialog-actions align="end" class="confirm__actions">
+  <button type="button" class="confirm__cancel" (click)="cancel()">
+    {{ data.cancelLabel ?? 'Cancel' }}
+  </button>
+  <button
+    type="button"
+    class="confirm__confirm"
+    [class.confirm__confirm--danger]="data.danger"
+    (click)="confirm()"
+    cdkFocusInitial
+  >
+    {{ data.confirmLabel }}
+  </button>
+</mat-dialog-actions>
