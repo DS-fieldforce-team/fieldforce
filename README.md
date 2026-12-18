@@ -98,6 +98,7 @@ docker-compose.yml
 | [API contract](docs/api-contract.md) | Endpoints (live version: `/swagger`) |
 | [ADRs](docs/adr/) | Why we made each key decision (incl. ADR-0008: FastAPI, approved by the teacher) |
 | [Architecture diagram](docs/diagrams/architecture.png) | Containers, API layers, security and data flow |
+| [ERD](docs/diagrams/erd.png) · [Job state diagram](docs/diagrams/job-state.png) | The database as built, and every allowed job status change |
 | [Deployment runbook](docs/deployment-runbook.md) | Server setup, deploys, safety rules, rollback, stopping |
 | [Contributing](CONTRIBUTING.md) | Branches, commits, PRs, Definition of Done |
 | [Contribution statement](docs/CONTRIBUTIONS.md) | Who built what |
