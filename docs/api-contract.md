@@ -109,8 +109,8 @@ Every status action returns `{ id, status, failureReason }`. Errors: `403 FORBID
 | POST | `/duty/start` | F | opens a session (idempotent: if one is open it is kept) → `{ onDuty, startedAt }` |
 | POST | `/duty/end` | F | closes it (harmless if none is open) → `{ onDuty: false, startedAt: null }` |
 | GET | `/duty/me` | F | `{ onDuty, startedAt }` |
-| POST | `/locations` | F | `{ latitude, longitude, accuracy?, recordedAt }` → 202; 403 `NOT_ON_DUTY` |
-| GET | `/locations/current` | A P | `[{ user, latitude, longitude, recordedAt, currentJob? }]` |
+| POST | `/locations` | F | `{ latitude, longitude, accuracy?, recordedAt }` → 202 `{ accepted: true }`; 403 `NOT_ON_DUTY` and nothing is stored when no duty session is open. Latitude -90 to 90, longitude -180 to 180, accuracy ≥ 0 (metres), `recordedAt` an ISO 8601 time **with** a zone (stored as UTC); unknown or invalid fields → 400 |
+| GET | `/locations/current` | A P | `[{ user: { id, fullName }, latitude, longitude, recordedAt, currentJob?: { id, title } }]` — the latest ping of each active worker with an open duty session, ordered by name; `recordedAt` is UTC (ends in `Z`); `currentJob` is the worker's job in `Started` status and is left out when there is none |
 
 ## Dashboard
 | Method | Path | Roles | Response |
