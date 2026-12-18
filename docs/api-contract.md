@@ -6,6 +6,7 @@
 - Auth: the browser sends the **`ff_access` HttpOnly cookie** set at login. State-changing requests (POST/PUT/PATCH/DELETE) must also send **`X-XSRF-TOKEN`** (Angular does it automatically from the `XSRF-TOKEN` cookie). Swagger/tests may instead send `Authorization: Bearer <jwt>` (no CSRF header needed). Public: `POST /auth/login`, `/health`.
 - JSON: camelCase; dates `YYYY-MM-DD`; times `HH:mm`; timestamps ISO-8601 UTC (`2026-12-15T04:30:00Z`)
 - Errors: ProblemDetails (see technical-design §7)
+- Correlation id: every response has an `X-Correlation-Id` header and every error body a `correlationId`. A request may send its own `X-Correlation-Id` (8–64 characters of letters, digits, `_` or `-`); anything else is replaced. Quote it when reporting a problem.
 - Lists: `?page=1&pageSize=20` → `{ items: [], page, pageSize, totalCount }`
 - Concurrency: job updates carry `version`; mismatch → `409 CONCURRENT_MODIFICATION`
 - Interactive API documentation is served at `/swagger` (also proxied by nginx); its error responses use `application/problem+json`.
