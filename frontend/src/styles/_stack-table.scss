@@ -60,8 +60,8 @@
       text-align: left;
     }
 
-    // The first cell is the card's heading.
-    .table td:first-child {
+    // The first cell is the card's heading. (Same weight as the rule above so the last card matches.)
+    .table tbody tr td:first-child {
       justify-content: flex-start;
       flex-wrap: wrap;
       padding-bottom: var(--ff-space-2);
@@ -84,8 +84,10 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-height: 44px;
+      box-sizing: border-box;
+      height: 44px;
       margin: 0;
+      padding: 0 var(--ff-space-3);
       text-decoration: none;
     }
   }

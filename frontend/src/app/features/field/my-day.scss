@@ -70,6 +70,18 @@ article {
   padding: var(--ff-space-4);
   scroll-margin-top: var(--ff-space-12);
 }
+// The job title is a plain tappable heading, not a boxed button.
+h2 button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: var(--ff-space-12);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ff-primary);
+  font-size: inherit;
+  text-align: left;
+}
 .current {
   border: 2px solid var(--ff-primary);
 }

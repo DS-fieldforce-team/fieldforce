@@ -87,30 +87,32 @@
   @if (offline()) {
     <p role="status">Offline · Changes will be queued</p>
   }
-  <footer>
-    @if (item.status === status.Assigned) {
-      <button
-        class="primary"
-        [disabled]="day.busy() || day.outbox.has(item.id) || !day.onDuty() || !!day.current()"
-        (click)="day.start(item)"
-      >
-        Start job
-      </button>
-      @if (!day.onDuty()) {
-        Go on duty in My day to start.
+  @if (item.status === status.Assigned || item.status === status.Started) {
+    <footer>
+      @if (item.status === status.Assigned) {
+        <button
+          class="primary"
+          [disabled]="day.busy() || day.outbox.has(item.id) || !day.onDuty() || !!day.current()"
+          (click)="day.start(item)"
+        >
+          Start job
+        </button>
+        @if (!day.onDuty()) {
+          Go on duty in My day to start.
+        }
       }
-    }
-    @if (item.status === status.Started) {
-      <button class="primary" [disabled]="day.outbox.has(item.id)" (click)="reporting.set(true)">
-        Complete job
-      </button>
-      <button
-        class="danger"
-        [disabled]="day.busy() || day.outbox.has(item.id)"
-        (click)="failing.set(true)"
-      >
-        Mark as failed
-      </button>
-    }
-  </footer>
+      @if (item.status === status.Started) {
+        <button class="primary" [disabled]="day.outbox.has(item.id)" (click)="reporting.set(true)">
+          Complete job
+        </button>
+        <button
+          class="danger"
+          [disabled]="day.busy() || day.outbox.has(item.id)"
+          (click)="failing.set(true)"
+        >
+          Mark as failed
+        </button>
+      }
+    </footer>
+  }
 }
