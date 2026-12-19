@@ -62,7 +62,8 @@ Also found:
 |---|---|
 | Duty ends at the next Asia/Karachi midnight | Rule from the specification §9.1 (a night shift ends at midnight). A **Start** just after midnight was refused with 403 `NOT_ON_DUTY`. Go on duty again, or avoid testing around midnight |
 | Funnel switched off afterwards | `tailscale funnel reset`, then `tailscale serve --bg 8080`. Checked through Tailscale's public entry points: the public address no longer answers, the private link still does |
-| Not tested | The offline queue on a phone, the Off duty privacy check, the battery use, and all of this on the lead's laptop and account |
+| Tested afterwards (Android, job #31) | The offline queue and the Off duty check, both passed (see §5) |
+| Not tested | The battery use, and all of this on the lead's laptop and account |
 | Not recorded | Phone model and browser version. Write them in the §5 result line when known |
 
 ### What the demo needs that is not on `main` yet
@@ -177,11 +178,11 @@ Setup: phone **Wi-Fi off**, mobile data on, phone not signed in to your tailnet 
 | ☑ 2026-12-20 | 5 Camera | In the report, **Add photo** | Prompt for camera (or camera/picker sheet); after the shot a thumbnail | No prompt, nothing opens (permission denied: site settings → Camera; or plain http); photo too large error | Issues #89 #90 (built) |
 | ☑ 2026-12-20 | 6 Signature | Draw with a finger, **Clear**, draw again | A line follows the finger smoothly, page does not scroll; Clear empties it | Page scrolls while drawing; line offset from the finger; Submit refuses an empty pad (that one is correct) | Issue #90 (built) |
 | ☑ 2026-12-20 | 7 Submit | **Submit & complete** | Snackbar "saved", job Completed; planner job detail shows the photo and signature | "Pending" forever; 403 or 400 (CSRF/cookie) | #89 #90 |
-| ☐ | 8 Offline | Airplane mode, submit another report, then airplane off | "1 pending", then sent once when back online | Duplicate report, or stays pending | Offline queue merged in #182; not tested on a phone (2026-12-20) |
-| ☐ | 9 Off duty | **Off duty** | Map dot disappears | Pings keep arriving (privacy fault: stop and tell M5) | #152 #157 |
+| ☑ 2026-12-20 | 8 Offline | Airplane mode, submit another report, then airplane off | "1 pending", then sent once when back online | Duplicate report, or stays pending | Offline queue merged in #182. Tested on an Android phone: the tester saw "1 pending" and then it sent once; the server received one report and no duplicate |
+| ☑ 2026-12-20 | 9 Off duty | **Off duty** | Map dot disappears | Pings keep arriving (privacy fault: stop and tell M5) | #152 #157. Tested on an Android phone: duty ended at 20:07:33 UTC, the map was empty and no ping arrived in the minute after |
 | ☐ | 10 Battery | Note the phone's battery % at the start and after this script | Under about 10 % used | A large drop | — |
 
-**Result, 2026-12-20:** steps 1 to 7 passed on the iPhone over mobile data through Funnel (run 3 in §1, job #34), and on an Android phone and the iPhone over the private link (jobs #32 and #33). Step 3: the position was confirmed with `GET /locations/current`; the Live map screen was not watched. Step 7: the planner side was checked through the API (report, photo and signature are present). Steps 8, 9 and 10 were not run. Phone model and browser: ______ (not recorded). Around midnight Asia/Karachi the server ends the duty (specification §9.1), so **Start** fails with "not on duty": go on duty again.
+**Result, 2026-12-20:** steps 1 to 7 passed on the iPhone over mobile data through Funnel (run 3 in §1, job #34), and on an Android phone and the iPhone over the private link (jobs #32 and #33). Step 3: the position was confirmed with `GET /locations/current`; the Live map screen was not watched. Step 7: the planner side was checked through the API (report, photo and signature are present). Steps 8 and 9 passed on an Android phone in Chrome over the private link (job #31): offline submit showed "1 pending" and sent once, with one report on the server; Off duty emptied the map and the pings stopped. Step 10 (battery) was not measured. Phone model: ______ (not recorded; the browser reports only "Android 10; K"). Around midnight Asia/Karachi the server ends the duty (specification §9.1), so **Start** fails with "not on duty": go on duty again.
 
 The screen names and messages above come from the specification and the merged PRs. Adjust them to the merged UI when you run this. Record who ran it, the phone model, the browser, the date and the result next to this table when done. Steps 5, 6 and 8 cannot pass until the report and offline issues are built; say so in the demo notes if they are still open.
 
