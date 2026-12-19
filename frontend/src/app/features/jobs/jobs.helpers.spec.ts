@@ -2,6 +2,7 @@ import { JobStatus } from '../../core/api/models';
 import {
   DEFAULT_RANGE,
   EMPTY_FILTERS,
+  effectiveRange,
   filtersFromParams,
   formatRangeLabel,
   formatWhen,
@@ -77,6 +78,9 @@ describe('filtersFromParams / paramsFromFilters', () => {
       range: null,
       status: null,
       assignedTo: null,
+      overdue: null,
+      from: null,
+      to: null,
       page: null,
     });
   });
@@ -88,6 +92,55 @@ describe('filtersFromParams / paramsFromFilters', () => {
     expect(filtersFromParams({ assignedTo: 'unassigned' })).toMatchObject({
       unassigned: true,
       assignedTo: null,
+    });
+  });
+
+  it('reads the filters the dashboard counters link with', () => {
+    expect(filtersFromParams({ overdue: 'true', to: '2026-12-20' })).toMatchObject({
+      overdue: true,
+      from: null,
+      to: '2026-12-20',
+    });
+    expect(filtersFromParams({ unassigned: 'true', from: '2026-12-20' })).toMatchObject({
+      unassigned: true,
+      from: '2026-12-20',
+    });
+    expect(
+      filtersFromParams({ status: 'Completed', from: '2026-12-20', to: '2026-12-20' }),
+    ).toMatchObject({ status: 'Completed', from: '2026-12-20', to: '2026-12-20' });
+  });
+
+  it('ignores a malformed date and a non-true overdue value', () => {
+    expect(filtersFromParams({ from: 'tomorrow', to: '20-12-2026', overdue: 'yes' })).toMatchObject(
+      { from: null, to: null, overdue: false },
+    );
+  });
+
+  it('writes an explicit range and the overdue flag back to the url', () => {
+    const params = paramsFromFilters({
+      ...EMPTY_FILTERS,
+      overdue: true,
+      from: '2026-12-01',
+      to: '2026-12-20',
+    });
+    expect(params).toMatchObject({ overdue: 'true', from: '2026-12-01', to: '2026-12-20' });
+  });
+});
+
+describe('effectiveRange', () => {
+  const today = new Date(2026, 11, 20);
+
+  it('uses the preset when no explicit dates are set', () => {
+    expect(effectiveRange({ ...EMPTY_FILTERS, range: 'today' }, today)).toEqual({
+      from: '2026-12-20',
+      to: '2026-12-20',
+    });
+  });
+
+  it('lets explicit dates replace the preset, including an open start', () => {
+    expect(effectiveRange({ ...EMPTY_FILTERS, to: '2026-12-20' }, today)).toEqual({
+      from: null,
+      to: '2026-12-20',
     });
   });
 });

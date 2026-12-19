@@ -20,6 +20,7 @@ class JobQueryService:
         unassigned: bool,
         page: int,
         page_size: int,
+        overdue: bool = False,
     ) -> tuple[list[JobRecord], int]:
         """Return one page of jobs matching planner filters."""
         self._validate_date_range(from_date, to_date)
@@ -37,6 +38,7 @@ class JobQueryService:
             unassigned,
             page_size,
             (page - 1) * page_size,
+            overdue,
         )
 
     async def list_my_jobs(self, user_id: int, job_date: date) -> list[JobRecord]:

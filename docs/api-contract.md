@@ -75,7 +75,7 @@ Roles: **A** = Admin, **P** = Planner, **F** = FieldStaff
 
 | Method | Path | Roles | Notes |
 |---|---|---|---|
-| GET | `/jobs?from=&to=&status=&assignedTo=&unassigned=true&page=&pageSize=` | A P | inclusive date filters; `status`, `assignedTo`, or `unassigned=true`; `assignedTo` and `unassigned=true` cannot be combined. Paginated `{ items: JobDto[], page, pageSize, totalCount }`, default 20, max 100 |
+| GET | `/jobs?from=&to=&status=&assignedTo=&unassigned=true&overdue=true&page=&pageSize=` | A P | inclusive date filters; `status`, `assignedTo`, or `unassigned=true`; `assignedTo` and `unassigned=true` cannot be combined. `overdue=true` keeps only jobs that are not Completed or Failed and whose window end has passed (Asia/Karachi), the same rule as the dashboard's Overdue counter and `isOverdue`. Paginated `{ items: JobDto[], page, pageSize, totalCount }`, default 20, max 100 |
 | GET | `/jobs/schedule?from=&to=` | A P | required inclusive date range; `{ unassigned: JobDto[], staff: [{ user, jobs: JobDto[] }] }`; includes active FieldStaff with no jobs |
 | GET | `/jobs/mine?date=YYYY-MM-DD` | F | required date; caller's jobs only as `JobDto[]`, ordered by windowStart, priority, then id |
 | GET | `/jobs/{id}` | A P, F(own) | `JobDto`; FieldStaff receives 403 for another worker's job |

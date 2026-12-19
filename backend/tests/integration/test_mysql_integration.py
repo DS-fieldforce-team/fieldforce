@@ -1,16 +1,18 @@
 from collections.abc import AsyncIterator
+from datetime import date
 from uuid import uuid4
 
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 
 from app.core.rate_limit import limiter
 from app.core.security import ACCESS_COOKIE
 from app.db.engine import get_engine
 from app.domain.enums import JobStatus
 from app.repositories.sql_job_status import SqlJobStatusRepository
+from app.repositories.sql_jobs import SqlJobRepository
 from tests.fakes import hash_for_tests
 
 pytestmark = [
@@ -219,5 +221,66 @@ async def test_job_assignment_persists_history_and_rejects_a_stale_version(
         finally:
             await connection.execute(
                 text("DELETE FROM jobs WHERE id = :job_id"), {"job_id": job_id}
+            )
+            await connection.commit()
+
+
+async def test_overdue_filter_keeps_only_open_jobs_whose_window_has_passed(
+    mysql_database: str,
+) -> None:
+    """Same rule as the dashboard: not Completed/Failed and the window end is in the past."""
+    past, future = "2000-01-01", "2999-12-31"
+    async with get_engine().connect() as connection:
+        site_id = await connection.scalar(
+            text("SELECT id FROM sites WHERE name = :name"), {"name": "FF50-Nishat Mill 1"}
+        )
+        assert site_id is not None
+        job_ids = []
+        for status, day in (("Created", past), ("Completed", past), ("Created", future)):
+            inserted = await connection.execute(
+                text("""
+                    INSERT INTO jobs (
+                        title, description, site_id, job_date, window_start, window_end,
+                        priority, status
+                    )
+                    VALUES (:title, 'Overdue filter fixture', :site_id, :day,
+                            '09:00', '10:00', 'Normal', :status)
+                """),
+                {
+                    "title": f"Overdue fixture {uuid4()}",
+                    "site_id": site_id,
+                    "day": day,
+                    "status": status,
+                },
+            )
+            job_ids.append(inserted.lastrowid)
+        await connection.commit()
+        try:
+            repository = SqlJobRepository(connection)
+            old_day, far_day = date(2000, 1, 1), date(2999, 12, 31)
+            overdue_past, past_total = await repository.list_jobs(
+                old_day, old_day, None, None, False, 50, 0, overdue=True
+            )
+            all_past, all_past_total = await repository.list_jobs(
+                old_day, old_day, None, None, False, 50, 0
+            )
+            overdue_future, future_total = await repository.list_jobs(
+                far_day, far_day, None, None, False, 50, 0, overdue=True
+            )
+
+            # Created on a past day: overdue. Completed on the same day: not. Future: not.
+            assert [job.id for job in overdue_past] == [job_ids[0]]
+            assert past_total == 1
+            assert overdue_past[0].is_overdue is True
+            assert {job.id for job in all_past} == {job_ids[0], job_ids[1]}
+            assert all_past_total == 2
+            assert overdue_future == []
+            assert future_total == 0
+        finally:
+            await connection.execute(
+                text("DELETE FROM jobs WHERE id IN :ids").bindparams(
+                    bindparam("ids", expanding=True)
+                ),
+                {"ids": job_ids},
             )
             await connection.commit()

@@ -213,4 +213,34 @@ describe('Jobs list', () => {
     expect(jobs.getSchedule).toHaveBeenCalledTimes(1);
     expect(names).toContain('Zara Field');
   });
+
+  it('passes the overdue flag and an explicit range from a dashboard link to the API', async () => {
+    const { jobs, router } = setup();
+    await openAt(router, '/jobs?overdue=true&to=2026-12-20');
+    expect(jobs.list).toHaveBeenCalledTimes(1);
+    expect(jobs.list.mock.calls[0][0]).toMatchObject({
+      overdue: true,
+      from: undefined,
+      to: '2026-12-20',
+    });
+  });
+
+  it('treats ?unassigned=true like the Unassigned staff filter', async () => {
+    const { jobs, router } = setup();
+    const fixture = await openAt(router, '/jobs?unassigned=true&from=2026-12-20');
+    expect(jobs.list.mock.calls[0][0]).toMatchObject({ unassigned: true, from: '2026-12-20' });
+    const staff = fixture.debugElement.queryAll(By.css('select'))[2].nativeElement;
+    expect(staff.value).toBe('unassigned');
+  });
+
+  it('sends overdue when the Overdue only box is ticked', async () => {
+    const { jobs, router } = setup();
+    const fixture = await openAt(router, '/jobs');
+    const box = fixture.debugElement.query(By.css('input[type=checkbox]')).nativeElement;
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(router.url).toContain('overdue=true');
+    expect(jobs.list.mock.calls.at(-1)![0]).toMatchObject({ overdue: true });
+  });
 });
