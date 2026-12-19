@@ -1,0 +1,6 @@
+# Development only: lets the API and tests run on your machine (uv run ...) against the Compose database.
+# Use together with the main file: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
+services:
+  db:
+    ports:
+      - "127.0.0.1:3306:3306"
