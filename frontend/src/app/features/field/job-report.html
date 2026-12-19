@@ -1,0 +1,61 @@
+<button (click)="back.emit()" [disabled]="busy()">‹ Job details</button>
+<h1>Job report</h1>
+{{ job().title }} · {{ job().site.name }}
+<fieldset [disabled]="busy() || !!pending">
+  <label
+    >Notes<textarea
+      required
+      maxlength="10000"
+      rows="4"
+      #text
+      (input)="notes.set(text.value)"
+    ></textarea>
+  </label>
+  <p>Photos · 1–5 required</p>
+  <div class="photos">
+    @if (photos().length < limit) {
+      <input
+        hidden
+        type="file"
+        accept="image/jpeg,image/png"
+        multiple
+        #picker
+        (change)="add(picker)"
+      />
+      <button (click)="picker.click()">Add</button>
+      <input
+        hidden
+        type="file"
+        accept="image/jpeg,image/png"
+        capture="environment"
+        #camera
+        (change)="add(camera)"
+      />
+      <button (click)="camera.click()">Camera</button>
+    }
+    @for (photo of photos(); track photo.url) {
+      <button aria-label="Remove photo" (click)="remove(photo.url)">
+        <img [src]="photo.url" alt="" />×
+      </button>
+    }
+  </div>
+  <h2>Customer signature</h2>
+  <canvas
+    #pad
+    width="640"
+    height="300"
+    aria-label="Draw customer signature"
+    (pointerdown)="draw(pad, $event)"
+    (pointermove)="draw(pad, $event)"
+  ></canvas>
+  <button (click)="clear(pad)">Clear signature</button>
+</fieldset>
+<footer>
+  <button
+    class="primary"
+    [disabled]="busy() || !notes().trim() || !signed() || !photos().length"
+    (click)="submit(pad)"
+  >
+    {{ pending ? 'Retry submission' : 'Submit & complete job' }}
+  </button>
+</footer>

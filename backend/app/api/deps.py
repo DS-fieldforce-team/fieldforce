@@ -16,6 +16,7 @@ from app.domain.exceptions import CsrfError, ForbiddenError, UnauthorizedError
 from app.repositories.base import (
     CurrentUser,
     CustomerRepository,
+    DashboardRepository,
     DutyRepository,
     JobRepository,
     JobStatusRepository,
@@ -24,6 +25,7 @@ from app.repositories.base import (
     UserRepository,
 )
 from app.repositories.sql_customers import SqlCustomerRepository
+from app.repositories.sql_dashboard import SqlDashboardRepository
 from app.repositories.sql_duty import SqlDutyRepository
 from app.repositories.sql_job_status import SqlJobStatusRepository
 from app.repositories.sql_jobs import SqlJobRepository
@@ -32,6 +34,7 @@ from app.repositories.sql_sites import SqlSiteRepository
 from app.repositories.sql_users import SqlUserRepository
 from app.services.auth_service import AuthService
 from app.services.customer_service import CustomerService
+from app.services.dashboard_service import DashboardService
 from app.services.duty_service import DutyService
 from app.services.job_crud_service import JobCrudService
 from app.services.job_query_service import JobQueryService
@@ -80,6 +83,12 @@ def get_site_service(conn: AsyncConnection = Depends(get_db)) -> SiteService:
     """The site service routes get."""
     sites: SiteRepository = SqlSiteRepository(conn)
     return SiteService(sites)
+
+
+def get_dashboard_service(conn: AsyncConnection = Depends(get_db)) -> DashboardService:
+    """The dashboard service routes get; tests override it with a fake and a fixed clock."""
+    dashboard: DashboardRepository = SqlDashboardRepository(conn)
+    return DashboardService(dashboard)
 
 
 def get_duty_service(conn: AsyncConnection = Depends(get_db)) -> DutyService:

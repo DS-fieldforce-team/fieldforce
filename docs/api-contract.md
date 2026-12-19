@@ -113,14 +113,19 @@ For a Started job send `notes` (1–10000 characters), repeated `photos[]`, a PN
 | POST | `/duty/end` | F | closes it (harmless if none is open) → `{ onDuty: false, startedAt: null }` |
 | GET | `/duty/me` | F | `{ onDuty, startedAt }` |
 | POST | `/locations` | F | `{ latitude, longitude, accuracy?, recordedAt }` → 202 `{ accepted: true }`; 403 `NOT_ON_DUTY` and nothing is stored when no duty session is open. Latitude -90 to 90, longitude -180 to 180, accuracy ≥ 0 (metres), `recordedAt` an ISO 8601 time **with** a zone (stored as UTC); unknown or invalid fields → 400 |
-| GET | `/locations/current` | A P | `[{ user: { id, fullName }, latitude, longitude, recordedAt, currentJob?: { id, title } }]` — the latest ping of each active worker with an open duty session, ordered by name; `recordedAt` is UTC (ends in `Z`); `currentJob` is the worker's job in `Started` status and is left out when there is none. There is no age limit: a worker who is on duty but has gone quiet shows their last ping, so the client compares `recordedAt` with the time now. A worker with an open session and no ping yet is not listed |
+| GET | `/locations/current` | A P | `[{ user: { id, fullName }, latitude, longitude, recordedAt, currentJob?: { id, title } }]` — the latest ping of each active worker with an open duty session, ordered by name; `recordedAt` is UTC (ends in `Z`); `currentJob` is the worker's job in `Started` status and is left out when there is none |
 | GET | `/locations/history?userId=&from=&to=&page=&pageSize=` | A | One worker's stored pings, newest first: `{ items: [{ latitude, longitude, accuracy, recordedAt }], page, pageSize, totalCount }`. `userId`, `from` and `to` are required; `from` and `to` are ISO 8601 times **with** a zone (use `Z`; in a URL write `+` as `%2B`), both ends inclusive, `to` not before `from` and at most 31 days after it, else 400 `VALIDATION_FAILED`. Unknown `userId` → 404; Planner and FieldStaff → 403. Ordered by `recordedAt` then id, both descending; default `pageSize` 20, max 100. `accuracy` is metres or `null`; `recordedAt` is UTC (ends in `Z`). Only pings still inside the retention period exist. Every read is logged (admin id and user id, never the coordinates) |
 
 ## Dashboard
 | Method | Path | Roles | Response |
 |---|---|---|---|
 | GET | `/dashboard/summary?date=` | A P | `{ completedToday, inProgress, overdue, unassigned }` |
-| GET | `/dashboard/attention?date=` | A P | overdue + unassigned jobs list |
+| GET | `/dashboard/attention?date=&limit=` | A P | `{ items: [{ id, title, siteName, jobDate, windowStart, windowEnd, status, priority, assignedTo, reason }], totalCount }` |
+
+- `date` (`YYYY-MM-DD`) is optional and defaults to today in Asia/Karachi; an invalid date is `400`. For today, "overdue" means the window end has passed now; for any other date, it had passed by the end of that date. Definitions: [specification §8](specification.md).
+- The four counters come from one SQL aggregate query. "Completed today" counts jobs whose history row for `Completed` falls inside that Karachi day.
+- `attention` lists overdue jobs first, then unassigned ones (a job that is both shows once, as `overdue`), ordered by `jobDate`, `windowStart`, priority, `id`. `reason` is `overdue` or `unassigned`; `assignedTo` is `{ id, fullName }` or `null`.
+- `limit` is 1–100 (default 20); `totalCount` is how many jobs need attention in all, so the screen can say "20 of 57". There is no paging: counters link to the filtered job list for the rest.
 
 ## Health
 | GET | `/health` · `/health/ready` | public | 200 / 503 |

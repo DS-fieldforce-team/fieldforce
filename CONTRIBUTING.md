@@ -77,7 +77,7 @@ docker compose up --build # web: http://localhost  · swagger: http://localhost/
 ```
 Turn on the commit checks once per clone: `cd backend && uv sync`, then `cd ../frontend && npm ci`. Git then rejects a bad commit message, formats staged files, and runs lint and tests before every push.
 
-For fast frontend work, run `npm start` in `frontend/` (proxy to the API is configured in `proxy.conf.json`).
+For fast frontend work, run `npm start` in `frontend/` (proxy to the API is configured in `proxy.conf.json`). It needs the API on port 8000: the README section "Running parts locally" shows how to start it, and where the `.env` values come from (set `JWT_SECRET` and the database password first; `.env` is never committed).
 
 ## 7. Which address to open (cookies, GPS, camera)
 

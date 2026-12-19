@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { JobReport } from './job-report';
 import { JobDto, JobStatus } from '../../core/api/models';
 import { StatusChip, ConfirmDialogService } from '../../shared';
 import { MyDayService } from './my-day.service';
 
 @Component({
   selector: 'app-job-detail',
-  imports: [StatusChip],
+  imports: [StatusChip, JobReport],
   templateUrl: './job-detail.html',
   styleUrl: './job-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -16,6 +17,7 @@ export class JobDetail {
   readonly back = output<void>();
   protected readonly day = inject(MyDayService);
   protected readonly status = JobStatus;
+  protected readonly reporting = signal(false);
   protected readonly failing = signal(false);
   protected readonly choices = [
     'Customer not on site',

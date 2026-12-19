@@ -1,0 +1,43 @@
+:host {
+  display: block;
+}
+.banner,
+.message {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-2);
+  margin-inline: calc(-1 * var(--ff-space-4));
+  padding: var(--ff-space-3) var(--ff-space-4);
+}
+.banner {
+  background: var(--ff-status-completed-bg);
+  color: var(--ff-success);
+  font-weight: 600;
+}
+.banner.problem {
+  background: var(--ff-status-started-bg);
+  color: var(--ff-text);
+}
+.dot {
+  flex: none;
+  width: var(--ff-space-3);
+  height: var(--ff-space-3);
+  border-radius: var(--ff-radius-chip);
+  background: currentColor;
+}
+.message {
+  justify-content: space-between;
+  background: var(--ff-status-failed-bg);
+  color: var(--ff-danger);
+}
+button {
+  min-height: var(--ff-space-12);
+  padding: var(--ff-space-2) var(--ff-space-4);
+  border: 1px solid;
+  border-radius: var(--ff-radius);
+  background: var(--ff-surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
