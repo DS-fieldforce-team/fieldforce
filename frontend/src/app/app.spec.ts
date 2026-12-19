@@ -1,8 +1,16 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { SwUpdate } from '@angular/service-worker';
 import { vi } from 'vitest';
 import { App } from './app';
 
 describe('App', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: SwUpdate, useValue: { isEnabled: false } }],
+    });
+  });
+
   it('shows only the cached shell on a cold offline launch', () => {
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     try {

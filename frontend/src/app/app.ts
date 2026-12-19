@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, HostListener } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { AppUpdateService } from './core/app-update.service';
 
 /**
  * Root component. The visible chrome lives in the Shell component, which the
@@ -48,6 +49,10 @@ import { RouterOutlet } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
+  constructor() {
+    inject(AppUpdateService).start();
+  }
+
   // A live screen must keep its form when connectivity changes.
   protected readonly offlineStart = !navigator.onLine;
   @HostListener('window:online')
