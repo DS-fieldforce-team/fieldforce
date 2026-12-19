@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { JobDetail } from './job-detail';
+import { LocationBanner } from './location-banner';
 import { Priority } from '../../core/api/models';
 import { AsyncState, StatusChip } from '../../shared';
 import { MyDayService } from './my-day.service';
@@ -15,7 +16,7 @@ import { MyDayService } from './my-day.service';
 /** Field staff landing screen. */
 @Component({
   selector: 'app-my-day',
-  imports: [JobDetail, DatePipe, AsyncState, StatusChip],
+  imports: [JobDetail, DatePipe, AsyncState, StatusChip, LocationBanner],
   providers: [MyDayService],
   templateUrl: './my-day.html',
   styleUrl: './my-day.scss',

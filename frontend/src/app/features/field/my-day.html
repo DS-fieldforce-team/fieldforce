@@ -1,5 +1,7 @@
 @let ready = day.state() === 'ready' || day.state() === 'empty';
 @let count = day.jobs().length;
+<!-- Outside the job-detail switch, so location keeps being shared while a job is open. -->
+<app-location-banner [onDuty]="day.onDuty()" (notOnDuty)="day.onDuty.set(false)" />
 @if (detail(); as job) {
   <app-job-detail [job]="job" [offline]="offline()" (back)="selected.set(null)" />
 } @else {
