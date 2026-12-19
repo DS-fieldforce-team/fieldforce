@@ -3,12 +3,14 @@
 import logging
 from typing import Any
 
+import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 from starlette.exceptions import HTTPException
 
+from app.core.logging import CORRELATION_HEADER, correlation_id_of
 from app.domain.exceptions import DomainError
 
 logger = logging.getLogger(__name__)
@@ -17,7 +19,10 @@ _HTTP_CODES = {401: "UNAUTHORIZED", 403: "FORBIDDEN", 404: "NOT_FOUND", 429: "RA
 
 
 def problem(status: int, code: str, title: str, detail: str, **extra: Any) -> JSONResponse:
-    """Build one ProblemDetails response."""
+    """Build one ProblemDetails response, with the request's correlation id when it has one."""
+    correlation_id = extra.pop("correlationId", None) or (
+        structlog.contextvars.get_contextvars().get("correlationId")
+    )
     body = {
         "type": f"https://fieldforce/errors/{code.lower().replace('_', '-')}",
         "title": title,
@@ -26,6 +31,8 @@ def problem(status: int, code: str, title: str, detail: str, **extra: Any) -> JS
         "detail": detail,
         **extra,
     }
+    if correlation_id:
+        body["correlationId"] = correlation_id
     return JSONResponse(body, status_code=status, media_type="application/problem+json")
 
 
@@ -51,13 +58,29 @@ async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResp
     )
 
 
-async def _unexpected_error(_: Request, exc: Exception) -> JSONResponse:
-    logger.error("Unhandled error", exc_info=exc)
-    return problem(500, "INTERNAL_ERROR", "Unexpected error", "Something went wrong.")
+async def _unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+    # Runs outside the correlation middleware, so the id is read from the request itself.
+    correlation_id = correlation_id_of(request.scope)
+    with structlog.contextvars.bound_contextvars(correlationId=correlation_id):
+        logger.error("Unhandled error", exc_info=exc)
+    response = problem(
+        500,
+        "INTERNAL_ERROR",
+        "Unexpected error",
+        "Something went wrong.",
+        correlationId=correlation_id,
+    )
+    if correlation_id:
+        response.headers[CORRELATION_HEADER] = correlation_id
+    return response
 
 
 async def _rate_limit_error(_: Request, exc: RateLimitExceeded) -> JSONResponse:
-    return problem(429, "RATE_LIMITED", "Too many requests", "Try again later.")
+    response = problem(429, "RATE_LIMITED", "Too many requests", "Try again later.")
+    # The whole window is a safe upper bound for when the next attempt will be accepted
+    if exc.limit is not None:
+        response.headers["Retry-After"] = str(int(exc.limit.limit.get_expiry()))
+    return response
 
 
 def register_error_handlers(app: FastAPI) -> None:

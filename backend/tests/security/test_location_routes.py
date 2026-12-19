@@ -372,9 +372,8 @@ async def test_each_ping_history_read_is_logged_with_both_ids_and_no_coordinates
         async with client:
             await client.get(HISTORY_QUERY)
 
-    assert [r.getMessage() for r in caplog.records] == [
-        "Admin 7 read the location history of user 3"
-    ]
+    ours = [r for r in caplog.records if r.name == "app.services.location_service"]
+    assert [r.getMessage() for r in ours] == ["Admin 7 read the location history of user 3"]
     assert "24.8" not in caplog.text
 
 

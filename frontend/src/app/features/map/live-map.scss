@@ -1,0 +1,167 @@
+/* Colours are the design-system tokens (docs/ui-design-system.md); the fallbacks apply until the
+   shared theme defines --ff-*. The status pair is "Started" from the job status table. */
+app-live-map {
+  --map-primary: var(--ff-primary, #0f766e);
+  --map-bg: var(--ff-bg, #f8fafc);
+  --map-surface: var(--ff-surface, #ffffff);
+  --map-border: var(--ff-border, #e2e8f0);
+  --map-text: var(--ff-text, #0f172a);
+  --map-muted: var(--ff-text-muted, #475569);
+  --map-danger: var(--ff-danger, #b91c1c);
+  --map-success: var(--ff-success, #15803d);
+  --map-started: #b45309;
+  --map-started-bg: #fef3c7;
+  --map-idle: #475569;
+  --map-idle-bg: #f1f5f9;
+  display: block;
+  box-sizing: border-box;
+  padding: 24px;
+  color: var(--map-text);
+  background: var(--map-bg);
+  font-family: Inter, system-ui, sans-serif;
+
+  .map-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 24px;
+    margin-bottom: 16px;
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .map-sub {
+    color: var(--map-muted);
+    font-size: 0.875rem;
+  }
+
+  .map-live {
+    color: var(--map-success);
+    font-size: 0.875rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+
+    &.failed {
+      color: var(--map-danger);
+    }
+  }
+
+  .map-body {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .map-canvas {
+    height: 50vh;
+    min-height: 320px;
+    border: 1px solid var(--map-border);
+    border-radius: 8px;
+    background: var(--map-idle-bg);
+  }
+
+  .map-panel {
+    box-sizing: border-box;
+    padding: 16px;
+    border: 1px solid var(--map-border);
+    border-radius: 8px;
+    background: var(--map-surface);
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.125rem;
+      font-weight: 600;
+    }
+  }
+
+  .map-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    li div {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .map-seen {
+      font-size: 0.8125rem;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  /* Initials circle: the marker on the map and the avatar in the list. */
+  .staff-pin {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--map-surface);
+    border-radius: 999px;
+    color: var(--map-idle);
+    background: var(--map-idle-bg);
+    box-shadow: 0 1px 4px rgb(15 23 42 / 30%);
+    font-size: 0.8125rem;
+    font-weight: 600;
+
+    &.on-job {
+      color: var(--map-started);
+      background: var(--map-started-bg);
+    }
+  }
+
+  .map-list .map-seen,
+  .staff-popup-seen {
+    color: var(--map-muted);
+  }
+
+  .staff-popup {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--map-text);
+  }
+
+  .staff-marker {
+    background: none;
+    border: 0;
+  }
+
+  .leaflet-marker-icon:focus-visible {
+    outline: 2px solid var(--map-primary);
+    outline-offset: 2px;
+    border-radius: 999px;
+  }
+}
+
+@media (min-width: 1024px) {
+  app-live-map .map-body {
+    grid-template-columns: 1fr 320px;
+    align-items: start;
+  }
+
+  app-live-map .map-canvas {
+    height: 65vh;
+  }
+}

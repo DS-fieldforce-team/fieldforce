@@ -1,0 +1,42 @@
+@switch (state()) {
+  @case ('loading') {
+    <div class="state state--loading" role="status" aria-live="polite">
+      <div class="skeleton skeleton--title"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton skeleton--short"></div>
+      @if (longLoad()) {
+        <p class="state__caption">Still loading…</p>
+      }
+    </div>
+  }
+  @case ('empty') {
+    <div class="state state--empty">
+      <svg class="state__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M4 6h16v2H4Zm0 5h16v2H4Zm0 5h10v2H4Z" fill="currentColor" />
+      </svg>
+      <p class="state__message">{{ emptyMessage() }}</p>
+      <div class="state__action">
+        <ng-content select="[empty-action]" />
+      </div>
+    </div>
+  }
+  @case ('error') {
+    <div class="state state--error" role="alert">
+      <svg class="state__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path
+          d="M12 2 1 21h22Zm0 6a1 1 0 0 1 1 1v5a1 1 0 0 1-2 0V9a1 1 0 0 1 1-1Zm0 9a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z"
+          fill="currentColor"
+        />
+      </svg>
+      <p class="state__message">{{ errorMessage() }}</p>
+      @if (correlationId()) {
+        <p class="state__caption">Reference: {{ correlationId() }}</p>
+      }
+      <button type="button" class="state__retry" (click)="onRetry()">Retry</button>
+    </div>
+  }
+  @default {
+    <ng-content />
+  }
+}

@@ -1,6 +1,7 @@
 import hmac
 from collections.abc import AsyncIterator, Callable
 
+import structlog
 from fastapi import Depends, Request
 from fastapi.security import HTTPBearer, OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -149,6 +150,7 @@ async def get_current_user(
     user = await users.get_auth_user(claims.user_id)
     if user is None or not user.is_active or user.token_version != claims.token_version:
         raise UnauthorizedError()
+    structlog.contextvars.bind_contextvars(userId=user.id)  # every later log line names the user
     return CurrentUser.model_validate(user.model_dump(include=set(CurrentUser.model_fields)))
 
 
