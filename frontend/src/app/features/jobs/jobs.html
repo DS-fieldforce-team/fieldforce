@@ -116,12 +116,12 @@
                 <span>{{ job.title }}</span>
                 <app-priority-badge [priority]="job.priority" [overdue]="job.isOverdue" />
               </td>
-              <td>{{ job.site.name }}</td>
-              <td>{{ formatWhen(job) }}</td>
-              <td [class.table__unassigned]="!job.assignedTo">
+              <td data-label="Site">{{ job.site.name }}</td>
+              <td data-label="When">{{ formatWhen(job) }}</td>
+              <td data-label="Assigned to" [class.table__unassigned]="!job.assignedTo">
                 {{ job.assignedTo?.fullName ?? 'Unassigned' }}
               </td>
-              <td>
+              <td data-label="Status">
                 <app-status-chip [status]="job.status" size="sm" />
               </td>
             </tr>
