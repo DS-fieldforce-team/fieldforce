@@ -16,13 +16,30 @@ export class JobDetail {
   readonly back = output<void>();
   protected readonly day = inject(MyDayService);
   protected readonly status = JobStatus;
+  protected readonly failing = signal(false);
+  protected readonly choices = [
+    'Customer not on site',
+    'Site locked / no access',
+    'Parts or tools missing',
+    'Unsafe to work',
+    'Other',
+  ];
+  protected readonly category = signal('');
   protected readonly reason = signal('');
   private readonly dialog = inject(ConfirmDialogService);
 
   protected async confirmFailure(): Promise<void> {
     const job = this.job();
-    const reason = this.reason().trim();
-    if (reason.length < 5 || this.offline() || job.status !== JobStatus.Started) return;
+    const details = this.reason().trim();
+    const reason = this.category() + ': ' + details;
+    if (
+      !this.category() ||
+      details.length < 5 ||
+      reason.length > 500 ||
+      this.offline() ||
+      job.status !== JobStatus.Started
+    )
+      return;
     if (
       await this.dialog.ask({
         title: 'Mark job as failed?',
