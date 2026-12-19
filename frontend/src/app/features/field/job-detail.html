@@ -2,7 +2,7 @@
 @let site = item.site;
 @if (reporting() && item.status === status.Started) {
   <app-job-report [job]="item" (back)="reporting.set(false)" />
-} @else if (failing() && item.status === status.Started) {
+} @else if (failing() && !day.outbox.has(item.id) && item.status === status.Started) {
   <h1>Mark as failed</h1>
   <p>{{ item.title }} · {{ site.name }}</p>
   <fieldset>
@@ -38,7 +38,7 @@
         !category() ||
         reason().trim().length < 5 ||
         reason().trim().length + category().length > 498 ||
-        offline() ||
+        day.outbox.has(item.id) ||
         day.busy()
       "
       (click)="confirmFailure()"
@@ -85,13 +85,13 @@
     <button (click)="day.load()">Retry loading job</button>
   }
   @if (offline()) {
-    <p role="status">Offline · Reconnect to change job status</p>
+    <p role="status">Offline · Changes will be queued</p>
   }
   <footer>
     @if (item.status === status.Assigned) {
       <button
         class="primary"
-        [disabled]="day.busy() || offline() || !day.onDuty() || !!day.current()"
+        [disabled]="day.busy() || day.outbox.has(item.id) || !day.onDuty() || !!day.current()"
         (click)="day.start(item)"
       >
         Start job
@@ -101,8 +101,14 @@
       }
     }
     @if (item.status === status.Started) {
-      <button class="primary" (click)="reporting.set(true)">Complete job</button>
-      <button class="danger" [disabled]="day.busy() || offline()" (click)="failing.set(true)">
+      <button class="primary" [disabled]="day.outbox.has(item.id)" (click)="reporting.set(true)">
+        Complete job
+      </button>
+      <button
+        class="danger"
+        [disabled]="day.busy() || day.outbox.has(item.id)"
+        (click)="failing.set(true)"
+      >
         Mark as failed
       </button>
     }
