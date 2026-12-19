@@ -21,28 +21,34 @@ Dry run on a Windows 11 laptop with Docker Desktop (Engine 29.10.2): fresh `.env
 | Login with `Host` and `Origin` of a `*.ts.net` address and `X-Forwarded-Proto: https` (what Funnel sends) | 200; wrong Origin is 400 |
 | `deploy/smoke-test.sh` against the local stack with `APP_ENV=production` | All checks pass (it fails only the "dev token route" line when `APP_ENV=development`) |
 | `docker-compose.prod.yml` renders (`docker compose config`) and both `serve-*.json` files are valid JSON | Yes |
-| **Job list, schedule, "my jobs", job detail** (`GET /jobs`, `/jobs/schedule`, `/jobs/mine`, `/jobs/{id}`) | **500 on `main`** (MySQL returns TIME columns as `timedelta`). Fixed in PR #160, not merged yet |
-| **Starting a job** | **403 `NOT_ON_DUTY`**, and there is no duty endpoint on `main` (`/duty`, `/locations` and `/dashboard/summary` are 404) |
-| My day, Live map and Dashboard screens | Placeholders on `main` (9-line files) |
-| GPS, camera, signature, offline queue | **Not tested: not built.** No code for them on `main`, and no open PR |
+| Job list, schedule, "my jobs", job detail | Were 500 on `main` at `36b5ee6` (MySQL returns TIME columns as `timedelta`). Fixed by PR #160, which is merged. Re-tested below |
+| Starting a job | Was 403 `NOT_ON_DUTY` with no duty endpoint at `36b5ee6`. The duty, location and dashboard endpoints are now merged. Re-tested below |
+| My day, Live map and Dashboard screens | Were placeholders at `36b5ee6`. Now merged (PRs #157, #161, #163). Screens not re-checked in a browser |
+| GPS, camera, signature, offline queue | Code is now merged (#157, #179, #180, #182). **Not tested on a phone** |
 | Tailscale Funnel / serve, HTTPS certificate, a phone on mobile data | **Not tested.** Tailscale is not installed on the dry-run machine, and it needs the lead's account |
 
 Nothing in `docker-compose.yml`, `deploy/` or `.env.example` turned out to be broken, so none of them was changed. Two things were found that need a decision, see §4 (`APP_ENV`) and §8 (no restart after a reboot).
 
+### Re-test on 2026-12-19, `main` at `09a4df8`
+
+Fresh `docker compose up -d --build`, then HTTP calls through the `web` container as the seeded users (`Demo@12345`). `APP_ENV=development`.
+
+| Check | Result |
+|---|---|
+| `deploy/smoke-test.sh` | All lines ok except "dev token route is not there", which is expected with `APP_ENV=development` (401 instead of 404) |
+| Field worker: `GET /duty/me`, `POST /duty/start` twice | 200, then 200 with the same `startedAt` (start is idempotent) |
+| Field worker: `POST /locations` while on duty | 202 `{"accepted":true}` |
+| Planner: `GET /locations/current` | 200, the worker's position and current job |
+| Field worker: `GET /locations/current` | 403 |
+| Planner: `GET /dashboard/summary` and `/dashboard/attention` | 200 |
+| Planner: `GET /jobs` | 200 (the TIME column fix works on real MySQL) |
+| Field worker: `POST /duty/end`, then `POST /locations` | 200, then 403 `NOT_ON_DUTY` |
+
+Still **not tested**: a phone, Tailscale serve or Funnel, the HTTPS certificate, and the camera, signature and offline queue in a real browser. These need a person (§2 and §6).
+
 ### What the demo needs that is not on `main` yet
 
-Re-run §3 and §6 after each of these is merged. State on 2026-12-19:
-
-| Needed for | Item | State |
-|---|---|---|
-| Any job screen | PR #160 fix job-list 500 | open |
-| Go on duty, start a job | PR #152 duty API, PR #157 duty toggle and location watch | open |
-| GPS pings on the map | PR #153 location API, PR #163 live map | open |
-| Dashboard counters | PR #159 API, PR #161 screen | open |
-| Safe to make public | PR #155 login rate limit (runbook §3.6 says merge it before going public) | open |
-| Privacy beat (auto-close, retention, ping history) | PR #154, PR #164 | open |
-| Camera photo and signature | Issues #89 report API, #90 report screen | **no PR yet** |
-| Offline report queue | Issues #91, #92 | **no PR yet** |
+Nothing from the earlier list is open any more. Left to do: the phone and Funnel tests above, and the live-demo run in §6.
 
 ## 2. Hardware and software checklist (lead laptop)
 
@@ -152,11 +158,11 @@ Setup: phone **Wi-Fi off**, mobile data on, phone not signed in to your tailnet 
 | ☐ | 5 Camera | In the report, **Add photo** | Prompt for camera (or camera/picker sheet); after the shot a thumbnail | No prompt, nothing opens (permission denied: site settings → Camera; or plain http); photo too large error | Issues #89 #90: **not built** |
 | ☐ | 6 Signature | Draw with a finger, **Clear**, draw again | A line follows the finger smoothly, page does not scroll; Clear empties it | Page scrolls while drawing; line offset from the finger; Submit refuses an empty pad (that one is correct) | Issue #90: **not built** |
 | ☐ | 7 Submit | **Submit & complete** | Snackbar "saved", job Completed; planner job detail shows the photo and signature | "Pending" forever; 403 or 400 (CSRF/cookie) | #89 #90 |
-| ☐ | 8 Offline | Airplane mode, submit another report, then airplane off | "1 pending", then sent once when back online | Duplicate report, or stays pending | Issues #91 #92: **not built** |
+| ☐ | 8 Offline | Airplane mode, submit another report, then airplane off | "1 pending", then sent once when back online | Duplicate report, or stays pending | Offline queue merged in #182; not tested on a phone |
 | ☐ | 9 Off duty | **Off duty** | Map dot disappears | Pings keep arriving (privacy fault: stop and tell M5) | #152 #157 |
 | ☐ | 10 Battery | Note the phone's battery % at the start and after this script | Under about 10 % used | A large drop | — |
 
-The screen names and messages above come from the specification and the open PRs. Adjust them to the merged UI when you run this. Record who ran it, the phone model, the browser, the date and the result next to this table when done. Steps 5, 6 and 8 cannot pass until the report and offline issues are built; say so in the demo notes if they are still open.
+The screen names and messages above come from the specification and the merged PRs. Adjust them to the merged UI when you run this. Record who ran it, the phone model, the browser, the date and the result next to this table when done. Steps 5, 6 and 8 cannot pass until the report and offline issues are built; say so in the demo notes if they are still open.
 
 ## 6. Battery, sleep and network settings
 
