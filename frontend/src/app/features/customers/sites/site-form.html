@@ -1,0 +1,136 @@
+<section class="page">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/customers">Customers</a>
+    <span aria-hidden="true">/</span>
+    <a [routerLink]="['/customers', customerId(), 'sites']">
+      {{ customer()?.name ?? 'Customer ' + customerId() }}
+    </a>
+    <span aria-hidden="true">/</span>
+    <span class="breadcrumb__current">{{ editing() ? 'Edit site' : 'New site' }}</span>
+  </nav>
+
+  <h1 class="page__title">{{ editing() ? 'Edit site' : 'New site' }}</h1>
+
+  <div class="layout">
+    <form class="card form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (bannerErrors().length > 0) {
+        <div class="form__banner" role="alert">
+          @for (message of bannerErrors(); track message) {
+            <p>{{ message }}</p>
+          }
+        </div>
+      }
+
+      <label class="form__field">
+        <span class="form__label">Customer</span>
+        <input
+          class="form__input"
+          type="text"
+          [value]="customer()?.name ?? ''"
+          disabled
+          aria-readonly="true"
+        />
+      </label>
+
+      <label class="form__field">
+        <span class="form__label">Site name <span aria-hidden="true">*</span></span>
+        <input
+          class="form__input"
+          type="text"
+          formControlName="name"
+          autocomplete="off"
+          maxlength="120"
+        />
+        @if (showError('name')) {
+          @if (form.controls.name.errors?.['required']) {
+            <span class="form__error">Enter the site's name.</span>
+          } @else if (form.controls.name.errors?.['server']) {
+            <span class="form__error">{{ form.controls.name.errors?.['server'] }}</span>
+          }
+        }
+      </label>
+
+      <label class="form__field">
+        <span class="form__label">Address <span aria-hidden="true">*</span></span>
+        <input
+          class="form__input"
+          type="text"
+          formControlName="address"
+          autocomplete="street-address"
+          maxlength="255"
+        />
+        @if (showError('address')) {
+          @if (form.controls.address.errors?.['required']) {
+            <span class="form__error">Enter the site's address.</span>
+          } @else if (form.controls.address.errors?.['server']) {
+            <span class="form__error">{{ form.controls.address.errors?.['server'] }}</span>
+          }
+        }
+      </label>
+
+      <div class="form__row">
+        <label class="form__field">
+          <span class="form__label">Latitude <span aria-hidden="true">*</span></span>
+          <input
+            class="form__input"
+            type="number"
+            step="0.0001"
+            formControlName="latitude"
+            inputmode="decimal"
+          />
+          @if (showError('latitude')) {
+            @if (form.controls.latitude.errors?.['required']) {
+              <span class="form__error">Required.</span>
+            } @else if (
+              form.controls.latitude.errors?.['min'] || form.controls.latitude.errors?.['max']
+            ) {
+              <span class="form__error">Must be between −90 and 90.</span>
+            } @else if (form.controls.latitude.errors?.['server']) {
+              <span class="form__error">{{ form.controls.latitude.errors?.['server'] }}</span>
+            }
+          }
+        </label>
+
+        <label class="form__field">
+          <span class="form__label">Longitude <span aria-hidden="true">*</span></span>
+          <input
+            class="form__input"
+            type="number"
+            step="0.0001"
+            formControlName="longitude"
+            inputmode="decimal"
+          />
+          @if (showError('longitude')) {
+            @if (form.controls.longitude.errors?.['required']) {
+              <span class="form__error">Required.</span>
+            } @else if (
+              form.controls.longitude.errors?.['min'] || form.controls.longitude.errors?.['max']
+            ) {
+              <span class="form__error">Must be between −180 and 180.</span>
+            } @else if (form.controls.longitude.errors?.['server']) {
+              <span class="form__error">{{ form.controls.longitude.errors?.['server'] }}</span>
+            }
+          }
+        </label>
+      </div>
+      <p class="form__hint">Set by clicking the map.</p>
+
+      <div class="form__actions">
+        <a class="form__cancel" [routerLink]="cancelLink()">Cancel</a>
+        <button type="submit" class="form__submit" [disabled]="submitting()">
+          {{ submitting() ? 'Saving…' : 'Save site' }}
+        </button>
+      </div>
+    </form>
+
+    <aside class="card map-card" aria-labelledby="pin-heading">
+      <header class="map-card__header">
+        <h2 id="pin-heading" class="map-card__title">Pin the location</h2>
+        <p class="map-card__hint">Click the map or drag the pin</p>
+      </header>
+      <div class="map-card__map">
+        <app-map-pin [coords]="pinCoords()" (pinMove)="onPinMove($event)" />
+      </div>
+    </aside>
+  </div>
+</section>

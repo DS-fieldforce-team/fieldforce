@@ -1,0 +1,21 @@
+.badge {
+  display: inline-block;
+  padding: 0 var(--ff-space-2);
+  margin-left: var(--ff-space-2);
+  font-size: var(--ff-font-caption);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border-radius: var(--ff-radius);
+  line-height: 1.6;
+  vertical-align: middle;
+}
+
+.badge--high {
+  background: var(--ff-status-started-bg);
+  color: var(--ff-status-started-fg);
+}
+
+.badge--urgent {
+  background: var(--ff-status-failed-bg);
+  color: var(--ff-status-failed-fg);
+}

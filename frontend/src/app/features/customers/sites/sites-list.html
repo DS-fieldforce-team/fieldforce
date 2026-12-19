@@ -1,0 +1,101 @@
+<section class="page">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/customers">Customers</a>
+    <span aria-hidden="true">/</span>
+    <span class="breadcrumb__current">{{ customer()?.name ?? 'Customer ' + customerId() }}</span>
+  </nav>
+
+  <header class="page__header">
+    <h1 class="page__title">Sites</h1>
+    <a class="page__primary" [routerLink]="['/customers', customerId(), 'sites', 'new']">
+      + New site
+    </a>
+  </header>
+
+  <div class="page__filters">
+    <label class="page__search">
+      <span class="visually-hidden">Search sites</span>
+      <input
+        type="search"
+        class="page__search-input"
+        placeholder="Search by name or address"
+        autocomplete="off"
+        [formControl]="searchControl"
+      />
+    </label>
+  </div>
+
+  <app-async-state
+    [state]="state()"
+    emptyMessage="No sites yet for this customer."
+    errorMessage="Could not load sites."
+    (retry)="retry()"
+  >
+    <a
+      empty-action
+      class="page__primary"
+      [routerLink]="['/customers', customerId(), 'sites', 'new']"
+    >
+      + New site
+    </a>
+
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Address</th>
+            <th scope="col">Latitude</th>
+            <th scope="col">Longitude</th>
+            <th scope="col" class="table__actions"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (site of result()?.items ?? []; track site.id) {
+            <tr>
+              <td class="table__name">{{ site.name }}</td>
+              <td>{{ site.address }}</td>
+              <td>{{ site.latitude | number: '1.4-4' }}</td>
+              <td>{{ site.longitude | number: '1.4-4' }}</td>
+              <td class="table__actions">
+                <a
+                  class="action"
+                  [routerLink]="['/customers', customerId(), 'sites', site.id, 'edit']"
+                >
+                  Edit
+                </a>
+                <button type="button" class="action action--delete" (click)="askDelete(site)">
+                  Delete
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (result()) {
+      <nav class="pager" aria-label="Pagination">
+        <button
+          type="button"
+          class="pager__btn"
+          (click)="prevPage()"
+          [disabled]="result()!.page <= 1"
+        >
+          Previous
+        </button>
+        <span class="pager__status" aria-live="polite">
+          Page {{ result()!.page }} of {{ totalPages() }} · {{ result()!.totalCount }} total
+        </span>
+        <button
+          type="button"
+          class="pager__btn"
+          (click)="nextPage()"
+          [disabled]="result()!.page >= totalPages()"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  </app-async-state>
+</section>
