@@ -3,6 +3,8 @@
 Target length **8 minutes** (limit 5–10). Each member presents their own area — that is what the viva marks.
 
 ## Before the demo (T-30 min)
+Full laptop-and-phone preparation, commands, fallbacks and reset: [demo-backup.md](demo-backup.md).
+
 - [ ] Lead laptop: power plugged in, sleep disabled, `docker compose up -d`, `tailscale funnel --bg 80`
 - [ ] Open the Funnel URL on **a phone on mobile data**: login works, location permission granted, camera works
 - [ ] Backup laptop running the same, URL ready

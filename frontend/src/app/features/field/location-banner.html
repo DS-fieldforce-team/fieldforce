@@ -1,0 +1,14 @@
+@if (onDuty()) {
+  <div class="banner" [class.problem]="!shared()" role="status">
+    <span class="dot" aria-hidden="true"></span>
+    {{ shared() ? 'ON DUTY — location shared' : 'ON DUTY — location not shared' }}
+  </div>
+  @if (sharing.problem(); as message) {
+    <div class="message" role="alert">
+      <span>{{ message }}</span>
+      @if (canRetry()) {
+        <button type="button" (click)="sharing.start()">Try again</button>
+      }
+    </div>
+  }
+}
