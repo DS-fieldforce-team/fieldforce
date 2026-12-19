@@ -2,13 +2,13 @@ import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 import { CustomersApi } from './customers.api';
 import { DashboardApi } from './dashboard.api';
 import { DutyApi } from './duty.api';
+import { HttpLocationsApi } from './http-locations.api';
 import { JobsApi } from './jobs.api';
 import { LocationsApi } from './locations.api';
 import { MockCustomersApi } from './mock/mock-customers.api';
 import { MockDashboardApi } from './mock/mock-dashboard.api';
 import { MockDutyApi } from './mock/mock-duty.api';
 import { MockJobsApi } from './mock/mock-jobs.api';
-import { MockLocationsApi } from './mock/mock-locations.api';
 import { MockReportsApi } from './mock/mock-reports.api';
 import { MockSitesApi } from './mock/mock-sites.api';
 import { MockUsersApi } from './mock/mock-users.api';
@@ -32,7 +32,7 @@ export function provideApis(): EnvironmentProviders {
     { provide: JobsApi, useClass: MockJobsApi },
     { provide: ReportsApi, useClass: MockReportsApi },
     { provide: DutyApi, useClass: MockDutyApi },
-    { provide: LocationsApi, useClass: MockLocationsApi },
+    { provide: LocationsApi, useClass: HttpLocationsApi },
     { provide: DashboardApi, useClass: MockDashboardApi },
   ]);
 }
