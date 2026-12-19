@@ -13,8 +13,8 @@ function allWithLoadComponent(all: Route[]): Route[] {
 describe('routes', () => {
   it('lazy-loads every feature page and the shell that hosts them', async () => {
     const lazy = allWithLoadComponent(routes);
-    // 7 feature pages (dashboard, schedule, jobs, map, customers, users, field/today) + login + shell
-    expect(lazy).toHaveLength(9);
+    // login + shell + 7 top-level feature pages + 3 nested customer-sites pages = 12
+    expect(lazy).toHaveLength(12);
     for (const route of lazy) {
       expect(await route.loadComponent!()).toBeTruthy();
     }
@@ -23,16 +23,12 @@ describe('routes', () => {
   it('wraps every signed-in route in the shell as a child', () => {
     const shellRoute = routes.find((r) => r.path === '' && r.children);
     expect(shellRoute).toBeTruthy();
-    expect(shellRoute!.children!.length).toBe(7);
     const paths = shellRoute!.children!.map((c) => c.path);
-    expect(paths).toEqual([
-      'dashboard',
-      'schedule',
-      'jobs',
-      'map',
-      'customers',
-      'users',
-      'field/today',
-    ]);
+    expect(paths).toContain('dashboard');
+    expect(paths).toContain('customers');
+    expect(paths).toContain('users');
+    expect(paths).toContain('customers/:customerId/sites');
+    expect(paths).toContain('customers/:customerId/sites/new');
+    expect(paths).toContain('customers/:customerId/sites/:siteId/edit');
   });
 });

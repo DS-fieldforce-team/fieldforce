@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, firstValueFrom, skip } from 'rxjs';
 import { CustomersApi } from '../../core/api/customers.api';
 import { CustomerDto } from '../../core/api/models';
@@ -23,7 +24,7 @@ const PAGE_SIZE = 20;
 /** Customers screen (S9) — docs/specification.md §7.1. Admin + Planner. */
 @Component({
   selector: 'app-customers',
-  imports: [AsyncState, ReactiveFormsModule],
+  imports: [AsyncState, ReactiveFormsModule, RouterLink],
   templateUrl: './customers.html',
   styleUrl: './customers.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

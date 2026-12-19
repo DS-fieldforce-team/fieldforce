@@ -44,6 +44,25 @@ export const routes: Routes = [
         loadComponent: () => import('./features/customers/customers').then((m) => m.Customers),
       },
       {
+        path: 'customers/:customerId/sites',
+        canActivate: [roleGuard(...OFFICE_ROLES)],
+        title: 'Sites · FieldForce',
+        loadComponent: () =>
+          import('./features/customers/sites/sites-list').then((m) => m.SitesList),
+      },
+      {
+        path: 'customers/:customerId/sites/new',
+        canActivate: [roleGuard(...OFFICE_ROLES)],
+        title: 'New site · FieldForce',
+        loadComponent: () => import('./features/customers/sites/site-form').then((m) => m.SiteForm),
+      },
+      {
+        path: 'customers/:customerId/sites/:siteId/edit',
+        canActivate: [roleGuard(...OFFICE_ROLES)],
+        title: 'Edit site · FieldForce',
+        loadComponent: () => import('./features/customers/sites/site-form').then((m) => m.SiteForm),
+      },
+      {
         path: 'users',
         canActivate: [roleGuard('Admin')],
         title: 'Users · FieldForce',
