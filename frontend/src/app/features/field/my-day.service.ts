@@ -56,12 +56,23 @@ export class MyDayService {
   }
 
   /** Start the first assigned job once the current job is finished. */
-  start(): void {
-    const job = this.next();
-    if (!job || this.current() || !this.onDuty() || this.busy()) return;
+  start(job = this.next()): void {
+    if (
+      !job ||
+      job.status !== JobStatus.Assigned ||
+      this.current() ||
+      !this.onDuty() ||
+      this.busy()
+    )
+      return;
     this.save(this.api.start(job.id, {}), 'Job started.');
   }
 
+  /** Only an active job accepts a failure reason. */
+  fail(job: JobDto, reason: string): void {
+    if (job.status !== JobStatus.Started || this.busy() || reason.trim().length < 5) return;
+    this.save(this.api.fail(job.id, { reason: reason.trim() }), 'Job marked as failed.');
+  }
   private save(request: Observable<unknown>, message: string): void {
     this.busy.set(true);
     request

@@ -1,60 +1,66 @@
 @let ready = day.state() === 'ready' || day.state() === 'empty';
 @let count = day.jobs().length;
-<h1>My day</h1>
-<p>
-  {{ day.date() | date: 'EEE d MMM' }}
+@if (detail(); as job) {
+  <app-job-detail [job]="job" [offline]="offline()" (back)="selected.set(null)" />
+} @else {
+  <h1>My day</h1>
+  <p>
+    {{ day.date() | date: 'EEE d MMM' }}
+    @if (ready) {
+      · {{ count }} {{ count === 1 ? 'job' : 'jobs' }}
+    }
+  </p>
+  @if (!day.secure) {
+    <div class="warning" role="alert">
+      Open this app from the HTTPS link — location, camera and login need it
+    </div>
+  }
   @if (ready) {
-    · {{ count }} {{ count === 1 ? 'job' : 'jobs' }}
-  }
-</p>
-@if (!day.secure) {
-  <div class="warning" role="alert">
-    Open this app from the HTTPS link — location, camera and login need it
-  </div>
-}
-@if (ready) {
-  <div class="duty" [class.active]="day.onDuty()">
-    <strong>{{ day.onDuty() ? 'On duty' : 'Off duty' }}</strong>
-    <button
-      type="button"
-      [disabled]="!day.secure || day.busy() || offline()"
-      (click)="day.toggleDuty()"
-    >
-      Go {{ day.onDuty() ? 'off' : 'on' }} duty
-    </button>
-  </div>
-}
-@if (offline()) {
-  <div class="warning" role="status">Offline · Reconnect to make changes</div>
-}
-<app-async-state
-  [state]="day.state()"
-  emptyMessage="No jobs scheduled for today."
-  errorMessage="Could not load your day."
-  (retry)="day.load()"
->
-  @for (job of day.jobs(); track job.id) {
-    <article [class.current]="day.current()?.id === job.id" [id]="'job-' + job.id" tabindex="-1">
-      <div class="row">
-        <strong>{{ $index + 1 }} · {{ job.windowStart }}–{{ job.windowEnd }}</strong
-        ><app-status-chip [status]="job.status" />
-      </div>
-      <h2>{{ job.title }}</h2>
-      {{ job.site.address }}
-      @if (job.priority === high) {
-        <strong class="priority">High priority</strong>
-      }
-    </article>
-  }
-  @if (day.current(); as current) {
-    <footer>
-      <button type="button" (click)="viewCurrent(current.id)">View current job</button>
-    </footer>
-  } @else if (day.next() && day.onDuty()) {
-    <footer>
-      <button type="button" [disabled]="offline() || day.busy()" (click)="day.start()">
-        Start next job
+    <div class="duty" [class.active]="day.onDuty()">
+      <strong>{{ day.onDuty() ? 'On duty' : 'Off duty' }}</strong>
+      <button
+        type="button"
+        [disabled]="!day.secure || day.busy() || offline()"
+        (click)="day.toggleDuty()"
+      >
+        Go {{ day.onDuty() ? 'off' : 'on' }} duty
       </button>
-    </footer>
+    </div>
   }
-</app-async-state>
+  @if (offline()) {
+    <div class="warning" role="status">Offline · Reconnect to make changes</div>
+  }
+  <app-async-state
+    [state]="day.state()"
+    emptyMessage="No jobs scheduled for today."
+    errorMessage="Could not load your day."
+    (retry)="day.load()"
+  >
+    @for (job of day.jobs(); track job.id) {
+      <article [class.current]="day.current()?.id === job.id" [id]="'job-' + job.id" tabindex="-1">
+        <div class="row">
+          <strong>{{ $index + 1 }} · {{ job.windowStart }}–{{ job.windowEnd }}</strong
+          ><app-status-chip [status]="job.status" />
+        </div>
+        <h2>
+          <button type="button" (click)="selected.set(job.id)">{{ job.title }}</button>
+        </h2>
+        {{ job.site.address }}
+        @if (job.priority === high) {
+          <strong class="priority">High priority</strong>
+        }
+      </article>
+    }
+    @if (day.current(); as current) {
+      <footer>
+        <button type="button" (click)="selected.set(current.id)">View current job</button>
+      </footer>
+    } @else if (day.next() && day.onDuty()) {
+      <footer>
+        <button type="button" [disabled]="offline() || day.busy()" (click)="day.start()">
+          Start next job
+        </button>
+      </footer>
+    }
+  </app-async-state>
+}
