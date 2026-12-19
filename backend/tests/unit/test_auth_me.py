@@ -26,6 +26,7 @@ async def test_me_returns_the_user_in_contract_shape():
         "fullName": "Usman Field",
         "email": "usman@fieldforce.test",
         "role": "FieldStaff",
+        "mustChangePassword": False,
     }
 
 

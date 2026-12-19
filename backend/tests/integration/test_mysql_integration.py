@@ -284,3 +284,42 @@ async def test_overdue_filter_keeps_only_open_jobs_whose_window_has_passed(
                 {"ids": job_ids},
             )
             await connection.commit()
+
+
+async def test_a_new_user_must_change_the_password_an_administrator_set(
+    api_client: AsyncClient, admin_token: str
+) -> None:
+    email = f"temp-{uuid4().hex[:8]}@fieldforce.test"
+    created = await api_client.post(
+        "/api/users",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={
+            "fullName": "Temp Worker",
+            "email": email,
+            "password": "Temporary-Pass-1",
+            "role": "FieldStaff",
+        },
+    )
+    assert created.status_code == 201
+
+    login = await api_client.post(
+        "/api/auth/login", json={"email": email, "password": "Temporary-Pass-1"}
+    )
+    headers = {"Authorization": f"Bearer {login.cookies[ACCESS_COOKIE]}"}
+    assert (await api_client.get("/api/auth/me", headers=headers)).json()["mustChangePassword"]
+
+    changed = await api_client.post(
+        "/api/auth/change-password",
+        headers=headers,
+        json={"currentPassword": "Temporary-Pass-1", "newPassword": "My-Own-Password-2"},
+    )
+    assert changed.status_code == 200
+    fresh = {"Authorization": f"Bearer {changed.cookies[ACCESS_COOKIE]}"}
+    assert (await api_client.get("/api/auth/me", headers=fresh)).json()[
+        "mustChangePassword"
+    ] is False
+    assert (await api_client.get("/api/auth/me", headers=headers)).status_code == 401
+    wrong = await api_client.post(
+        "/api/auth/login", json={"email": email, "password": "Temporary-Pass-1"}
+    )
+    assert wrong.status_code == 401

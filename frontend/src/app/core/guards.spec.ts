@@ -7,7 +7,7 @@ import {
 } from '@angular/router';
 import { Route } from '@angular/router';
 import { AuthService, CurrentUser, Role } from './auth.service';
-import { guestGuard, homeGuard, OFFICE_ROLES, roleGuard } from './guards';
+import { guestGuard, homeGuard, OFFICE_ROLES, roleGuard, signedInGuard } from './guards';
 import { routes } from '../app.routes';
 
 /** Flatten the route tree so tests can look at leaf pages regardless of parent shells. */
@@ -21,7 +21,7 @@ function flattenPages(all: Route[]): Route[] {
 }
 
 function user(role: Role): CurrentUser {
-  return { id: 1, fullName: 'T', email: 't@x.test', role };
+  return { id: 1, fullName: 'T', email: 't@x.test', role, mustChangePassword: false };
 }
 
 describe('guards', () => {
@@ -57,6 +57,17 @@ describe('guards', () => {
     expect(expected === true ? result : where(result)).toBe(expected);
   });
 
+  it('sends a user who must change the password to the change-password page', () => {
+    auth.user.set({ ...user('FieldStaff'), mustChangePassword: true });
+    expect(where(run(roleGuard('FieldStaff')))).toBe('/change-password');
+  });
+
+  it('lets any signed-in user open a signedInGuard page, and nobody else', () => {
+    expect(where(run(signedInGuard))).toBe('/login');
+    auth.user.set({ ...user('FieldStaff'), mustChangePassword: true });
+    expect(run(signedInGuard)).toBe(true);
+  });
+
   it('keeps a signed-in user off the login page', () => {
     auth.user.set(user('FieldStaff'));
     expect(where(run(guestGuard))).toBe('/field/today');
@@ -70,6 +81,8 @@ describe('guards', () => {
     expect(where(run(homeGuard))).toBe('/dashboard');
     auth.user.set(user('FieldStaff'));
     expect(where(run(homeGuard))).toBe('/field/today');
+    auth.user.set({ ...user('FieldStaff'), mustChangePassword: true });
+    expect(where(run(homeGuard))).toBe('/change-password');
   });
 
   it('puts a guard on every page except the login page', () => {

@@ -16,6 +16,7 @@ LOGIN_LIMIT_PER_MINUTE: Final = 5
 RESET_PASSWORD_LIMIT_PER_MINUTE: Final = 5
 LOGIN_LIMIT: Final = f"{LOGIN_LIMIT_PER_MINUTE}/minute"
 RESET_PASSWORD_LIMIT: Final = f"{RESET_PASSWORD_LIMIT_PER_MINUTE}/minute"
+CHANGE_PASSWORD_LIMIT: Final = f"{RESET_PASSWORD_LIMIT_PER_MINUTE}/minute"
 # /auth/login and the development-only /auth/token check the same passwords, so they share one count
 LOGIN_SCOPE: Final = "login"
 

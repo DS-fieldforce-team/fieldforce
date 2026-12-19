@@ -11,6 +11,8 @@ export interface CurrentUser {
   fullName: string;
   email: string;
   role: Role;
+  /** True until the user replaces a password an administrator chose for them. */
+  mustChangePassword: boolean;
 }
 
 /** The page each role starts on after signing in. */
@@ -52,6 +54,17 @@ export class AuthService {
     if (user === null) throw new Error('Signed in, but the server did not return the user');
     this.sessionExpired.set(false);
     return user;
+  }
+
+  /** Replace your own password. The server ends every older session and sets a fresh cookie. */
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post(`${environment.apiBaseUrl}/auth/change-password`, {
+        currentPassword,
+        newPassword,
+      }),
+    );
+    await this.load();
   }
 
   /** Sign out on every device, then go to the login page. */

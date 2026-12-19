@@ -17,6 +17,7 @@ class CurrentUser(BaseModel):
     full_name: str
     email: str
     role: Role
+    must_change_password: bool = False
 
 
 class AuthUser(CurrentUser):
@@ -184,7 +185,11 @@ class UserRepository(Protocol):
         ...
 
     async def reset_password(self, user_id: int, password_hash: str) -> bool:
-        """Replace a password and revoke existing tokens in the same statement."""
+        """Replace a password, flag it as temporary and revoke existing tokens in one statement."""
+        ...
+
+    async def change_own_password(self, user_id: int, password_hash: str) -> bool:
+        """Replace a password, clear the temporary flag and revoke old tokens in one statement."""
         ...
 
 
