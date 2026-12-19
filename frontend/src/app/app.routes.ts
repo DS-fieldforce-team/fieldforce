@@ -9,46 +9,72 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login').then((m) => m.Login),
   },
   {
-    path: 'dashboard',
-    canActivate: [roleGuard(...OFFICE_ROLES)],
-    title: 'Dashboard · FieldForce',
-    loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
-  },
-  {
-    path: 'schedule',
-    canActivate: [roleGuard(...OFFICE_ROLES)],
-    title: 'Schedule · FieldForce',
-    loadComponent: () => import('./features/schedule/schedule').then((m) => m.Schedule),
-  },
-  {
-    path: 'jobs',
-    canActivate: [roleGuard(...OFFICE_ROLES)],
-    title: 'Jobs · FieldForce',
-    loadComponent: () => import('./features/jobs/jobs').then((m) => m.Jobs),
-  },
-  {
-    path: 'map',
-    canActivate: [roleGuard(...OFFICE_ROLES)],
-    title: 'Live map · FieldForce',
-    loadComponent: () => import('./features/map/live-map').then((m) => m.LiveMap),
-  },
-  {
-    path: 'customers',
-    canActivate: [roleGuard(...OFFICE_ROLES)],
-    title: 'Customers and sites · FieldForce',
-    loadComponent: () => import('./features/customers/customers').then((m) => m.Customers),
-  },
-  {
-    path: 'users',
-    canActivate: [roleGuard('Admin')],
-    title: 'Users · FieldForce',
-    loadComponent: () => import('./features/users/users').then((m) => m.Users),
-  },
-  {
-    path: 'field/today',
-    canActivate: [roleGuard('FieldStaff')],
-    title: 'My day · FieldForce',
-    loadComponent: () => import('./features/field/my-day').then((m) => m.MyDay),
+    // Every signed-in route is rendered inside the app shell (top bar + role-aware sidebar).
+    path: '',
+    loadComponent: () => import('./features/shell/shell').then((m) => m.Shell),
+    children: [
+      {
+        path: 'dashboard',
+        canActivate: [roleGuard(...OFFICE_ROLES)],
+        title: 'Dashboard · FieldForce',
+        loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+      },
+      {
+        path: 'schedule',
+        canActivate: [roleGuard(...OFFICE_ROLES)],
+        title: 'Schedule · FieldForce',
+        loadComponent: () => import('./features/schedule/schedule').then((m) => m.Schedule),
+      },
+      {
+        path: 'jobs',
+        canActivate: [roleGuard(...OFFICE_ROLES)],
+        title: 'Jobs · FieldForce',
+        loadComponent: () => import('./features/jobs/jobs').then((m) => m.Jobs),
+      },
+      {
+        path: 'map',
+        canActivate: [roleGuard(...OFFICE_ROLES)],
+        title: 'Live map · FieldForce',
+        loadComponent: () => import('./features/map/live-map').then((m) => m.LiveMap),
+      },
+      {
+        path: 'customers',
+        canActivate: [roleGuard(...OFFICE_ROLES)],
+        title: 'Customers and sites · FieldForce',
+        loadComponent: () => import('./features/customers/customers').then((m) => m.Customers),
+      },
+      {
+        path: 'customers/:customerId/sites',
+        canActivate: [roleGuard(...OFFICE_ROLES)],
+        title: 'Sites · FieldForce',
+        loadComponent: () =>
+          import('./features/customers/sites/sites-list').then((m) => m.SitesList),
+      },
+      {
+        path: 'customers/:customerId/sites/new',
+        canActivate: [roleGuard(...OFFICE_ROLES)],
+        title: 'New site · FieldForce',
+        loadComponent: () => import('./features/customers/sites/site-form').then((m) => m.SiteForm),
+      },
+      {
+        path: 'customers/:customerId/sites/:siteId/edit',
+        canActivate: [roleGuard(...OFFICE_ROLES)],
+        title: 'Edit site · FieldForce',
+        loadComponent: () => import('./features/customers/sites/site-form').then((m) => m.SiteForm),
+      },
+      {
+        path: 'users',
+        canActivate: [roleGuard('Admin')],
+        title: 'Users · FieldForce',
+        loadComponent: () => import('./features/users/users').then((m) => m.Users),
+      },
+      {
+        path: 'field/today',
+        canActivate: [roleGuard('FieldStaff')],
+        title: 'My day · FieldForce',
+        loadComponent: () => import('./features/field/my-day').then((m) => m.MyDay),
+      },
+    ],
   },
   { path: '**', redirectTo: 'login' },
 ];

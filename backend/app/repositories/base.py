@@ -438,3 +438,28 @@ class JobStatusRepository(Protocol):
         version is not `expected_version`.
         """
         ...
+
+
+class DutyStatus(BaseModel):
+    """Whether a user is on duty, and when the open session started (UTC)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    on_duty: bool
+    started_at: datetime | None
+
+
+class DutyRepository(Protocol):
+    """Queries and writes for duty sessions."""
+
+    async def get_duty(self, user_id: int) -> DutyStatus:
+        """Return the user's duty status."""
+        ...
+
+    async def start_duty(self, user_id: int) -> DutyStatus:
+        """Open a session unless one is already open; return the open session."""
+        ...
+
+    async def end_duty(self, user_id: int) -> DutyStatus:
+        """Close the user's open session, if any."""
+        ...

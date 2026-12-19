@@ -1,0 +1,46 @@
+<header class="map-head">
+  <div>
+    <h1>Live map</h1>
+    <p class="map-sub">
+      {{ positions().length }} staff on duty · updates every {{ pollSeconds }} s · off-duty staff
+      are never shown
+    </p>
+  </div>
+  @if (updatedAt(); as at) {
+    <p class="map-live" [class.failed]="failed()" role="status">
+      {{ failed() ? 'Not live' : 'Live' }} · updated {{ at | date: 'HH:mm' }}
+    </p>
+  }
+</header>
+
+<div class="map-body">
+  <div #map class="map-canvas" role="region" aria-label="Map of on-duty staff"></div>
+
+  <section class="map-panel" aria-labelledby="on-duty-title">
+    <h2 id="on-duty-title">On duty</h2>
+
+    <app-async-state
+      [state]="listState()"
+      emptyMessage="Nobody is on duty right now. Staff appear here when they go on duty."
+      errorMessage="Couldn't load staff positions. Check your connection and try again."
+      (retry)="retry()"
+    >
+      <ul class="map-list">
+        @for (position of positions(); track position.user.id) {
+          <li>
+            <span class="staff-pin" [class.on-job]="position.currentJob" aria-hidden="true">
+              {{ initials(position.user.fullName) }}
+            </span>
+            <div>
+              <strong>{{ position.user.fullName }}</strong>
+              <span>{{ position.currentJob?.title ?? 'No job started' }}</span>
+              <span class="map-seen">
+                {{ position.currentJob ? 'On a job' : 'On duty' }} � seen {{ seen(position) }}
+              </span>
+            </div>
+          </li>
+        }
+      </ul>
+    </app-async-state>
+  </section>
+</div>

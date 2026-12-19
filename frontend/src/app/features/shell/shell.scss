@@ -1,0 +1,228 @@
+// Layout from docs/ui-design-system.md §4.
+// Planner: 240 px sidebar (desktop) → 56 px icons (tablet) → drawer (phone).
+// Field: top bar only, content full width.
+
+:host {
+  display: block;
+  min-height: 100%;
+  background: var(--ff-bg);
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 56px 1fr;
+  grid-template-areas: 'topbar' 'content';
+  min-height: 100vh;
+}
+
+.shell--office {
+  grid-template-columns: 240px 1fr;
+  grid-template-areas:
+    'topbar topbar'
+    'sidebar content';
+}
+
+// --- Top bar -------------------------------------------------------------
+.topbar {
+  grid-area: topbar;
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-3);
+  padding: 0 var(--ff-space-4);
+  background: var(--ff-primary);
+  color: var(--ff-surface);
+  height: 56px;
+}
+
+.topbar__menu {
+  display: none; // only shown on mobile for office roles
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding: var(--ff-space-2);
+  border-radius: var(--ff-radius);
+  cursor: pointer;
+}
+.topbar__menu svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+.topbar__menu:focus-visible {
+  outline: 2px solid var(--ff-surface);
+  outline-offset: 2px;
+}
+
+.topbar__brand {
+  font-weight: 600;
+  font-size: var(--ff-font-h2);
+  color: inherit;
+  text-decoration: none;
+}
+
+.topbar__user {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-3);
+}
+
+.topbar__avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--ff-primary-soft);
+  color: var(--ff-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--ff-font-label);
+  font-weight: 600;
+}
+
+.topbar__name {
+  font-size: var(--ff-font-label);
+}
+
+.topbar__signout {
+  background: transparent;
+  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  padding: var(--ff-space-1) var(--ff-space-3);
+  border-radius: var(--ff-radius);
+  font-size: var(--ff-font-label);
+  cursor: pointer;
+}
+.topbar__signout:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.topbar__signout:focus-visible {
+  outline: 2px solid var(--ff-surface);
+  outline-offset: 2px;
+}
+
+// --- Sidebar -------------------------------------------------------------
+.sidebar {
+  grid-area: sidebar;
+  background: var(--ff-surface);
+  border-right: 1px solid var(--ff-border);
+  padding: var(--ff-space-3) var(--ff-space-2);
+  overflow-y: auto;
+}
+
+.sidebar ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+}
+
+.sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: var(--ff-space-3);
+  padding: var(--ff-space-2) var(--ff-space-3);
+  border-radius: var(--ff-radius);
+  color: var(--ff-text);
+  text-decoration: none;
+  font-size: var(--ff-font-body);
+  min-height: 40px;
+}
+.sidebar__link:hover {
+  background: var(--ff-bg);
+}
+.sidebar__link:focus-visible {
+  outline: 2px solid var(--ff-primary);
+  outline-offset: 2px;
+}
+.sidebar__link--active {
+  background: var(--ff-primary-soft);
+  color: var(--ff-primary);
+  font-weight: 600;
+}
+
+.sidebar__icon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
+// --- Content -------------------------------------------------------------
+.content {
+  grid-area: content;
+  padding: var(--ff-space-6);
+  max-width: 1440px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.content--field {
+  padding: var(--ff-space-4);
+  max-width: none;
+}
+
+// --- Scrim (mobile drawer backdrop) --------------------------------------
+.scrim {
+  position: fixed;
+  inset: 56px 0 0 0;
+  background: rgba(15, 23, 42, 0.4);
+  z-index: 50;
+}
+
+// --- Responsive ----------------------------------------------------------
+@media (max-width: 1023px) {
+  // Tablet: collapse sidebar to icons.
+  .shell--office {
+    grid-template-columns: 56px 1fr;
+  }
+  .sidebar__label {
+    display: none;
+  }
+  .sidebar__link {
+    justify-content: center;
+    padding: var(--ff-space-2);
+  }
+}
+
+@media (max-width: 599px) {
+  // Phone: hide the sidebar; the hamburger slides it in as a drawer.
+  .shell--office {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'topbar'
+      'content';
+  }
+  .topbar__menu {
+    display: inline-flex;
+  }
+  .topbar__name {
+    display: none; // keep the top bar from wrapping; avatar is enough
+  }
+  .sidebar {
+    position: fixed;
+    inset: 56px 0 0 0;
+    width: 240px;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease-out;
+    z-index: 60;
+  }
+  .sidebar--open {
+    transform: translateX(0);
+  }
+  .sidebar__label {
+    display: inline;
+  }
+  .sidebar__link {
+    justify-content: flex-start;
+    padding: var(--ff-space-2) var(--ff-space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
+}

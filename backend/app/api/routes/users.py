@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.api.deps import get_user_service, require_role, verify_csrf
-from app.core.rate_limit import limiter
+from app.core.rate_limit import RESET_PASSWORD_LIMIT, limiter
 from app.domain.enums import Role
 from app.repositories.base import CurrentUser
 from app.schemas.user import (
@@ -85,7 +85,7 @@ async def update_user(
     status_code=204,
     responses=ERRORS,
 )
-@limiter.limit("5/minute")
+@limiter.limit(RESET_PASSWORD_LIMIT)
 async def reset_password(
     request: Request,
     user_id: int,
