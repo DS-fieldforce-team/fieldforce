@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, forkJoin, Observable } from 'rxjs';
 import { Outbox } from './outbox';
 import { FieldApi } from './field-api';
+import { isNotOnDuty } from './location-sharing.service';
 import { JobDto, JobStatus } from '../../core/api/models';
 import { AsyncStateValue, SnackbarService } from '../../shared';
 
@@ -101,7 +102,16 @@ export class MyDayService {
           this.toast.success(message);
           this.load();
         },
-        error: () => this.toast.error('Could not save the change. Please try again.'),
+        error: (error: unknown) => {
+          if (isNotOnDuty(error)) {
+            // The server closed the session (12 h or midnight, specification §9.1).
+            this.onDuty.set(false);
+            this.toast.error('Your duty has ended. Go on duty again to start the job.');
+            this.load();
+            return;
+          }
+          this.toast.error('Could not save the change. Please try again.');
+        },
       });
   }
 }
