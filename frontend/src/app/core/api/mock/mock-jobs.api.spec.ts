@@ -2,13 +2,13 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { JobStatus, Priority } from '../models';
 import { JobsApi } from '../jobs.api';
-import { provideApis } from '../api.providers';
+import { MockJobsApi } from './mock-jobs.api';
 
 describe('MockJobsApi', () => {
   let api: JobsApi;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideApis()] });
+    TestBed.configureTestingModule({ providers: [{ provide: JobsApi, useClass: MockJobsApi }] });
     api = TestBed.inject(JobsApi);
   });
 
