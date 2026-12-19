@@ -70,6 +70,11 @@ class Api:
         return response.cookies["ff_access"], response.cookies["XSRF-TOKEN"]
 
 
+def without_correlation_id(response: Response) -> dict[str, object]:
+    """The error body minus the per-request id, which differs by design."""
+    return {k: v for k, v in response.json().items() if k != "correlationId"}
+
+
 def token_from(response: Response) -> str:
     return response.cookies["ff_access"]
 
@@ -113,7 +118,7 @@ async def test_a2_wrong_password_and_unknown_email_look_identical():
     wrong = await api.login(password="wrong-password")
     unknown = await api.login(email="nobody@fieldforce.test")
     assert wrong.status_code == unknown.status_code == 401
-    assert wrong.json() == unknown.json()
+    assert without_correlation_id(wrong) == without_correlation_id(unknown)
     assert wrong.json()["code"] == "INVALID_CREDENTIALS"
     assert "set-cookie" not in wrong.headers
 
@@ -424,7 +429,7 @@ async def test_a16_the_dev_token_route_refuses_a_wrong_password_and_an_unknown_e
     wrong = await get_dev_token(api, password="not-the-password")  # noqa: S106
     unknown = await get_dev_token(api, username="nobody@fieldforce.test")
     assert wrong.status_code == unknown.status_code == 401
-    assert wrong.json() == unknown.json()
+    assert without_correlation_id(wrong) == without_correlation_id(unknown)
 
 
 async def test_a16_the_dev_token_route_refuses_a_deactivated_user():
