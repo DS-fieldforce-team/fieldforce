@@ -38,7 +38,7 @@ export class JobDetail {
       !this.category() ||
       details.length < 5 ||
       reason.length > 500 ||
-      this.offline() ||
+      this.day.outbox.has(job.id) ||
       job.status !== JobStatus.Started
     )
       return;

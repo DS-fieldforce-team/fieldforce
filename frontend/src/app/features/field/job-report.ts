@@ -11,7 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { JobDto } from '../../core/api/models';
 import { SnackbarService } from '../../shared';
-import { Completion, FieldApi } from './field-api';
+import { Completion } from './field-api';
 import { MyDayService } from './my-day.service';
 
 const MAX_EDGE = 1600;
@@ -55,7 +55,7 @@ async function compress(file: File): Promise<Blob> {
 export class JobReport {
   readonly job = input.required<JobDto>();
   readonly back = output<void>();
-  private readonly api = inject(FieldApi);
+
   private readonly day = inject(MyDayService);
   private readonly toast = inject(SnackbarService);
   private readonly destroy = inject(DestroyRef);
@@ -131,14 +131,24 @@ export class JobReport {
         clientRequestId: crypto.randomUUID(),
         completionId: crypto.randomUUID(),
       };
-      this.api
-        .finish(this.pending)
+      this.day.outbox
+        .submit({
+          jobId: this.job().id,
+          title: this.job().title,
+          kind: 'report',
+          clientRequestId: this.pending.clientRequestId,
+          report: this.pending,
+        })
         .pipe(
           takeUntilDestroyed(this.destroy),
           finalize(() => this.busy.set(false)),
         )
         .subscribe({
-          next: () => {
+          next: (sent) => {
+            if (!sent) {
+              this.back.emit();
+              return;
+            }
             this.toast.success('Report submitted and job completed.');
             this.day.load();
             this.back.emit();

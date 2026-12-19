@@ -2,6 +2,7 @@ import { formatDate } from '@angular/common';
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, forkJoin, Observable } from 'rxjs';
+import { Outbox } from './outbox';
 import { FieldApi } from './field-api';
 import { JobDto, JobStatus } from '../../core/api/models';
 import { AsyncStateValue, SnackbarService } from '../../shared';
@@ -11,6 +12,7 @@ export class MyDayService {
   private readonly api = inject(FieldApi);
   private readonly toast = inject(SnackbarService);
   private readonly destroy = inject(DestroyRef);
+  readonly outbox = inject(Outbox);
   readonly secure = window.isSecureContext;
   readonly date = signal(new Date());
   readonly jobs = signal<JobDto[]>([]);
@@ -21,6 +23,7 @@ export class MyDayService {
   readonly next = computed(() => this.jobs().find((j) => j.status === JobStatus.Assigned));
 
   constructor() {
+    this.outbox.sent.pipe(takeUntilDestroyed()).subscribe(() => this.load());
     this.load();
   }
 
@@ -60,14 +63,28 @@ export class MyDayService {
       this.busy()
     )
       return;
-    this.save(this.api.action(job.id, 'start', crypto.randomUUID()), 'Job started.');
+    this.save(
+      this.outbox.submit({
+        jobId: job.id,
+        title: job.title,
+        kind: 'start',
+        clientRequestId: crypto.randomUUID(),
+      }),
+      'Job started.',
+    );
   }
 
   /** Only an active job accepts a failure reason. */
   fail(job: JobDto, reason: string): void {
     if (job.status !== JobStatus.Started || this.busy() || reason.trim().length < 5) return;
     this.save(
-      this.api.action(job.id, 'fail', crypto.randomUUID(), reason.trim()),
+      this.outbox.submit({
+        jobId: job.id,
+        title: job.title,
+        kind: 'fail',
+        clientRequestId: crypto.randomUUID(),
+        reason: reason.trim(),
+      }),
       'Job marked as failed.',
     );
   }
@@ -79,7 +96,8 @@ export class MyDayService {
         finalize(() => this.busy.set(false)),
       )
       .subscribe({
-        next: () => {
+        next: (sent) => {
+          if (sent === false) return;
           this.toast.success(message);
           this.load();
         },

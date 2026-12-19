@@ -7,6 +7,8 @@ import { buildSeed } from '../../core/api/mock/mock-data';
 import { JobStatus } from '../../core/api/models';
 import { ConfirmDialogService, SnackbarService } from '../../shared';
 import { installFakeGeolocation } from './fake-geolocation';
+import { AuthService } from '../../core/auth.service';
+import { OutboxStore } from './outbox-store';
 import { MyDay } from './my-day';
 
 describe('My day', () => {
@@ -25,6 +27,8 @@ describe('My day', () => {
     api.me.mockReturnValue(of({ onDuty: true }));
     TestBed.configureTestingModule({
       providers: [
+        { provide: AuthService, useValue: { user: () => ({ id: 7 }) } },
+        { provide: OutboxStore, useValue: { list: async () => [] } },
         { provide: ConfirmDialogService, useValue: { ask } },
         { provide: FieldApi, useValue: api },
         { provide: LocationsApi, useValue: { post: vi.fn(() => of(undefined)) } },
@@ -95,7 +99,7 @@ describe('My day', () => {
     expect(api.getMine).toHaveBeenCalledWith('2026-12-19');
     api.getMine.mockReturnValue(of([{ ...assigned, status: JobStatus.Started }]));
     page.querySelector('footer button')?.dispatchEvent(new MouseEvent('click'));
-    expect(api.action).toHaveBeenCalledWith(assigned.id, 'start', expect.any(String));
+    expect(api.action).toHaveBeenCalledWith(assigned.id, 'start', expect.any(String), undefined);
     fixture.detectChanges();
 
     page.querySelector<HTMLButtonElement>('footer button')?.click();

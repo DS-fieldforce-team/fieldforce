@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { Outbox } from './outbox';
 import { JobDetail } from './job-detail';
 import { LocationBanner } from './location-banner';
 import { Priority } from '../../core/api/models';
@@ -17,13 +18,14 @@ import { MyDayService } from './my-day.service';
 @Component({
   selector: 'app-my-day',
   imports: [JobDetail, DatePipe, AsyncState, StatusChip, LocationBanner],
-  providers: [MyDayService],
+  providers: [MyDayService, Outbox],
   templateUrl: './my-day.html',
   styleUrl: './my-day.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MyDay {
   protected readonly day = inject(MyDayService);
+  protected readonly pending = signal(false);
   protected readonly high = Priority.High;
   protected readonly offline = signal(!navigator.onLine);
   protected readonly selected = signal<number | null>(null);

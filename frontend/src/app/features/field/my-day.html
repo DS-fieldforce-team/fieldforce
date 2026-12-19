@@ -2,67 +2,125 @@
 @let count = day.jobs().length;
 <!-- Outside the job-detail switch, so location keeps being shared while a job is open. -->
 <app-location-banner [onDuty]="day.onDuty()" (notOnDuty)="day.onDuty.set(false)" />
-@if (detail(); as job) {
-  <app-job-detail [job]="job" [offline]="offline()" (back)="selected.set(null)" />
-} @else {
-  <h1>My day</h1>
-  <p>
-    {{ day.date() | date: 'EEE d MMM' }}
-    @if (ready) {
-      · {{ count }} {{ count === 1 ? 'job' : 'jobs' }}
-    }
-  </p>
-  @if (!day.secure) {
-    <div class="warning" role="alert">
-      Open this app from the HTTPS link — location, camera and login need it
-    </div>
-  }
-  @if (ready) {
-    <div class="duty" [class.active]="day.onDuty()">
-      <strong>{{ day.onDuty() ? 'On duty' : 'Off duty' }}</strong>
-      <button
-        type="button"
-        [disabled]="!day.secure || day.busy() || offline()"
-        (click)="day.toggleDuty()"
-      >
-        Go {{ day.onDuty() ? 'off' : 'on' }} duty
-      </button>
-    </div>
-  }
+@let queue = day.outbox;
+@if (pending()) {
+  <button (click)="pending.set(false)">‹ My day</button>
+  <h1>Waiting to send</h1>
+  <p>Saved on this phone</p>
   @if (offline()) {
-    <div class="warning" role="status">Offline · Reconnect to make changes</div>
+    <div class="warning">No signal · Will send automatically</div>
   }
-  <app-async-state
-    [state]="day.state()"
-    emptyMessage="No jobs scheduled for today."
-    errorMessage="Could not load your day."
-    (retry)="day.load()"
-  >
-    @for (job of day.jobs(); track job.id) {
-      <article [class.current]="day.current()?.id === job.id" [id]="'job-' + job.id" tabindex="-1">
-        <div class="row">
-          <strong>{{ $index + 1 }} · {{ job.windowStart }}–{{ job.windowEnd }}</strong
-          ><app-status-chip [status]="job.status" />
-        </div>
-        <h2>
-          <button type="button" (click)="selected.set(job.id)">{{ job.title }}</button>
-        </h2>
-        {{ job.site.address }}
-        @if (job.priority === high) {
-          <strong class="priority">High priority</strong>
-        }
-      </article>
+  @for (item of queue.items(); track item.clientRequestId) {
+    <article>
+      <h2>
+        {{
+          item.kind === 'report'
+            ? 'Report and completion'
+            : item.kind === 'start'
+              ? 'Start job'
+              : 'Fail job'
+        }}
+        · {{ item.title }}
+      </h2>
+      @if (item.report) {
+        <p>Notes, {{ item.report.photos.length }} photo(s), signature</p>
+      }
+      Saved {{ item.saved | date: 'HH:mm' }} · Attempts {{ item.attempts }}
+      @if (item.error) {
+        <h2>Needs attention</h2>
+        <p>{{ item.error }}</p>
+        <button (click)="queue.dismiss(item)">Dismiss</button>
+      } @else {
+        <p>Waiting · Next retry after {{ item.next | date: 'HH:mm:ss' }}</p>
+      }
+    </article>
+  } @empty {
+    <p role="status">No pending changes.</p>
+  }
+  <footer>
+    <button
+      [disabled]="offline() || queue.sending() || !queue.items().length"
+      (click)="queue.retry(true)"
+    >
+      Try sending now
+    </button>
+  </footer>
+} @else {
+  @if (queue.items().length) {
+    <button class="warning" (click)="pending.set(true)">
+      {{ queue.items().length }} pending · View uploads
+    </button>
+  }
+  @if (detail(); as job) {
+    <app-job-detail [job]="job" [offline]="offline()" (back)="selected.set(null)" />
+  } @else {
+    <h1>My day</h1>
+    <p>
+      {{ day.date() | date: 'EEE d MMM' }}
+      @if (ready) {
+        · {{ count }} {{ count === 1 ? 'job' : 'jobs' }}
+      }
+    </p>
+    @if (!day.secure) {
+      <div class="warning" role="alert">
+        Open this app from the HTTPS link — location, camera and login need it
+      </div>
     }
-    @if (day.current(); as current) {
-      <footer>
-        <button type="button" (click)="selected.set(current.id)">View current job</button>
-      </footer>
-    } @else if (day.next() && day.onDuty()) {
-      <footer>
-        <button type="button" [disabled]="offline() || day.busy()" (click)="day.start()">
-          Start next job
+    @if (ready) {
+      <div class="duty" [class.active]="day.onDuty()">
+        <strong>{{ day.onDuty() ? 'On duty' : 'Off duty' }}</strong>
+        <button
+          type="button"
+          [disabled]="!day.secure || day.busy() || offline()"
+          (click)="day.toggleDuty()"
+        >
+          Go {{ day.onDuty() ? 'off' : 'on' }} duty
         </button>
-      </footer>
+      </div>
     }
-  </app-async-state>
+    @if (offline()) {
+      <div class="warning" role="status">Offline · Changes will be queued</div>
+    }
+    <app-async-state
+      [state]="day.state()"
+      emptyMessage="No jobs scheduled for today."
+      errorMessage="Could not load your day."
+      (retry)="day.load()"
+    >
+      @for (job of day.jobs(); track job.id) {
+        <article
+          [class.current]="day.current()?.id === job.id"
+          [id]="'job-' + job.id"
+          tabindex="-1"
+        >
+          <div class="row">
+            <strong>{{ $index + 1 }} · {{ job.windowStart }}–{{ job.windowEnd }}</strong
+            ><app-status-chip [status]="job.status" />
+          </div>
+          <h2>
+            <button type="button" (click)="selected.set(job.id)">{{ job.title }}</button>
+          </h2>
+          {{ job.site.address }}
+          @if (job.priority === high) {
+            <strong class="priority">High priority</strong>
+          }
+        </article>
+      }
+      @if (day.current(); as current) {
+        <footer>
+          <button type="button" (click)="selected.set(current.id)">View current job</button>
+        </footer>
+      } @else if (day.next() && day.onDuty()) {
+        <footer>
+          <button
+            type="button"
+            [disabled]="day.busy() || queue.has(day.next()!.id)"
+            (click)="day.start()"
+          >
+            Start next job
+          </button>
+        </footer>
+      }
+    </app-async-state>
+  }
 }
