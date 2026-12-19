@@ -197,11 +197,11 @@ button {
       color: #ccfbf1;
       font-size: 18px;
     }
+  }
 
-    small {
-      color: #99f6e4;
-      font-size: 14px;
-    }
+  // Logo at the top, the pitch in the middle of the panel.
+  .pitch {
+    margin-block: auto;
   }
 
   .desktop-only {
