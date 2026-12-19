@@ -55,10 +55,20 @@
 }
 
 .topbar__brand {
-  font-weight: 600;
-  font-size: var(--ff-font-h2);
+  display: inline-flex;
+  align-items: center;
   color: inherit;
   text-decoration: none;
+}
+.topbar__brand img {
+  display: block;
+  height: 28px;
+  width: auto;
+}
+.topbar__brand:focus-visible {
+  outline: 2px solid var(--ff-surface);
+  outline-offset: 4px;
+  border-radius: var(--ff-radius);
 }
 
 .topbar__user {
