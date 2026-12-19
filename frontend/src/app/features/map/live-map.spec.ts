@@ -1,23 +1,25 @@
 import { TestBed } from '@angular/core/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
+import { LocationsApi } from '../../core/api/locations.api';
+import { CurrentLocationDto } from '../../core/api/models';
 import { LiveMap, POLL_INTERVAL_SECONDS } from './live-map';
-import { LocationService, StaffPosition } from './location.service';
 
 const NOW = new Date('2026-12-15T09:42:00Z');
 const POLL_MS = POLL_INTERVAL_SECONDS * 1000;
 
-const usman: StaffPosition = {
+const usman: CurrentLocationDto = {
   user: { id: 4, fullName: 'Usman Ali' },
   latitude: 24.8607,
   longitude: 67.0011,
   recordedAt: '2026-12-15T09:40:00Z',
   currentJob: { id: 42, title: 'Boiler service' },
 };
-const sana: StaffPosition = {
+const sana: CurrentLocationDto = {
   user: { id: 5, fullName: 'Sana Noor' },
   latitude: 24.87,
   longitude: 67.02,
   recordedAt: '2026-12-15T09:38:00Z',
+  currentJob: null,
 };
 
 function setTabVisibility(state: 'visible' | 'hidden') {
@@ -26,12 +28,12 @@ function setTabVisibility(state: 'visible' | 'hidden') {
 }
 
 describe('LiveMap', () => {
-  let current: ReturnType<typeof vi.fn<() => Observable<StaffPosition[]>>>;
+  let current: ReturnType<typeof vi.fn<() => Observable<CurrentLocationDto[]>>>;
 
-  function render(answer: () => Observable<StaffPosition[]> = () => of([usman, sana])) {
+  function render(answer: () => Observable<CurrentLocationDto[]> = () => of([usman, sana])) {
     current = vi.fn(answer);
     TestBed.configureTestingModule({
-      providers: [{ provide: LocationService, useValue: { current } }],
+      providers: [{ provide: LocationsApi, useValue: { current } }],
     });
     const fixture = TestBed.createComponent(LiveMap);
     fixture.detectChanges();
@@ -129,12 +131,12 @@ describe('LiveMap', () => {
   });
 
   it('shows a loading message until the first answer arrives', () => {
-    const answer = new Subject<StaffPosition[]>();
+    const answer = new Subject<CurrentLocationDto[]>();
     const fixture = render(() => answer);
-    expect(page(fixture).textContent).toContain('Loading on-duty staff');
+    expect(page(fixture).querySelector('.state--loading')).not.toBeNull();
     answer.next([usman]);
     fixture.detectChanges();
-    expect(page(fixture).textContent).not.toContain('Loading on-duty staff');
+    expect(page(fixture).querySelector('.state--loading')).toBeNull();
   });
 
   it('shows an error with a Retry button that loads again', () => {
@@ -143,7 +145,7 @@ describe('LiveMap', () => {
     expect(page(fixture).querySelector('[role="alert"]')!.textContent).toContain("Couldn't load");
 
     fail = false;
-    page(fixture).querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
+    page(fixture).querySelector<HTMLButtonElement>('[role="alert"] .state__retry')!.click();
     fixture.detectChanges();
     expect(current).toHaveBeenCalledTimes(2);
     expect(page(fixture).querySelector('[role="alert"]')).toBeNull();

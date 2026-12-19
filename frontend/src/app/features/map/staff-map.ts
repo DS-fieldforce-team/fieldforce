@@ -1,5 +1,5 @@
 import * as L from 'leaflet';
-import { StaffPosition } from './location.service';
+import { CurrentLocationDto } from '../../core/api/models';
 import { timeAgo } from './time-ago';
 
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -30,7 +30,7 @@ function element(tag: string, className: string, text: string): HTMLElement {
 }
 
 /** Built from text nodes, never HTML strings, so a name or job title cannot inject markup. */
-function popupContent(position: StaffPosition, now: Date): HTMLElement {
+function popupContent(position: CurrentLocationDto, now: Date): HTMLElement {
   const box = element('div', 'staff-popup', '');
   box.append(
     element('strong', 'staff-popup-name', position.user.fullName),
@@ -40,8 +40,8 @@ function popupContent(position: StaffPosition, now: Date): HTMLElement {
   return box;
 }
 
-function markerIcon(position: StaffPosition): L.DivIcon {
-  const onJob = position.currentJob !== undefined;
+function markerIcon(position: CurrentLocationDto): L.DivIcon {
+  const onJob = position.currentJob !== null;
   return L.divIcon({
     html: element('span', `staff-pin${onJob ? ' on-job' : ''}`, initials(position.user.fullName)),
     className: 'staff-marker',
@@ -61,7 +61,7 @@ export class StaffMap {
   }
 
   /** Add, move and remove markers to match `positions`. Pans to fit them only the first time. */
-  update(positions: readonly StaffPosition[], now: Date): void {
+  update(positions: readonly CurrentLocationDto[], now: Date): void {
     const present = new Set(positions.map((p) => p.user.id));
     for (const [id, marker] of this.markers) {
       if (!present.has(id)) {
@@ -85,7 +85,7 @@ export class StaffMap {
     this.markers.clear();
   }
 
-  private show(position: StaffPosition, now: Date): void {
+  private show(position: CurrentLocationDto, now: Date): void {
     const latLng = L.latLng(position.latitude, position.longitude);
     const popup = popupContent(position, now);
     const existing = this.markers.get(position.user.id);

@@ -1,9 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { LocationService, StaffPosition } from './location.service';
+import { HttpLocationsApi } from './http-locations.api';
+import { CurrentLocationDto } from './models';
 
-const usman: StaffPosition = {
+const usman: CurrentLocationDto = {
   user: { id: 4, fullName: 'Usman Ali' },
   latitude: 24.8607,
   longitude: 67.0011,
@@ -11,23 +12,23 @@ const usman: StaffPosition = {
   currentJob: { id: 42, title: 'Boiler service' },
 };
 
-describe('LocationService', () => {
-  let service: LocationService;
+describe('HttpLocationsApi', () => {
+  let api: HttpLocationsApi;
   let backend: HttpTestingController;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), HttpLocationsApi],
     });
-    service = TestBed.inject(LocationService);
+    api = TestBed.inject(HttpLocationsApi);
     backend = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => backend.verify());
 
   it('gets the current positions from the relative /api URL', () => {
-    let received: StaffPosition[] | undefined;
-    service.current().subscribe((positions) => (received = positions));
+    let received: CurrentLocationDto[] | undefined;
+    api.current().subscribe((positions) => (received = positions));
     const request = backend.expectOne('/api/locations/current');
     expect(request.request.method).toBe('GET');
     request.flush([usman]);
@@ -36,8 +37,17 @@ describe('LocationService', () => {
 
   it('passes an HTTP error on to the caller', () => {
     let status: number | undefined;
-    service.current().subscribe({ error: (error) => (status = error.status) });
+    api.current().subscribe({ error: (error) => (status = error.status) });
     backend.expectOne('/api/locations/current').flush({}, { status: 403, statusText: 'Forbidden' });
     expect(status).toBe(403);
+  });
+
+  it('posts a ping to /api/locations', () => {
+    const ping = { latitude: 24.86, longitude: 67.0, recordedAt: '2026-12-15T04:30:00Z' };
+    api.post(ping).subscribe();
+    const request = backend.expectOne('/api/locations');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(ping);
+    request.flush(null, { status: 202, statusText: 'Accepted' });
   });
 });

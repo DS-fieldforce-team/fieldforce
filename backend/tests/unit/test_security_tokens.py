@@ -82,7 +82,11 @@ def test_an_expired_token_is_rejected():
 
 
 def test_a_clock_difference_under_one_minute_is_allowed():
-    assert decode_access_token(sign(payload(exp=NOW - timedelta(seconds=30))), settings)
+    now = datetime.now(UTC)
+    assert decode_access_token(
+        sign(payload(iat=now, exp=now - timedelta(seconds=30))),
+        settings,
+    )
 
 
 @pytest.mark.parametrize("claim", ["aud", "iss"])

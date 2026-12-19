@@ -19,35 +19,28 @@
   <section class="map-panel" aria-labelledby="on-duty-title">
     <h2 id="on-duty-title">On duty</h2>
 
-    @if (loading()) {
-      <p class="map-note" role="status">Loading on-duty staff…</p>
-    } @else {
-      @if (failed()) {
-        <div class="map-note problem" role="alert">
-          <p>Couldn't load staff positions. Check your connection and try again.</p>
-          <button mat-stroked-button type="button" (click)="retry()">Retry</button>
-        </div>
-      }
-      @if (positions().length > 0) {
-        <ul class="map-list">
-          @for (position of positions(); track position.user.id) {
-            <li>
-              <span class="staff-pin" [class.on-job]="position.currentJob" aria-hidden="true">
-                {{ initials(position.user.fullName) }}
+    <app-async-state
+      [state]="listState()"
+      emptyMessage="Nobody is on duty right now. Staff appear here when they go on duty."
+      errorMessage="Couldn't load staff positions. Check your connection and try again."
+      (retry)="retry()"
+    >
+      <ul class="map-list">
+        @for (position of positions(); track position.user.id) {
+          <li>
+            <span class="staff-pin" [class.on-job]="position.currentJob" aria-hidden="true">
+              {{ initials(position.user.fullName) }}
+            </span>
+            <div>
+              <strong>{{ position.user.fullName }}</strong>
+              <span>{{ position.currentJob?.title ?? 'No job started' }}</span>
+              <span class="map-seen">
+                {{ position.currentJob ? 'On a job' : 'On duty' }} � seen {{ seen(position) }}
               </span>
-              <div>
-                <strong>{{ position.user.fullName }}</strong>
-                <span>{{ position.currentJob?.title ?? 'No job started' }}</span>
-                <span class="map-seen">
-                  {{ position.currentJob ? 'On a job' : 'On duty' }} · seen {{ seen(position) }}
-                </span>
-              </div>
-            </li>
-          }
-        </ul>
-      } @else if (!failed()) {
-        <p class="map-note">Nobody is on duty right now. Staff appear here when they go on duty.</p>
-      }
-    }
+            </div>
+          </li>
+        }
+      </ul>
+    </app-async-state>
   </section>
 </div>
