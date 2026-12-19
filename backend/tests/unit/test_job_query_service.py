@@ -18,7 +18,16 @@ async def test_list_jobs_passes_filters_and_calculated_offset():
     result = await service.list_jobs(start, end, None, 7, False, 3, 5)
 
     assert result == ([], 18)
-    jobs.list_jobs.assert_awaited_once_with(start, end, None, 7, False, 5, 10)
+    jobs.list_jobs.assert_awaited_once_with(start, end, None, 7, False, 5, 10, False)
+
+
+async def test_list_jobs_passes_the_overdue_filter_to_the_repository():
+    jobs = AsyncMock(spec=JobRepository)
+    jobs.list_jobs.return_value = ([], 0)
+
+    await JobQueryService(jobs).list_jobs(None, None, None, None, False, 1, 20, overdue=True)
+
+    jobs.list_jobs.assert_awaited_once_with(None, None, None, None, False, 20, 0, True)
 
 
 async def test_list_jobs_rejects_conflicting_assignee_filters_before_query():

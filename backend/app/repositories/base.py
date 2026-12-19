@@ -319,6 +319,7 @@ class JobRepository(Protocol):
         unassigned: bool,
         limit: int,
         offset: int,
+        overdue: bool = False,
     ) -> tuple[list[JobRecord], int]:
         """Return a stable page of jobs matching the planner filters."""
         ...
