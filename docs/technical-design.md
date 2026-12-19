@@ -255,6 +255,8 @@ These are where a correct design still gets a security bug in code. Reviewers ch
 - Logout signs the user out on all devices (single `token_version` per user).
 - One extra primary-key query per request for revocation; fine at our scale.
 - Swagger: FastAPI's "Authorize" button uses `POST /api/auth/token` (dev only) to get a Bearer token.
+- The login and password-reset rate limits count in the API process's memory (slowapi's default storage), and the scheduler runs inside the same process (§10). Run the API as **one process**, as Compose does. With several, each would count on its own, so the limit gets looser by the number of processes, and each would start its own scheduler.
+- Duty ends 12 h after it started or at the next Asia/Karachi midnight, whichever is first (§10), so a night shift ends at midnight. The worker goes on duty again; the app then shows "Your duty has ended" when a job start is refused.
 
 ## 7. Error handling
 
