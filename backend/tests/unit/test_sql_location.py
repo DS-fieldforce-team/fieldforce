@@ -125,6 +125,9 @@ def test_the_current_positions_query_uses_the_ping_index_and_only_on_duty_worker
     assert "ORDER BY latest.recorded_at DESC" in sql  # served by ix_pings_user_time
     assert "started.status = 'Started'" in sql
     assert "d.ended_at IS NULL" in sql
+    # Only pings from the open duty session count, not an older session's last position.
+    assert "latest.recorded_at >= (" in sql
+    assert "open_session.ended_at IS NULL" in sql
 
 
 async def test_a_ping_history_page_is_one_existence_check_one_count_and_one_page() -> None:

@@ -19,6 +19,9 @@ ADD_PING = text("""
 
 # Both correlated lookups are LIMIT 1 on an index, so each on-duty worker costs two index probes:
 # ix_pings_user_time for the newest ping and ix_jobs_status / the assigned_to key for the job.
+# Only a ping from the current duty session counts, so a worker who has just gone on duty is not
+# shown at yesterday's position. A ping may be stamped up to a minute before the session row
+# because recorded_at is the phone's clock (a cached fix, or a few seconds of clock drift).
 LIST_CURRENT_POSITIONS = text("""
     SELECT
         u.id AS user_id,
@@ -33,6 +36,11 @@ LIST_CURRENT_POSITIONS = text("""
         SELECT latest.id
         FROM location_pings latest
         WHERE latest.user_id = u.id
+          AND latest.recorded_at >= (
+              SELECT DATE_SUB(MAX(open_session.started_at), INTERVAL 1 MINUTE)
+              FROM duty_sessions open_session
+              WHERE open_session.user_id = u.id AND open_session.ended_at IS NULL
+          )
         ORDER BY latest.recorded_at DESC, latest.id DESC
         LIMIT 1
     )
