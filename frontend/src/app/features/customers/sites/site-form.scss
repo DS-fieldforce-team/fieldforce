@@ -39,7 +39,7 @@
 
 @media (max-width: 899px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -75,7 +75,7 @@
 
 .form__row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--ff-space-3);
 }
 
@@ -86,7 +86,10 @@
 }
 
 .form__input {
-  height: 40px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
   padding: 0 var(--ff-space-3);
   border: 1px solid var(--ff-border);
   border-radius: var(--ff-radius);
