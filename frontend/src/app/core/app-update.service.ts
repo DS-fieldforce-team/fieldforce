@@ -21,6 +21,9 @@ export class AppUpdateService {
     this.updates.versionUpdates
       .pipe(filter((event) => event.type === 'VERSION_READY'))
       .subscribe(() => (this.newVersionReady = true));
+    // The service worker's cache is broken beyond repair (for example a half-deleted deploy).
+    // A plain reload fetches a clean copy.
+    this.updates.unrecoverable.subscribe(() => this.reload());
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
       if (this.newVersionReady) void this.updates.activateUpdate().then(() => this.reload());
     });
