@@ -6,6 +6,7 @@ from fastapi.openapi.utils import get_openapi
 from app.api.routes import auth, customers, dev_auth, duty, health, jobs, locations, sites, users
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
+from app.core.logging import CorrelationIdMiddleware, configure_logging
 from app.core.rate_limit import limiter
 from app.schemas.problem_details import ProblemDetails
 
@@ -23,6 +24,7 @@ OPENAPI_TAGS = [
 def create_app() -> FastAPI:
     """Build the API."""
     settings = get_settings()  # fail fast on missing or unsafe configuration
+    configure_logging(settings.app_env)
     app = FastAPI(
         title="FieldForce API",
         version="0.1.0",
@@ -37,6 +39,7 @@ def create_app() -> FastAPI:
     )
     app.state.limiter = limiter
     register_error_handlers(app)
+    app.add_middleware(CorrelationIdMiddleware)
     app.include_router(health.router, prefix="/api")
     app.include_router(auth.router, prefix="/api")
     app.include_router(customers.router, prefix="/api")

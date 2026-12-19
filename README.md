@@ -48,8 +48,10 @@ Reset everything (deletes all data): `docker compose down -v && docker compose u
 docker compose up -d db
 # API  (needs Python 3.12 and uv: https://docs.astral.sh/uv/)
 cd backend && uv sync && uv run alembic upgrade head && uv run uvicorn app.main:app --reload --port 8000
-# Tests and lint
+# Unit/security tests and lint
 cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check .
+# Real-MySQL integration tests (requires Docker)
+cd backend && uv run pytest tests/integration -m integration
 # Frontend (needs Node 22 LTS)
 cd frontend && npm ci && npm start     # http://localhost:4200, proxies /api to the API
 ```
@@ -98,6 +100,7 @@ docker-compose.yml
 | [API contract](docs/api-contract.md) | Endpoints (live version: `/swagger`) |
 | [ADRs](docs/adr/) | Why we made each key decision (incl. ADR-0008: FastAPI, approved by the teacher) |
 | [Architecture diagram](docs/diagrams/architecture.png) | Containers, API layers, security and data flow |
+| [ERD](docs/diagrams/erd.png) · [Job state diagram](docs/diagrams/job-state.png) | The database as built, and every allowed job status change |
 | [Deployment runbook](docs/deployment-runbook.md) | Server setup, deploys, safety rules, rollback, stopping |
 | [Contributing](CONTRIBUTING.md) | Branches, commits, PRs, Definition of Done |
 | [Contribution statement](docs/CONTRIBUTIONS.md) | Who built what |

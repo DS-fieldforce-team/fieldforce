@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 
 from app.api.deps import get_auth_service, get_current_user, verify_csrf, verify_origin
 from app.core.config import Settings, get_settings
 from app.core.csrf import CSRF_COOKIE, set_csrf_cookie
+from app.core.rate_limit import LOGIN_LIMIT, LOGIN_SCOPE, limiter
 from app.core.security import ACCESS_COOKIE
 from app.repositories.base import CurrentUser
 from app.schemas.auth import LoginIn, LoginOut, SessionUser
@@ -23,9 +24,12 @@ COOKIE_PATH = "/api"
     responses={
         400: {"description": "Missing field, or the request came from another website"},
         401: {"description": "Wrong email or password"},
+        429: {"description": "More than 5 attempts in a minute from this address"},
     },
 )
+@limiter.shared_limit(LOGIN_LIMIT, scope=LOGIN_SCOPE)
 async def login(
+    request: Request,
     body: LoginIn,
     response: Response,
     service: AuthService = Depends(get_auth_service),

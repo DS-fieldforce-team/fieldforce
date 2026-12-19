@@ -1,0 +1,11 @@
+@let d = display();
+<span
+  class="chip chip--{{ d.modifier }} chip--{{ size() }}"
+  role="status"
+  [attr.aria-label]="'Status: ' + d.label"
+>
+  <svg class="chip__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path [attr.d]="d.iconPath" fill="currentColor" />
+  </svg>
+  <span class="chip__label">{{ d.label }}</span>
+</span>
