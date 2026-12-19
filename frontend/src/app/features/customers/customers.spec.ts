@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { CustomersApi, CustomersQuery } from '../../core/api/customers.api';
 import { CustomerDto } from '../../core/api/models';
@@ -56,6 +57,7 @@ function setup(
 
   TestBed.configureTestingModule({
     providers: [
+      provideRouter([]),
       { provide: CustomersApi, useValue: api },
       { provide: SnackbarService, useValue: snack },
       { provide: ConfirmDialogService, useValue: confirm },
@@ -131,6 +133,14 @@ describe('Customers', () => {
     fixture.debugElement.query(By.css('.action--delete')).nativeElement.click();
     await settle(fixture);
     expect(snack.error).toHaveBeenCalledWith('Cannot delete: a site of this customer has jobs.');
+  });
+
+  it('gives each row a Sites link that goes to the customer sub-route', async () => {
+    const { fixture } = setup();
+    await settle(fixture);
+    const sitesLink = fixture.debugElement.query(By.css('tbody tr .action[href*="/sites"]'));
+    expect(sitesLink).toBeTruthy();
+    expect(sitesLink.nativeElement.getAttribute('href')).toBe('/customers/1/sites');
   });
 
   it('opens the form when the + New customer button is clicked', async () => {
