@@ -98,6 +98,8 @@ Every status action returns `{ id, status, failureReason }`. Errors: `403 FORBID
 **Retries (`clientRequestId`).** `start`, `complete` and `fail` accept an optional `clientRequestId` (a UUID; anything else is `400 VALIDATION_FAILED`). Send a new one for each action and send the same one again when you retry it. A repeat of an action that already worked returns `200` with the first answer and changes nothing, so a lost reply never shows as an error. The same id on a different request (another job, another action, another worker, or another `reason`) is `422 IDEMPOTENCY_KEY_REUSED` and changes nothing. Without an id a repeat is a normal `409 INVALID_TRANSITION`.
 
 ## Reports
+
+For a Started job send `notes` (1–10000 characters), repeated `photos[]`, a PNG `signature` (also ≤5 MB) and a UUID `clientRequestId`. The upload returns the same body as GET. A new submission on an existing report or inactive job returns 409. Reusing a key across jobs returns 422. Treat file URLs as opaque, including `signature-{id}`. Another worker’s report or file returns 404. Images are re-encoded and limited to 25 megapixels.
 | Method | Path | Roles | Notes |
 |---|---|---|---|
 | POST | `/jobs/{id}/report` | F(own) | `multipart/form-data`: `notes`, `photos[]` (1–5, ≤5 MB, jpeg/png), `signature` (png), `clientRequestId` → 201; duplicate `clientRequestId` → 200 with the existing report |
@@ -110,14 +112,19 @@ Every status action returns `{ id, status, failureReason }`. Errors: `403 FORBID
 | POST | `/duty/start` | F | opens a session (idempotent: if one is open it is kept) → `{ onDuty, startedAt }` |
 | POST | `/duty/end` | F | closes it (harmless if none is open) → `{ onDuty: false, startedAt: null }` |
 | GET | `/duty/me` | F | `{ onDuty, startedAt }` |
-| POST | `/locations` | F | `{ latitude, longitude, accuracy?, recordedAt }` → 202; 403 `NOT_ON_DUTY` |
-| GET | `/locations/current` | A P | `[{ user, latitude, longitude, recordedAt, currentJob? }]` |
+| POST | `/locations` | F | `{ latitude, longitude, accuracy?, recordedAt }` → 202 `{ accepted: true }`; 403 `NOT_ON_DUTY` and nothing is stored when no duty session is open. Latitude -90 to 90, longitude -180 to 180, accuracy ≥ 0 (metres), `recordedAt` an ISO 8601 time **with** a zone (stored as UTC); unknown or invalid fields → 400 |
+| GET | `/locations/current` | A P | `[{ user: { id, fullName }, latitude, longitude, recordedAt, currentJob?: { id, title } }]` — the latest ping of each active worker with an open duty session, ordered by name; `recordedAt` is UTC (ends in `Z`); `currentJob` is the worker's job in `Started` status and is left out when there is none |
 
 ## Dashboard
 | Method | Path | Roles | Response |
 |---|---|---|---|
 | GET | `/dashboard/summary?date=` | A P | `{ completedToday, inProgress, overdue, unassigned }` |
-| GET | `/dashboard/attention?date=` | A P | overdue + unassigned jobs list |
+| GET | `/dashboard/attention?date=&limit=` | A P | `{ items: [{ id, title, siteName, jobDate, windowStart, windowEnd, status, priority, assignedTo, reason }], totalCount }` |
+
+- `date` (`YYYY-MM-DD`) is optional and defaults to today in Asia/Karachi; an invalid date is `400`. For today, "overdue" means the window end has passed now; for any other date, it had passed by the end of that date. Definitions: [specification §8](specification.md).
+- The four counters come from one SQL aggregate query. "Completed today" counts jobs whose history row for `Completed` falls inside that Karachi day.
+- `attention` lists overdue jobs first, then unassigned ones (a job that is both shows once, as `overdue`), ordered by `jobDate`, `windowStart`, priority, `id`. `reason` is `overdue` or `unassigned`; `assignedTo` is `{ id, fullName }` or `null`.
+- `limit` is 1–100 (default 20); `totalCount` is how many jobs need attention in all, so the screen can say "20 of 57". There is no paging: counters link to the filtered job list for the rest.
 
 ## Health
 | GET | `/health` · `/health/ready` | public | 200 / 503 |

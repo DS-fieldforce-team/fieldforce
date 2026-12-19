@@ -16,24 +16,30 @@ from app.domain.exceptions import CsrfError, ForbiddenError, UnauthorizedError
 from app.repositories.base import (
     CurrentUser,
     CustomerRepository,
+    DashboardRepository,
     DutyRepository,
     JobRepository,
     JobStatusRepository,
+    LocationRepository,
     SiteRepository,
     UserRepository,
 )
 from app.repositories.sql_customers import SqlCustomerRepository
+from app.repositories.sql_dashboard import SqlDashboardRepository
 from app.repositories.sql_duty import SqlDutyRepository
 from app.repositories.sql_job_status import SqlJobStatusRepository
 from app.repositories.sql_jobs import SqlJobRepository
+from app.repositories.sql_location import SqlLocationRepository
 from app.repositories.sql_sites import SqlSiteRepository
 from app.repositories.sql_users import SqlUserRepository
 from app.services.auth_service import AuthService
 from app.services.customer_service import CustomerService
+from app.services.dashboard_service import DashboardService
 from app.services.duty_service import DutyService
 from app.services.job_crud_service import JobCrudService
 from app.services.job_query_service import JobQueryService
 from app.services.job_service import JobService
+from app.services.location_service import LocationService
 from app.services.site_service import SiteService
 from app.services.user_service import UserService
 
@@ -79,10 +85,22 @@ def get_site_service(conn: AsyncConnection = Depends(get_db)) -> SiteService:
     return SiteService(sites)
 
 
+def get_dashboard_service(conn: AsyncConnection = Depends(get_db)) -> DashboardService:
+    """The dashboard service routes get; tests override it with a fake and a fixed clock."""
+    dashboard: DashboardRepository = SqlDashboardRepository(conn)
+    return DashboardService(dashboard)
+
+
 def get_duty_service(conn: AsyncConnection = Depends(get_db)) -> DutyService:
     """The duty service routes get."""
     duty: DutyRepository = SqlDutyRepository(conn)
     return DutyService(duty)
+
+
+def get_location_service(conn: AsyncConnection = Depends(get_db)) -> LocationService:
+    """The location service routes get."""
+    locations: LocationRepository = SqlLocationRepository(conn)
+    return LocationService(locations)
 
 
 def get_user_service(users: UserRepository = Depends(get_user_repository)) -> UserService:

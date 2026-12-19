@@ -1,0 +1,29 @@
+fieldset {
+  border: none;
+  margin: var(--ff-space-4) 0;
+  padding: 0;
+  min-width: 0;
+}
+textarea {
+  padding: var(--ff-space-2);
+  font-weight: 400;
+}
+.photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ff-space-2);
+}
+img {
+  width: 80%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+canvas {
+  width: 100%;
+  touch-action: none;
+  box-sizing: border-box;
+  background: var(--ff-surface);
+  color: var(--ff-text);
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius);
+}
