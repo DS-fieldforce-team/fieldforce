@@ -6,6 +6,7 @@
 - Auth: the browser sends the **`ff_access` HttpOnly cookie** set at login. State-changing requests (POST/PUT/PATCH/DELETE) must also send **`X-XSRF-TOKEN`** (Angular does it automatically from the `XSRF-TOKEN` cookie). Swagger/tests may instead send `Authorization: Bearer <jwt>` (no CSRF header needed). Public: `POST /auth/login`, `/health`.
 - JSON: camelCase; dates `YYYY-MM-DD`; times `HH:mm`; timestamps ISO-8601 UTC (`2026-12-15T04:30:00Z`)
 - Errors: ProblemDetails (see technical-design §7)
+- Correlation id: every response has an `X-Correlation-Id` header and every error body a `correlationId`. A request may send its own `X-Correlation-Id` (8–64 characters of letters, digits, `_` or `-`); anything else is replaced. Quote it when reporting a problem.
 - Lists: `?page=1&pageSize=20` → `{ items: [], page, pageSize, totalCount }`
 - Concurrency: job updates carry `version`; mismatch → `409 CONCURRENT_MODIFICATION`
 - Interactive API documentation is served at `/swagger` (also proxied by nginx); its error responses use `application/problem+json`.
@@ -27,7 +28,7 @@ Roles: **A** = Admin, **P** = Planner, **F** = FieldStaff
 ## Auth
 | Method | Path | Roles | Body → Response |
 |---|---|---|---|
-| POST | `/auth/login` | public | `{ email, password }` → `200 { user: { id, fullName, role }, expiresAt }` + `Set-Cookie: ff_access` (HttpOnly) + `Set-Cookie: XSRF-TOKEN`. Any failure → `401 INVALID_CREDENTIALS`; >5/min → `429` |
+| POST | `/auth/login` | public | `{ email, password }` → `200 { user: { id, fullName, role }, expiresAt }` + `Set-Cookie: ff_access` (HttpOnly) + `Set-Cookie: XSRF-TOKEN`. Any failure → `401 INVALID_CREDENTIALS`; more than 5 attempts a minute from one client address → `429 RATE_LIMITED` with `Retry-After` (the development-only `/auth/token` shares the same count) |
 | POST | `/auth/logout` | A P F | → `204`; clears cookies and bumps `token_version` (all sessions end) |
 | GET | `/auth/me` | A P F | → `{ id, fullName, email, role }`; called on app start. Also refreshes the `XSRF-TOKEN` cookie |
 | POST | `/auth/token` | public | dev/testing only (not registered when `APP_ENV=production`): form fields `username` (the email) and `password` → `{ access_token, token_type: "bearer" }`, no cookie. The names are the OAuth2 ones, so Swagger's Authorize button can use it |

@@ -1,0 +1,112 @@
+<main class="dashboard">
+  <header class="page-header">
+    <h1>Dashboard</h1>
+    <p class="muted">{{ today | date: 'EEE d MMM' }}</p>
+  </header>
+
+  @switch (state()) {
+    @case ('error') {
+      <section class="panel message" role="alert">
+        <h2>Couldn't load the dashboard</h2>
+        <p class="muted">Check your connection and try again.</p>
+        <button mat-stroked-button type="button" (click)="reload()">Retry</button>
+      </section>
+    }
+    @case ('loading') {
+      <div class="counters" aria-busy="true" aria-label="Loading the counters">
+        @for (counter of counters; track counter.key) {
+          <div class="counter skeleton" [attr.data-tone]="counter.tone"></div>
+        }
+      </div>
+      <section class="panel" aria-busy="true" aria-label="Loading jobs that need attention">
+        <div class="panel-header"><h2>Needs attention</h2></div>
+        @for (row of [1, 2, 3]; track row) {
+          <div class="skeleton-row skeleton"></div>
+        }
+      </section>
+    }
+    @default {
+      <div class="counters">
+        @for (counter of counters; track counter.key) {
+          <a
+            class="counter"
+            [attr.data-tone]="counter.tone"
+            routerLink="/jobs"
+            [queryParams]="counter.filter"
+          >
+            <span class="counter-label">{{ counter.label }}</span>
+            <span class="counter-value">{{ summary()?.[counter.key] }}</span>
+            <span class="counter-caption">{{ counter.caption }}</span>
+          </a>
+        }
+      </div>
+
+      <section class="panel" aria-labelledby="attention-title">
+        <div class="panel-header">
+          <h2 id="attention-title">Needs attention</h2>
+          <a routerLink="/jobs">View all jobs</a>
+        </div>
+
+        @if (attention(); as list) {
+          @if (list.items.length === 0) {
+            <div class="message">
+              <p>Nothing needs attention. No jobs are overdue or waiting for staff.</p>
+              <a mat-stroked-button routerLink="/jobs">View all jobs</a>
+            </div>
+          } @else {
+            <ul class="jobs">
+              <li class="jobs-head" aria-hidden="true">
+                <span>Job</span>
+                <span>Site</span>
+                <span>Window</span>
+                <span>Assigned to</span>
+                <span>Status</span>
+              </li>
+              @for (job of list.items; track job.id) {
+                <li class="job">
+                  <span class="job-title">
+                    {{ job.title }}
+                    @switch (job.priority) {
+                      @case ('Urgent') {
+                        <span class="priority urgent">URGENT</span>
+                      }
+                      @case ('High') {
+                        <span class="priority high">HIGH</span>
+                      }
+                      @case ('Low') {
+                        <span class="priority low">LOW</span>
+                      }
+                    }
+                  </span>
+                  <span class="job-site">{{ job.siteName }}</span>
+                  <span class="job-window">
+                    @if (job.jobDate !== today) {
+                      <span class="job-date">{{ job.jobDate | date: 'EEE d MMM' }}</span>
+                    }
+                    {{ job.windowStart }}–{{ job.windowEnd }}
+                  </span>
+                  @if (job.assignedTo; as staff) {
+                    <span class="job-staff">{{ staff.fullName }}</span>
+                  } @else {
+                    <span class="job-staff">Unassigned</span>
+                  }
+                  <span class="status" [attr.data-status]="job.status">{{ statusText(job) }}</span>
+                  <a class="job-action" [routerLink]="['/jobs', job.id]">
+                    {{ job.assignedTo ? 'Open' : 'Assign' }}
+                    <span class="visually-hidden">{{ job.title }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+            @if (hiddenCount() > 0) {
+              <p class="more muted">
+                Showing {{ list.items.length }} of {{ list.totalCount }}.
+                <a routerLink="/jobs">View all jobs</a>
+              </p>
+            }
+          }
+        }
+      </section>
+    }
+  }
+</main>

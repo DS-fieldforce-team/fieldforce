@@ -13,7 +13,7 @@ A test called `test_<id>_...` covers that row (for example `test_c4_...` covers 
 | A1 | Login with the right password | 200; `ff_access` cookie has `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api`; **no token in the JSON body** |
 | A2 | Login with a wrong password, and with an unknown email | Both 401 `INVALID_CREDENTIALS`, identical body |
 | A3 | Login as a deactivated user | 401 `INVALID_CREDENTIALS` |
-| A4 | 6 logins in one minute from the same IP | 6th → 429 `RATE_LIMITED` (the test is marked expected-to-fail until the limiter exists; remove the mark then) |
+| A4 | 6 logins in one minute from the same IP | 6th → 429 `RATE_LIMITED` (`application/problem+json`, with `Retry-After`). Counted per real client address: a different address is not affected, and a forged `X-Forwarded-For` from a direct client is ignored (`test_rate_limit.py`) |
 | A5 | Call `/api/auth/me` with no cookie | 401 |
 | A6 | Token signed with a different secret | 401 |
 | A7 | Token with header `alg: none` and no signature | 401 |
