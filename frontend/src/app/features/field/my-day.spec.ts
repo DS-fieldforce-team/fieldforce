@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { NEVER, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { JobsApi } from '../../core/api/jobs.api';
-import { DutyApi } from '../../core/api/duty.api';
+import { FieldApi } from './field-api';
 import { LocationsApi } from '../../core/api/locations.api';
 import { buildSeed } from '../../core/api/mock/mock-data';
 import { JobStatus } from '../../core/api/models';
@@ -13,8 +12,7 @@ import { MyDay } from './my-day';
 describe('My day', () => {
   const assigned = { ...buildSeed().jobs[0], status: JobStatus.Assigned };
   const ask = vi.fn();
-  const jobs = { fail: vi.fn(), getMine: vi.fn(), start: vi.fn() };
-  const duty = { me: vi.fn(), start: vi.fn(), end: vi.fn() };
+  const api = { action: vi.fn(), getMine: vi.fn(), me: vi.fn(), duty: vi.fn() };
   const toast = { success: vi.fn(), error: vi.fn() };
   let geo: ReturnType<typeof installFakeGeolocation>;
   beforeEach(() => {
@@ -23,13 +21,12 @@ describe('My day', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 19, 0, 15));
     vi.stubGlobal('isSecureContext', true);
-    jobs.getMine.mockReturnValue(of([assigned]));
-    duty.me.mockReturnValue(of({ onDuty: true }));
+    api.getMine.mockReturnValue(of([assigned]));
+    api.me.mockReturnValue(of({ onDuty: true }));
     TestBed.configureTestingModule({
       providers: [
         { provide: ConfirmDialogService, useValue: { ask } },
-        { provide: JobsApi, useValue: jobs },
-        { provide: DutyApi, useValue: duty },
+        { provide: FieldApi, useValue: api },
         { provide: LocationsApi, useValue: { post: vi.fn(() => of(undefined)) } },
         { provide: SnackbarService, useValue: toast },
       ],
@@ -43,7 +40,7 @@ describe('My day', () => {
   });
 
   it('does not offer actions on terminal jobs', () => {
-    jobs.getMine.mockReturnValue(of([{ ...assigned, status: JobStatus.Completed }]));
+    api.getMine.mockReturnValue(of([{ ...assigned, status: JobStatus.Completed }]));
     const { fixture, page } = render();
     page.querySelector<HTMLButtonElement>('h2 button')?.click();
     fixture.detectChanges();
@@ -55,8 +52,8 @@ describe('My day', () => {
     'requires details and respects failure confirmation %s',
     async (approved) => {
       ask.mockResolvedValue(approved);
-      jobs.fail.mockReturnValue(of({}));
-      jobs.getMine.mockReturnValue(of([{ ...assigned, status: JobStatus.Started }]));
+      api.action.mockReturnValue(of({}));
+      api.getMine.mockReturnValue(of([{ ...assigned, status: JobStatus.Started }]));
       const { fixture, page } = render();
       const click = (selector: string) => {
         page.querySelector<HTMLElement>(selector)!.click();
@@ -75,11 +72,14 @@ describe('My day', () => {
       click('.fail');
       await fixture.whenStable();
       if (approved) {
-        expect(jobs.fail).toHaveBeenCalledWith(assigned.id, {
-          reason: 'Customer not on site: No answer',
-        });
+        expect(api.action).toHaveBeenCalledWith(
+          assigned.id,
+          'fail',
+          expect.any(String),
+          'Customer not on site: No answer',
+        );
         expect(toast.success).toHaveBeenCalled();
-      } else expect(jobs.fail).not.toHaveBeenCalled();
+      } else expect(api.action).not.toHaveBeenCalled();
     },
   );
   function render() {
@@ -90,12 +90,12 @@ describe('My day', () => {
   }
 
   it('uses the local date and starts the first scheduled job', () => {
-    jobs.start.mockReturnValue(of({}));
+    api.action.mockReturnValue(of({}));
     const { page, fixture } = render();
-    expect(jobs.getMine).toHaveBeenCalledWith('2026-12-19');
-    jobs.getMine.mockReturnValue(of([{ ...assigned, status: JobStatus.Started }]));
+    expect(api.getMine).toHaveBeenCalledWith('2026-12-19');
+    api.getMine.mockReturnValue(of([{ ...assigned, status: JobStatus.Started }]));
     page.querySelector('footer button')?.dispatchEvent(new MouseEvent('click'));
-    expect(jobs.start).toHaveBeenCalledWith(assigned.id, {});
+    expect(api.action).toHaveBeenCalledWith(assigned.id, 'start', expect.any(String));
     fixture.detectChanges();
 
     page.querySelector<HTMLButtonElement>('footer button')?.click();
@@ -113,12 +113,12 @@ describe('My day', () => {
     const toggle = page.querySelector<HTMLButtonElement>('.duty button')!;
     expect(toggle.disabled).toBe(true);
     toggle.click();
-    expect(duty.end).not.toHaveBeenCalled();
+    expect(api.duty).not.toHaveBeenCalled();
   });
 
   it('keeps duty available on an empty day and reports failed changes', () => {
-    jobs.getMine.mockReturnValue(of([]));
-    duty.end.mockReturnValue(throwError(() => new Error('offline')));
+    api.getMine.mockReturnValue(of([]));
+    api.duty.mockReturnValue(throwError(() => new Error('offline')));
     const { page } = render();
     expect(page.textContent).toContain('No jobs scheduled');
     page.querySelector<HTMLButtonElement>('.duty button')?.click();
@@ -126,13 +126,13 @@ describe('My day', () => {
   });
 
   it('shows loading while waiting for jobs', () => {
-    jobs.getMine.mockReturnValue(NEVER);
+    api.getMine.mockReturnValue(NEVER);
     expect(render().page.querySelector('[role=status]')).toBeTruthy();
   });
 
   it('retries a failed load and hides start while off duty', () => {
-    jobs.getMine.mockReturnValueOnce(throwError(() => new Error('offline')));
-    duty.me.mockReturnValue(of({ onDuty: false }));
+    api.getMine.mockReturnValueOnce(throwError(() => new Error('offline')));
+    api.me.mockReturnValue(of({ onDuty: false }));
     const { fixture, page } = render();
     expect(page.textContent).toContain('Could not load');
     page.querySelector('button')?.click();
@@ -160,7 +160,7 @@ describe('My day', () => {
   });
 
   it('never watches the location while off duty', () => {
-    duty.me.mockReturnValue(of({ onDuty: false }));
+    api.me.mockReturnValue(of({ onDuty: false }));
     const { page } = render();
     expect(page.textContent).not.toContain('ON DUTY');
     expect(geo.watchesStarted).toBe(0);
