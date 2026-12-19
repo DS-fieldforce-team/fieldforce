@@ -108,8 +108,8 @@ export class LocationSharing implements OnDestroy {
   }
 }
 
-/** The API refuses a location when no duty session is open (403 NOT_ON_DUTY). */
-function isNotOnDuty(error: unknown): boolean {
+/** The API refuses a location or a job start when no duty session is open (403 NOT_ON_DUTY). */
+export function isNotOnDuty(error: unknown): boolean {
   return (
     error instanceof HttpErrorResponse &&
     error.status === 403 &&

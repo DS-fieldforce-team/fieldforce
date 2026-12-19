@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { NEVER, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -142,6 +143,27 @@ describe('My day', () => {
     expect(page.textContent).toContain('No jobs scheduled');
     page.querySelector<HTMLButtonElement>('.duty button')?.click();
     expect(toast.error).toHaveBeenCalled();
+  });
+
+  it('switches to off duty when the server has closed the session', () => {
+    api.action.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 403,
+            error: { code: 'NOT_ON_DUTY', message: 'Not on duty' },
+          }),
+      ),
+    );
+    const { page, fixture } = render();
+    api.me.mockReturnValue(of({ onDuty: false }));
+    page.querySelector<HTMLButtonElement>('footer button')!.click();
+    fixture.detectChanges();
+    expect(toast.error).toHaveBeenCalledWith(
+      'Your duty has ended. Go on duty again to start the job.',
+    );
+    expect(page.textContent).not.toContain('Start next job');
+    expect(page.querySelector('.duty button')!.textContent).toContain('Go on duty');
   });
 
   it('shows loading while waiting for jobs', () => {
