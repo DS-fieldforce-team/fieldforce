@@ -5,12 +5,13 @@ import { JobsApi } from '../../core/api/jobs.api';
 import { DutyApi } from '../../core/api/duty.api';
 import { buildSeed } from '../../core/api/mock/mock-data';
 import { JobStatus } from '../../core/api/models';
-import { SnackbarService } from '../../shared';
+import { ConfirmDialogService, SnackbarService } from '../../shared';
 import { MyDay } from './my-day';
 
 describe('My day', () => {
   const assigned = { ...buildSeed().jobs[0], status: JobStatus.Assigned };
-  const jobs = { getMine: vi.fn(), start: vi.fn() };
+  const ask = vi.fn();
+  const jobs = { fail: vi.fn(), getMine: vi.fn(), start: vi.fn() };
   const duty = { me: vi.fn(), start: vi.fn(), end: vi.fn() };
   const toast = { success: vi.fn(), error: vi.fn() };
   beforeEach(() => {
@@ -22,6 +23,7 @@ describe('My day', () => {
     duty.me.mockReturnValue(of({ onDuty: true }));
     TestBed.configureTestingModule({
       providers: [
+        { provide: ConfirmDialogService, useValue: { ask } },
         { provide: JobsApi, useValue: jobs },
         { provide: DutyApi, useValue: duty },
         { provide: SnackbarService, useValue: toast },
@@ -42,6 +44,37 @@ describe('My day', () => {
     expect(page.querySelector('footer button')).toBeNull();
   });
 
+  it.each([true, false])(
+    'requires details and respects failure confirmation %s',
+    async (approved) => {
+      ask.mockResolvedValue(approved);
+      jobs.fail.mockReturnValue(of({}));
+      jobs.getMine.mockReturnValue(of([{ ...assigned, status: JobStatus.Started }]));
+      const { fixture, page } = render();
+      const click = (selector: string) => {
+        page.querySelector<HTMLElement>(selector)!.click();
+        fixture.detectChanges();
+      };
+      click('h2 button');
+      click('.danger');
+      click('input[type=radio]');
+      const reason = page.querySelector('textarea')!;
+      for (const value of ['     ', '  No answer  ']) {
+        reason.value = value;
+        reason.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        expect(page.querySelector<HTMLButtonElement>('.fail')!.disabled).toBe(!value.trim());
+      }
+      click('.fail');
+      await fixture.whenStable();
+      if (approved) {
+        expect(jobs.fail).toHaveBeenCalledWith(assigned.id, {
+          reason: 'Customer not on site: No answer',
+        });
+        expect(toast.success).toHaveBeenCalled();
+      } else expect(jobs.fail).not.toHaveBeenCalled();
+    },
+  );
   function render() {
     const fixture = TestBed.createComponent(MyDay);
     fixture.detectChanges();

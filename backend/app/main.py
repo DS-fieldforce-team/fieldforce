@@ -13,6 +13,7 @@ from app.api.routes import (
     duty,
     health,
     jobs,
+    reports,
     sites,
     users,
 )
@@ -71,6 +72,7 @@ def create_app() -> FastAPI:
     app.include_router(customers.router, prefix="/api")
     app.include_router(sites.router, prefix="/api")
     app.include_router(jobs.router, prefix="/api")
+    app.include_router(reports.router, prefix="/api")
     app.include_router(duty.router, prefix="/api")
     app.include_router(users.router, prefix="/api")
     app.include_router(dashboard.router, prefix="/api")
