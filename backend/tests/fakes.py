@@ -160,3 +160,16 @@ class FakeUserRepository:
     async def bump_token_version(self, user_id: int) -> None:
         user = self.users[user_id]
         self.users[user_id] = user.model_copy(update={"token_version": user.token_version + 1})
+
+    async def change_own_password(self, user_id: int, password_hash: str) -> bool:
+        user = self.users.get(user_id)
+        if user is None:
+            return False
+        self.users[user_id] = user.model_copy(
+            update={
+                "password_hash": password_hash,
+                "must_change_password": False,
+                "token_version": user.token_version + 1,
+            }
+        )
+        return True

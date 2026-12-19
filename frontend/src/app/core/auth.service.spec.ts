@@ -9,6 +9,7 @@ const planner: CurrentUser = {
   fullName: 'Sana Planner',
   email: 'planner@fieldforce.test',
   role: 'Planner',
+  mustChangePassword: false,
 };
 
 describe('AuthService', () => {

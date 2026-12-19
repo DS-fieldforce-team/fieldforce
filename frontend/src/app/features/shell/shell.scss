@@ -85,6 +85,16 @@
   font-size: var(--ff-font-label);
 }
 
+.topbar__link {
+  color: inherit;
+  font-size: var(--ff-font-label);
+  text-decoration: underline;
+}
+.topbar__link:focus-visible {
+  outline: 2px solid var(--ff-surface);
+  outline-offset: 2px;
+}
+
 .topbar__signout {
   background: transparent;
   color: inherit;

@@ -7,7 +7,15 @@ import { Shell } from './shell';
 
 function stubAuth(role: Role | null) {
   const user: CurrentUser | null =
-    role === null ? null : { id: 1, fullName: 'Ada Lovelace', email: `${role}@test`, role };
+    role === null
+      ? null
+      : {
+          id: 1,
+          fullName: 'Ada Lovelace',
+          email: `${role}@test`,
+          role,
+          mustChangePassword: false,
+        };
   return {
     user: signal(user),
     sessionExpired: signal(false),

@@ -34,7 +34,13 @@ describe('sessionInterceptor', () => {
   }
 
   it('ends the session on a 401 while signed in, and still passes the error on', () => {
-    auth.user.set({ id: 1, fullName: 'A', email: 'a@x.test', role: 'Admin' });
+    auth.user.set({
+      id: 1,
+      fullName: 'A',
+      email: 'a@x.test',
+      role: 'Admin',
+      mustChangePassword: false,
+    });
     expect(fail(401)).toMatchObject({ status: 401 });
     expect(auth.expire).toHaveBeenCalledOnce();
   });
@@ -45,7 +51,13 @@ describe('sessionInterceptor', () => {
   });
 
   it.each([400, 403, 404, 409, 500])('does not end the session on a %i', (status) => {
-    auth.user.set({ id: 1, fullName: 'A', email: 'a@x.test', role: 'Admin' });
+    auth.user.set({
+      id: 1,
+      fullName: 'A',
+      email: 'a@x.test',
+      role: 'Admin',
+      mustChangePassword: false,
+    });
     fail(status);
     expect(auth.expire).not.toHaveBeenCalled();
   });

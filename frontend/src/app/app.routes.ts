@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { guestGuard, homeGuard, OFFICE_ROLES, roleGuard } from './core/guards';
+import { guestGuard, homeGuard, OFFICE_ROLES, roleGuard, signedInGuard } from './core/guards';
 
 export const routes: Routes = [
   {
@@ -7,6 +7,12 @@ export const routes: Routes = [
     canActivate: [guestGuard],
     title: 'Sign in · FieldForce',
     loadComponent: () => import('./features/auth/login').then((m) => m.Login),
+  },
+  {
+    path: 'change-password',
+    canActivate: [signedInGuard],
+    title: 'Change password · FieldForce',
+    loadComponent: () => import('./features/auth/change-password').then((m) => m.ChangePassword),
   },
   {
     // Every signed-in route is rendered inside the app shell (top bar + role-aware sidebar).

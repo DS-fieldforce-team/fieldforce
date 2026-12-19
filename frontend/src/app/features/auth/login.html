@@ -41,14 +41,24 @@
       }
 
       <label for="password">Password</label>
-      <input
-        id="password"
-        type="password"
-        formControlName="password"
-        autocomplete="current-password"
-        [attr.aria-invalid]="showPasswordError() ? 'true' : null"
-        [attr.aria-describedby]="showPasswordError() ? 'password-error' : null"
-      />
+      <div class="password">
+        <input
+          id="password"
+          [type]="showPassword() ? 'text' : 'password'"
+          formControlName="password"
+          autocomplete="current-password"
+          [attr.aria-invalid]="showPasswordError() ? 'true' : null"
+          [attr.aria-describedby]="showPasswordError() ? 'password-error' : null"
+        />
+        <button
+          type="button"
+          class="password__toggle"
+          [attr.aria-pressed]="showPassword()"
+          (click)="showPassword.set(!showPassword())"
+        >
+          {{ showPassword() ? 'Hide' : 'Show' }}
+        </button>
+      </div>
       @if (showPasswordError()) {
         <p class="field-error" id="password-error">Enter your password</p>
       }
