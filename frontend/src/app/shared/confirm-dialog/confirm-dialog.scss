@@ -1,0 +1,59 @@
+.confirm__title {
+  margin: 0;
+  font-size: var(--ff-font-h2);
+  color: var(--ff-text);
+}
+
+.confirm__body {
+  color: var(--ff-text);
+  font-size: var(--ff-font-body);
+  padding: var(--ff-space-2) 0;
+}
+
+.confirm__actions {
+  gap: var(--ff-space-2);
+  padding-top: var(--ff-space-4);
+}
+
+.confirm__cancel,
+.confirm__confirm {
+  min-height: 40px;
+  padding: 0 var(--ff-space-4);
+  border-radius: var(--ff-radius);
+  font-size: var(--ff-font-body);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.confirm__cancel {
+  background: transparent;
+  color: var(--ff-text);
+  border: none;
+}
+.confirm__cancel:hover {
+  background: var(--ff-bg);
+}
+
+.confirm__confirm {
+  background: var(--ff-primary);
+  color: var(--ff-surface);
+  border: 1px solid var(--ff-primary);
+}
+.confirm__confirm:hover {
+  background: var(--ff-primary-hover);
+  border-color: var(--ff-primary-hover);
+}
+.confirm__confirm--danger {
+  background: var(--ff-danger);
+  border-color: var(--ff-danger);
+}
+.confirm__confirm--danger:hover {
+  background: #991b1b;
+  border-color: #991b1b;
+}
+
+.confirm__cancel:focus-visible,
+.confirm__confirm:focus-visible {
+  outline: 2px solid var(--ff-primary);
+  outline-offset: 2px;
+}

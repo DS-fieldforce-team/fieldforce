@@ -1,0 +1,62 @@
+@let u = user();
+<div class="shell" [class.shell--office]="isOffice()">
+  <header class="topbar">
+    @if (isOffice()) {
+      <button
+        type="button"
+        class="topbar__menu"
+        aria-label="Open navigation"
+        [attr.aria-expanded]="drawerOpen()"
+        (click)="toggleDrawer()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M3 6h18v2H3Zm0 5h18v2H3Zm0 5h18v2H3Z" fill="currentColor" />
+        </svg>
+      </button>
+    }
+    <a routerLink="/" class="topbar__brand" aria-label="FieldForce home">FieldForce</a>
+    @if (u) {
+      <div class="topbar__user">
+        <span class="topbar__avatar" aria-hidden="true">{{ initials(u.fullName) }}</span>
+        <span class="topbar__name">{{ u.fullName }}</span>
+        <button type="button" class="topbar__signout" (click)="signOut()">Sign out</button>
+      </div>
+    }
+  </header>
+
+  @if (isOffice()) {
+    <aside class="sidebar" [class.sidebar--open]="drawerOpen()">
+      <nav aria-label="Primary">
+        <ul>
+          @for (item of navItems(); track item.path) {
+            <li>
+              <a
+                [routerLink]="item.path"
+                routerLinkActive="sidebar__link--active"
+                class="sidebar__link"
+                (click)="closeDrawer()"
+              >
+                <svg class="sidebar__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path [attr.d]="item.iconPath" fill="currentColor" />
+                </svg>
+                <span class="sidebar__label">{{ item.label }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </nav>
+    </aside>
+    @if (drawerOpen()) {
+      <div
+        class="scrim"
+        role="presentation"
+        (click)="closeDrawer()"
+        (keyup.escape)="closeDrawer()"
+      ></div>
+    }
+  }
+
+  <main class="content" [class.content--field]="!isOffice()">
+    <router-outlet />
+  </main>
+</div>

@@ -106,8 +106,8 @@ Every status action returns `{ id, status, failureReason }`. Errors: `403 FORBID
 ## Duty and location
 | Method | Path | Roles | Notes |
 |---|---|---|---|
-| POST | `/duty/start` | F | opens a session (idempotent) |
-| POST | `/duty/end` | F | closes it |
+| POST | `/duty/start` | F | opens a session (idempotent: if one is open it is kept) → `{ onDuty, startedAt }` |
+| POST | `/duty/end` | F | closes it (harmless if none is open) → `{ onDuty: false, startedAt: null }` |
 | GET | `/duty/me` | F | `{ onDuty, startedAt }` |
 | POST | `/locations` | F | `{ latitude, longitude, accuracy?, recordedAt }` → 202; 403 `NOT_ON_DUTY` |
 | GET | `/locations/current` | A P | `[{ user, latitude, longitude, recordedAt, currentJob? }]` |

@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 
-from app.api.routes import auth, customers, dev_auth, health, jobs, sites, users
+from app.api.routes import auth, customers, dev_auth, duty, health, jobs, sites, users
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.rate_limit import limiter
@@ -57,6 +57,7 @@ def create_app() -> FastAPI:
     app.include_router(customers.router, prefix="/api")
     app.include_router(sites.router, prefix="/api")
     app.include_router(jobs.router, prefix="/api")
+    app.include_router(duty.router, prefix="/api")
     app.include_router(users.router, prefix="/api")
     if settings.app_env == "development":
         app.include_router(dev_auth.router, prefix="/api")

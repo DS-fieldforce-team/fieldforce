@@ -48,8 +48,10 @@ Reset everything (deletes all data): `docker compose down -v && docker compose u
 docker compose up -d db
 # API  (needs Python 3.12 and uv: https://docs.astral.sh/uv/)
 cd backend && uv sync && uv run alembic upgrade head && uv run uvicorn app.main:app --reload --port 8000
-# Tests and lint
+# Unit/security tests and lint
 cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check .
+# Real-MySQL integration tests (requires Docker)
+cd backend && uv run pytest tests/integration -m integration
 # Frontend (needs Node 22 LTS)
 cd frontend && npm ci && npm start     # http://localhost:4200, proxies /api to the API
 ```
