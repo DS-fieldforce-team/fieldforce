@@ -2,7 +2,7 @@
 
 > **Purpose:** if the always-on server link ([deployment runbook](deployment-runbook.md)) fails on demo day, the lead laptop runs the same app and shares it over HTTPS with Tailscale Funnel, so a phone on **mobile data** can use GPS, camera and the signature pad ([ADR-0007](adr/0007-tailscale-funnel-for-demo.md), point 5).
 > **Issue:** #121 · **Owner:** M5 · **Laptop owner:** the lead (M1).
-> **Status: not finished.** The laptop side was dry-run on 2026-12-19. The phone test and the Funnel test have **not** been done: they need a real phone and the lead's Tailscale account. Every box below that needs a person is unticked on purpose. Tick a box only when that person has done it, then write the date next to it.
+> **Status: phone and Funnel tests passed on 2026-12-20; the lead-laptop items are still open.** The laptop side was dry-run on 2026-12-19. The phone test (Android and iPhone) and the Funnel test (iPhone on mobile data, Tailscale app off) were run on 2026-12-20 on the developer's PC (§1), not on the lead's laptop and account. Every box that needs the lead or the lead's laptop is unticked on purpose. Tick a box only when that person has done it, then write the date next to it.
 
 Commands are for Windows PowerShell unless marked bash. Replace `8080` with your `WEB_PORT` (default `80`).
 
@@ -24,8 +24,8 @@ Dry run on a Windows 11 laptop with Docker Desktop (Engine 29.10.2): fresh `.env
 | Job list, schedule, "my jobs", job detail | Were 500 on `main` at `36b5ee6` (MySQL returns TIME columns as `timedelta`). Fixed by PR #160, which is merged. Re-tested below |
 | Starting a job | Was 403 `NOT_ON_DUTY` with no duty endpoint at `36b5ee6`. The duty, location and dashboard endpoints are now merged. Re-tested below |
 | My day, Live map and Dashboard screens | Were placeholders at `36b5ee6`. Now merged (PRs #157, #161, #163). Screens not re-checked in a browser |
-| GPS, camera, signature, offline queue | Code is now merged (#157, #179, #180, #182). **Not tested on a phone** |
-| Tailscale Funnel / serve, HTTPS certificate, a phone on mobile data | **Not tested.** Tailscale is not installed on the dry-run machine, and it needs the lead's account |
+| GPS, camera, signature, offline queue | Code is now merged (#157, #179, #180, #182). Not tested on a phone at that point. GPS, camera and signature were tested on 2026-12-20 (below); the offline queue was not |
+| Tailscale Funnel / serve, HTTPS certificate, a phone on mobile data | Not tested at that point (no Tailscale on the dry-run machine). Tested on 2026-12-20 on the developer's PC (below). Still to do on the lead's laptop and account |
 
 Nothing in `docker-compose.yml`, `deploy/` or `.env.example` turned out to be broken, so none of them was changed. Two things were found that need a decision, see §4 (`APP_ENV`) and §8 (no restart after a reboot).
 
@@ -44,11 +44,30 @@ Fresh `docker compose up -d --build`, then HTTP calls through the `web` containe
 | Planner: `GET /jobs` | 200 (the TIME column fix works on real MySQL) |
 | Field worker: `POST /duty/end`, then `POST /locations` | 200, then 403 `NOT_ON_DUTY` |
 
-Still **not tested**: a phone, Tailscale serve or Funnel, the HTTPS certificate, and the camera, signature and offline queue in a real browser. These need a person (§2 and §6).
+At that point still not tested: a phone, Tailscale serve or Funnel, the HTTPS certificate, and the camera, signature and offline queue in a real browser. The phone and Funnel tests were done on 2026-12-20, see below.
+
+### Phone and Funnel tests on 2026-12-20, `main` at `891b323`
+
+Run on the developer's Windows 11 PC (Docker Desktop, WSL 2 engine), not on the lead's laptop. Fresh `.env` with `COOKIE_SECURE=true`. The private link was `tailscale serve --bg 8080`; the public link was `tailscale funnel --bg 8080`, after Funnel was allowed in the Tailscale admin console. Each run: log in as Usman, go on duty and allow location, start the job, add a camera photo, draw a signature, submit and complete.
+
+| Run | Phone and route | Job | Result |
+|---|---|---|---|
+| 1 | Android, Wi-Fi, private link (tailnet) | #32 | All steps worked. The planner sees the report with the photo and the signature |
+| 2 | iPhone, private link (Tailscale app on) | #33 | Same. The first report upload was refused by nginx with 400 and an empty body; the retry was saved (201). Cause not found |
+| 3 | iPhone, mobile data, Tailscale app off, through Funnel, `APP_ENV=production` | #34 | Same. Every request reached the server from the phone's public address, not a Tailscale address |
+
+Also found:
+
+| Finding | Detail |
+|---|---|
+| Duty ends at the next Asia/Karachi midnight | Rule from the specification §9.1 (a night shift ends at midnight). A **Start** just after midnight was refused with 403 `NOT_ON_DUTY`. Go on duty again, or avoid testing around midnight |
+| Funnel switched off afterwards | `tailscale funnel reset`, then `tailscale serve --bg 8080`. Checked through Tailscale's public entry points: the public address no longer answers, the private link still does |
+| Not tested | The offline queue on a phone, the Off duty privacy check, the battery use, and all of this on the lead's laptop and account |
+| Not recorded | Phone model and browser version. Write them in the §5 result line when known |
 
 ### What the demo needs that is not on `main` yet
 
-Nothing from the earlier list is open any more. Left to do: the phone and Funnel tests above, and the live-demo run in §6.
+Nothing from the earlier list is open any more. Left to do: the same checks on the lead's laptop and Tailscale account, and the live-demo run in §6.
 
 ## 2. Hardware and software checklist (lead laptop)
 
@@ -137,11 +156,11 @@ Going public checklist:
 
 | Done | Item | Owner |
 |---|---|---|
-| ☐ | Login rate limit (PR #155) is merged and in the running build | M1 |
+| ☑ 2026-12-20 | Login rate limit (PR #155) is merged and in the running build | M1 |
 | ☐ | Demo passwords are the ones you are happy to expose to the internet (the README lists them publicly) | M1 |
 | ☐ | **Decision:** `APP_ENV=production` hides the dev token route, but the demo script's "Swagger 403 / 409" beats use that route to authorise. Pick one: production and show those beats with the UI or curl, or development and accept that anyone with the link and a valid password can mint a token | M1 + M5 |
-| ☐ | `tailscale funnel status` shows Funnel on, and the smoke test passes against the `https://` address | M1 |
-| ☐ | After the demo: `tailscale funnel reset` and confirm the link no longer opens | M1 |
+| ☐ | `tailscale funnel status` shows Funnel on, and the smoke test passes against the `https://` address (Funnel was on and reachable on 2026-12-20 on the developer's PC; the smoke test was not run against the `https://` address) | M1 |
+| ☑ 2026-12-20 | After the demo: `tailscale funnel reset` and confirm the link no longer opens (done after the phone test on the developer's PC; repeat it after the real demo) | M1 |
 
 ## 5. Phone test script (real phone, mobile data)
 
@@ -151,16 +170,18 @@ Setup: phone **Wi-Fi off**, mobile data on, phone not signed in to your tailnet 
 
 | ☐ | Step | Tap or do | You should see | Failing looks like | Needs |
 |---|---|---|---|---|---|
-| ☐ | 1 Open | Type the `https://….ts.net` address | Padlock, FieldForce sign-in page within a few seconds | Browser warning about the certificate; blank page or "can't be reached" → §7 | Funnel on |
-| ☐ | 2 Login | `usman@fieldforce.test`, `Demo@12345`, Sign in | My day page for Usman | An error with the right password; login works but the next screen says 401 or signs you out (cookie not saved: you are on http or a different address) | main |
-| ☐ | 3 GPS | **On duty** toggle; allow location when asked ("While using the app") | Toggle shows On duty. On the planner's laptop, the Live map shows Usman's dot within about a minute and it moves when you walk | No prompt and the toggle falls back to off (location blocked: browser site settings → Location → Allow, or location services are off); a banner "not HTTPS"; dot never appears (check planner is on the same address; `GET /api/locations/current`) | PRs #152 #177 #157 #163 |
-| ☐ | 4 Start job | Open today's assigned job, **Start** | Status chip Started; planner Schedule updates after refresh | "You are not on duty" (go on duty first); list error 500 (PR #160 missing) | PRs #160 #152 |
-| ☐ | 5 Camera | In the report, **Add photo** | Prompt for camera (or camera/picker sheet); after the shot a thumbnail | No prompt, nothing opens (permission denied: site settings → Camera; or plain http); photo too large error | Issues #89 #90: **not built** |
-| ☐ | 6 Signature | Draw with a finger, **Clear**, draw again | A line follows the finger smoothly, page does not scroll; Clear empties it | Page scrolls while drawing; line offset from the finger; Submit refuses an empty pad (that one is correct) | Issue #90: **not built** |
-| ☐ | 7 Submit | **Submit & complete** | Snackbar "saved", job Completed; planner job detail shows the photo and signature | "Pending" forever; 403 or 400 (CSRF/cookie) | #89 #90 |
-| ☐ | 8 Offline | Airplane mode, submit another report, then airplane off | "1 pending", then sent once when back online | Duplicate report, or stays pending | Offline queue merged in #182; not tested on a phone |
+| ☑ 2026-12-20 | 1 Open | Type the `https://….ts.net` address | Padlock, FieldForce sign-in page within a few seconds | Browser warning about the certificate; blank page or "can't be reached" → §7 | Funnel on |
+| ☑ 2026-12-20 | 2 Login | `usman@fieldforce.test`, `Demo@12345`, Sign in | My day page for Usman | An error with the right password; login works but the next screen says 401 or signs you out (cookie not saved: you are on http or a different address) | main |
+| ☑ 2026-12-20 | 3 GPS | **On duty** toggle; allow location when asked ("While using the app") | Toggle shows On duty. On the planner's laptop, the Live map shows Usman's dot within about a minute and it moves when you walk | No prompt and the toggle falls back to off (location blocked: browser site settings → Location → Allow, or location services are off); a banner "not HTTPS"; dot never appears (check planner is on the same address; `GET /api/locations/current`) | PRs #152 #177 #157 #163 |
+| ☑ 2026-12-20 | 4 Start job | Open today's assigned job, **Start** | Status chip Started; planner Schedule updates after refresh | "You are not on duty" (go on duty first); list error 500 (PR #160 missing) | PRs #160 #152 |
+| ☑ 2026-12-20 | 5 Camera | In the report, **Add photo** | Prompt for camera (or camera/picker sheet); after the shot a thumbnail | No prompt, nothing opens (permission denied: site settings → Camera; or plain http); photo too large error | Issues #89 #90 (built) |
+| ☑ 2026-12-20 | 6 Signature | Draw with a finger, **Clear**, draw again | A line follows the finger smoothly, page does not scroll; Clear empties it | Page scrolls while drawing; line offset from the finger; Submit refuses an empty pad (that one is correct) | Issue #90 (built) |
+| ☑ 2026-12-20 | 7 Submit | **Submit & complete** | Snackbar "saved", job Completed; planner job detail shows the photo and signature | "Pending" forever; 403 or 400 (CSRF/cookie) | #89 #90 |
+| ☐ | 8 Offline | Airplane mode, submit another report, then airplane off | "1 pending", then sent once when back online | Duplicate report, or stays pending | Offline queue merged in #182; not tested on a phone (2026-12-20) |
 | ☐ | 9 Off duty | **Off duty** | Map dot disappears | Pings keep arriving (privacy fault: stop and tell M5) | #152 #157 |
 | ☐ | 10 Battery | Note the phone's battery % at the start and after this script | Under about 10 % used | A large drop | — |
+
+**Result, 2026-12-20:** steps 1 to 7 passed on the iPhone over mobile data through Funnel (run 3 in §1, job #34), and on an Android phone and the iPhone over the private link (jobs #32 and #33). Step 3: the position was confirmed with `GET /locations/current`; the Live map screen was not watched. Step 7: the planner side was checked through the API (report, photo and signature are present). Steps 8, 9 and 10 were not run. Phone model and browser: ______ (not recorded). Around midnight Asia/Karachi the server ends the duty (specification §9.1), so **Start** fails with "not on duty": go on duty again.
 
 The screen names and messages above come from the specification and the merged PRs. Adjust them to the merged UI when you run this. Record who ran it, the phone model, the browser, the date and the result next to this table when done. Steps 5, 6 and 8 cannot pass until the report and offline issues are built; say so in the demo notes if they are still open.
 
