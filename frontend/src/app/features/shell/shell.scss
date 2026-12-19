@@ -157,6 +157,10 @@
   max-width: 1440px;
   width: 100%;
   box-sizing: border-box;
+  // Own stacking context: Leaflet's panes use z-index 400+, which would otherwise
+  // paint the map above the drawer (z-index 60) and its scrim (50).
+  position: relative;
+  z-index: 0;
 }
 
 .content--field {
