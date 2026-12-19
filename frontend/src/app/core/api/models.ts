@@ -145,15 +145,3 @@ export interface CurrentLocationDto {
   recordedAt: string;
   currentJob: { id: number; title: string } | null;
 }
-
-export interface DashboardSummaryDto {
-  completedToday: number;
-  inProgress: number;
-  overdue: number;
-  unassigned: number;
-}
-
-export interface DashboardAttentionDto {
-  overdue: JobDto[];
-  unassigned: JobDto[];
-}
