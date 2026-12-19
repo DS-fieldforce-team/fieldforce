@@ -32,6 +32,10 @@
                 "input": "public"
               },
               {
+                "glob": "safety-worker.js",
+                "input": "node_modules/@angular/service-worker"
+              },
+              {
                 "glob": "*.png",
                 "input": "node_modules/leaflet/dist/images",
                 "output": "/leaflet/"

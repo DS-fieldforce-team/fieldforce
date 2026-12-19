@@ -187,3 +187,14 @@ Then in the Tailscale admin console → Machines → delete **`fieldforce`**, an
 | Smoke test says login returns 400 | Something in front of nginx changed the `Host` header, so it no longer matches the browser address. Check `ff logs web`, and tell M1: the fix is in `frontend/nginx.conf` |
 | Server slow | `docker stats --no-stream` — FieldForce containers stay under their caps; check the other project |
 | Disk filling | `df -h /`; logs are rotated; remove old backups in `~/fieldforce/backups/`. Do **not** use `docker system prune` |
+
+## 9. Emergency: a bad version is stuck in people's browsers
+
+Normal deploys reach browsers by themselves: `index.html`, `ngsw.json` and `ngsw-worker.js` are served with `Cache-Control: no-cache` (see `frontend/nginx.conf`), and the app switches to a new version at the next screen change. If a broken version ever ships and the normal path cannot fix it, use Angular's safety worker, which makes every browser unregister the service worker and clear its caches:
+
+1. In `frontend/nginx.conf` add, above `location /`:
+   ```nginx
+   location = /ngsw-worker.js { alias /usr/share/nginx/html/safety-worker.js; add_header Cache-Control "no-cache"; }
+   ```
+2. Redeploy (`ff up`). Browsers pick it up on their next visit and reset themselves.
+3. Remove the block again and redeploy once the fixed version is live.
