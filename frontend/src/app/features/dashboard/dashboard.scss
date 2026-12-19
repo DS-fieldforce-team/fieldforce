@@ -1,0 +1,297 @@
+// Colours, type and radius come from the Material theme tokens (--mat-sys-*); spacing follows the
+// 4 px scale in docs/ui-design-system.md §4.
+
+:host {
+  display: block;
+}
+
+.dashboard {
+  display: block;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 16px;
+  box-sizing: border-box;
+
+  @media (min-width: 1024px) {
+    padding: 24px;
+  }
+}
+
+.page-header {
+  margin-bottom: 16px;
+
+  h1 {
+    margin: 0;
+    font: var(--mat-sys-headline-medium);
+  }
+}
+
+.muted {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.counters {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.counter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface-variant);
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+
+  &[data-tone='danger'] {
+    border-color: var(--mat-sys-error-container);
+  }
+}
+
+.counter-value {
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-display-small);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.counter-caption {
+  display: none;
+
+  @media (min-width: 600px) {
+    display: block;
+    font: var(--mat-sys-body-small);
+  }
+}
+
+.counter[data-tone='success'] .counter-value {
+  color: var(--mat-sys-primary);
+}
+
+.counter[data-tone='warning'] .counter-value {
+  color: var(--mat-sys-tertiary);
+}
+
+.counter[data-tone='danger'] .counter-value {
+  color: var(--mat-sys-error);
+}
+
+.panel {
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+
+  h2 {
+    margin: 0;
+    font: var(--mat-sys-title-large);
+  }
+}
+
+a {
+  color: var(--mat-sys-primary);
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+
+  h2,
+  p {
+    margin: 0;
+  }
+}
+
+.more {
+  padding: 12px 16px;
+}
+
+.jobs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jobs-head {
+  display: none;
+}
+
+.job {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  align-items: center;
+}
+
+.job-title {
+  grid-column: 1;
+  font: var(--mat-sys-title-medium);
+}
+
+.status {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.job-site,
+.job-window,
+.job-staff {
+  grid-column: 1 / -1;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.job-window {
+  font-variant-numeric: tabular-nums;
+}
+
+.job-date {
+  margin-right: 8px;
+}
+
+.job-action {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+}
+
+.status {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font: var(--mat-sys-label-large);
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
+
+  &[data-status='Assigned'] {
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+  }
+
+  &[data-status='Started'] {
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+  }
+
+  &[data-status='Failed'] {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+}
+
+.priority {
+  margin-left: 8px;
+  font: var(--mat-sys-label-large);
+
+  &.urgent {
+    color: var(--mat-sys-error);
+  }
+
+  &.high {
+    color: var(--mat-sys-tertiary);
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 600px) {
+  .jobs-head,
+  .job {
+    display: grid;
+    grid-template-columns: 2fr 2fr 1.5fr 1.5fr 1.5fr 80px;
+    gap: 12px;
+    padding: 12px 16px;
+    align-items: center;
+  }
+
+  .jobs-head {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+    font: var(--mat-sys-label-large);
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .job {
+    min-height: 48px;
+  }
+
+  .job > * {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .status {
+    justify-self: start;
+  }
+
+  .job-action {
+    min-height: 0;
+    justify-self: end;
+  }
+}
+
+.skeleton {
+  background: var(--mat-sys-surface-container);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.counter.skeleton {
+  min-height: 96px;
+}
+
+.skeleton-row {
+  height: 48px;
+  margin: 12px 16px;
+  border-radius: var(--mat-sys-corner-small);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

@@ -40,6 +40,15 @@ describe('My day', () => {
     vi.useRealTimers();
   });
 
+  it('does not offer actions on terminal jobs', () => {
+    jobs.getMine.mockReturnValue(of([{ ...assigned, status: JobStatus.Completed }]));
+    const { fixture, page } = render();
+    page.querySelector<HTMLButtonElement>('h2 button')?.click();
+    fixture.detectChanges();
+    expect(page.textContent).toContain('Directions');
+    expect(page.querySelector('footer button')).toBeNull();
+  });
+
   function render() {
     const fixture = TestBed.createComponent(MyDay);
     fixture.detectChanges();
@@ -55,10 +64,13 @@ describe('My day', () => {
     page.querySelector('footer button')?.dispatchEvent(new MouseEvent('click'));
     expect(jobs.start).toHaveBeenCalledWith(assigned.id, {});
     fixture.detectChanges();
-    const card = page.querySelector('article')!;
-    card.scrollIntoView = vi.fn();
+
     page.querySelector<HTMLButtonElement>('footer button')?.click();
-    expect(document.activeElement).toBe(card);
+    fixture.detectChanges();
+    expect(page.querySelector('a[href^="tel:"]')?.getAttribute('href')).toBe(
+      'tel:' + assigned.site.customer.phone,
+    );
+    expect(page.textContent).toContain('Mark as failed');
   });
 
   it('shows a warning and blocks duty changes on insecure connections', () => {
@@ -102,6 +114,16 @@ describe('My day', () => {
     expect(geo.watchesStarted).toBe(1);
     fixture.destroy();
     expect(geo.clearedWatchIds).toHaveLength(1);
+  });
+
+  it('keeps sharing the location while a job is open', () => {
+    const { fixture, page } = render();
+    page.querySelector<HTMLButtonElement>('h2 button')!.click();
+    fixture.detectChanges();
+    expect(page.querySelector('app-job-detail')).not.toBeNull();
+    expect(page.textContent).toContain('ON DUTY — location shared');
+    expect(geo.watchesStarted).toBe(1);
+    expect(geo.clearedWatchIds).toEqual([]);
   });
 
   it('never watches the location while off duty', () => {
