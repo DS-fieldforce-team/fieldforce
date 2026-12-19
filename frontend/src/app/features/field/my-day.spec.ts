@@ -86,6 +86,21 @@ describe('My day', () => {
       } else expect(api.action).not.toHaveBeenCalled();
     },
   );
+  it('keeps report notes as text in the editor (D5)', () => {
+    api.getMine.mockReturnValue(of([{ ...assigned, status: JobStatus.Started }]));
+    const { fixture, page } = render();
+    page.querySelector<HTMLButtonElement>('h2 button')!.click();
+    fixture.detectChanges();
+    page.querySelector<HTMLButtonElement>('app-job-detail .primary')!.click();
+    fixture.detectChanges();
+    const notes = page.querySelector('textarea')!;
+    const text = '<script>alert(1)</script>';
+    notes.value = text;
+    notes.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(notes.value).toBe(text);
+    expect(page.querySelector('script')).toBeNull();
+  });
   function render() {
     const fixture = TestBed.createComponent(MyDay);
     fixture.detectChanges();

@@ -9,9 +9,19 @@ from sqlalchemy import text
 from app.db.engine import get_engine
 from app.domain.enums import Role
 from app.repositories.base import CurrentUser
+from app.repositories.sql_customers import SqlCustomerRepository
 from app.repositories.sql_reports import SqlReports
 from app.services.report_service import LocalFileStorage, ReportService
 from tests.security.test_reports import png
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio(loop_scope="session")
+async def test_d1_search_treats_sql_punctuation_as_customer_name(mysql_database: str) -> None:
+    async with get_engine().connect() as conn:
+        customers = SqlCustomerRepository(conn)
+        for needle in ["O'Connor -- /* example */", "FieldForce'; SELECT 'literal"]:
+            assert await customers.list_customers(needle, 20, 0) == ([], 0)
 
 
 @pytest.mark.integration
