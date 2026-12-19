@@ -11,6 +11,9 @@
           "/index.csr.html",
           "/index.html",
           "/manifest.webmanifest",
+          "/brand/logo.svg",
+          "/brand/logo-dark.svg",
+          "/icons/*.png",
           "/*.css",
           "/*.js"
         ]
@@ -21,9 +24,7 @@
       "installMode": "lazy",
       "updateMode": "prefetch",
       "resources": {
-        "files": [
-          "/**/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"
-        ]
+        "files": ["/**/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"]
       }
     }
   ],
@@ -32,6 +33,7 @@
     "!/**/*.*",
     "!/**/*__*",
     "!/**/*__*/**",
+    "!/api",
     "!/api/**",
     "!/swagger",
     "!/swagger/**"
