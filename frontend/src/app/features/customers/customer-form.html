@@ -1,0 +1,99 @@
+<h2 mat-dialog-title class="form__title">
+  {{ editing ? 'Edit customer' : 'New customer' }}
+</h2>
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <mat-dialog-content class="form__body">
+    @if (bannerErrors().length > 0) {
+      <div class="form__banner" role="alert">
+        @for (message of bannerErrors(); track message) {
+          <p>{{ message }}</p>
+        }
+      </div>
+    }
+
+    <label class="form__field">
+      <span class="form__label">Name <span aria-hidden="true">*</span></span>
+      <input
+        class="form__input"
+        type="text"
+        formControlName="name"
+        autocomplete="organization"
+        maxlength="120"
+      />
+      @if (showError('name')) {
+        @if (form.controls.name.errors?.['required']) {
+          <span class="form__error">Enter the customer's name.</span>
+        } @else if (form.controls.name.errors?.['server']) {
+          <span class="form__error">{{ form.controls.name.errors?.['server'] }}</span>
+        }
+      }
+    </label>
+
+    <label class="form__field">
+      <span class="form__label">Contact name <span aria-hidden="true">*</span></span>
+      <input
+        class="form__input"
+        type="text"
+        formControlName="contactName"
+        autocomplete="name"
+        maxlength="120"
+      />
+      @if (showError('contactName')) {
+        @if (form.controls.contactName.errors?.['required']) {
+          <span class="form__error">Enter a contact name.</span>
+        } @else if (form.controls.contactName.errors?.['server']) {
+          <span class="form__error">{{ form.controls.contactName.errors?.['server'] }}</span>
+        }
+      }
+    </label>
+
+    <label class="form__field">
+      <span class="form__label">Phone <span aria-hidden="true">*</span></span>
+      <input
+        class="form__input"
+        type="tel"
+        formControlName="phone"
+        autocomplete="tel"
+        inputmode="tel"
+        maxlength="32"
+      />
+      @if (showError('phone')) {
+        @if (form.controls.phone.errors?.['required']) {
+          <span class="form__error">Enter a phone number.</span>
+        } @else if (form.controls.phone.errors?.['server']) {
+          <span class="form__error">{{ form.controls.phone.errors?.['server'] }}</span>
+        }
+      }
+    </label>
+
+    <label class="form__field">
+      <span class="form__label">Email <span aria-hidden="true">*</span></span>
+      <input
+        class="form__input"
+        type="email"
+        formControlName="email"
+        autocomplete="email"
+        inputmode="email"
+        maxlength="254"
+      />
+      @if (showError('email')) {
+        @if (form.controls.email.errors?.['required']) {
+          <span class="form__error">Enter an email.</span>
+        } @else if (form.controls.email.errors?.['email']) {
+          <span class="form__error">Enter a valid email address.</span>
+        } @else if (form.controls.email.errors?.['server']) {
+          <span class="form__error">{{ form.controls.email.errors?.['server'] }}</span>
+        }
+      }
+    </label>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end" class="form__actions">
+    <button type="button" class="form__cancel" (click)="cancel()" [disabled]="submitting()">
+      Cancel
+    </button>
+    <button type="submit" class="form__submit" [disabled]="submitting()">
+      {{ submitting() ? 'Saving…' : 'Save' }}
+    </button>
+  </mat-dialog-actions>
+</form>

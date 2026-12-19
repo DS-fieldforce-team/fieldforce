@@ -10,7 +10,15 @@ from app.domain.exceptions import UnauthorizedError
 
 SECRET = "test-only-secret-that-is-long-enough-123456"
 settings = Settings(jwt_secret=SECRET)
-NOW = datetime.now(UTC)
+
+
+def now() -> datetime:
+    """The current time, read when a test builds its token (not once when this file loads).
+
+    A time fixed at import grows old while the other tests run. A token meant to be 30 seconds
+    expired then looked minutes expired, and the one-minute leeway test failed on slow machines.
+    """
+    return datetime.now(UTC)
 
 
 def payload(**changes: object) -> dict[str, object]:
@@ -18,8 +26,8 @@ def payload(**changes: object) -> dict[str, object]:
     claims: dict[str, object] = {
         "sub": "7",
         "tv": 0,
-        "iat": NOW,
-        "exp": NOW + timedelta(hours=8),
+        "iat": now(),
+        "exp": now() + timedelta(hours=8),
         "iss": settings.jwt_issuer,
         "aud": settings.jwt_audience,
     }
@@ -78,11 +86,11 @@ def test_a_tampered_payload_is_rejected():
 
 def test_an_expired_token_is_rejected():
     with pytest.raises(UnauthorizedError):
-        decode_access_token(sign(payload(exp=NOW - timedelta(minutes=2))), settings)
+        decode_access_token(sign(payload(exp=now() - timedelta(minutes=2))), settings)
 
 
 def test_a_clock_difference_under_one_minute_is_allowed():
-    assert decode_access_token(sign(payload(exp=NOW - timedelta(seconds=30))), settings)
+    assert decode_access_token(sign(payload(exp=now() - timedelta(seconds=30))), settings)
 
 
 @pytest.mark.parametrize("claim", ["aud", "iss"])

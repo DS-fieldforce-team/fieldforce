@@ -18,7 +18,7 @@
 | Settings | **pydantic-settings** | Reads env vars, validates them at startup |
 | Rate limiting | **slowapi** | Login and password reset |
 | Background jobs | **APScheduler** (AsyncIOScheduler, in-process) | Duty auto-close, ping retention |
-| Logging | **structlog** (JSON) + **asgi-correlation-id** | |
+| Logging | **structlog** (JSON in production, console in development) | Own pure-ASGI correlation-id middleware in `core/logging.py` |
 | API docs | FastAPI's built-in **Swagger UI** at `/swagger` | Generated from the code and Pydantic models |
 | Tests | **pytest** + **pytest-asyncio** + **httpx** `AsyncClient`; **testcontainers** (P2); Angular test runner | |
 | Lint / format | **Ruff** (lint + format) ; **mypy** (type check, non-blocking) | |
@@ -41,7 +41,7 @@
                     └──────────────────┬──────────────────┘
                                        ▼
    ┌──────────────────────── api (FastAPI + Uvicorn) ────────────────────┐
-   │ Middleware: CorrelationId → request log → exception handlers         │
+   │ Middleware: CorrelationId + request log → exception handlers         │
    │             → rate limiter (slowapi)                                 │
    │ Dependencies (per route): get_current_user → require_role → csrf     │
    │ Routers   (HTTP only: validate input, call a service, return model)  │
@@ -173,6 +173,7 @@ frontend/src/app/
 - Seed (`0002_seed_data`, `0003_seed_customers_sites_jobs`): 1 admin, 2 planners, 4 field staff, 5 customers, 10 sites in Lahore, and ~30 jobs across this week with every status represented today.
 - Indexes: `jobs(job_date, assigned_to)`, `jobs(status, job_date)`, `location_pings(user_id, recorded_at)`, `job_status_history(job_id)`, `job_status_history(new_status, changed_at)` (the dashboard; migration `0006`).
 - All times `DATETIME` in UTC; dates of jobs are local business dates (`DATE`).
+- Pictures: [entity relationship diagram](diagrams/erd.png) (tables, columns, keys, indexes as built) and [job state diagram](diagrams/job-state.png) (allowed status changes, who, extra checks).
 
 ## 6. Security
 
@@ -286,8 +287,8 @@ All errors use RFC 7807 **ProblemDetails** (`application/problem+json`), produce
 
 ## 8. Logging and observability
 
-- `asgi-correlation-id` middleware reads `X-Correlation-Id` or creates one, adds it to the response header and to every structlog line.
-- Request log line per request: method, path, status, duration ms, user id (never headers or auth bodies).
+- `CorrelationIdMiddleware` (`core/logging.py`, pure ASGI) reads `X-Correlation-Id` when it is 8–64 characters of `A-Z a-z 0-9 _ -`, otherwise creates a UUID4. It adds the id to the response header, to every log line (structlog and standard-library, so uvicorn and libraries too) as `correlationId`, and to every ProblemDetails body.
+- Request log line per request: method, path (no query string), status, `durationMs`, `userId` when signed in (never headers, cookies, or bodies).
 - `/api/health` (liveness) and `/api/health/ready` (runs `SELECT 1` on MySQL) — used by the Docker Compose `healthcheck`.
 
 ## 9. Offline design (field app)

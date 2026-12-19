@@ -1,0 +1,66 @@
+@let item = job();
+@let site = item.site;
+<button type="button" (click)="back.emit()">‹ My day</button>
+<h1>{{ item.title }}</h1>
+<app-status-chip [status]="item.status" /> {{ item.priority }} priority · {{ item.windowStart }}–{{
+  item.windowEnd
+}}
+<section>
+  Site
+  <h2>{{ site.name }}</h2>
+  {{ site.address }}
+  <a
+    [href]="
+      'https://www.google.com/maps/dir/?api=1&destination=' + site.latitude + ',' + site.longitude
+    "
+    target="_blank"
+    rel="noopener noreferrer"
+    >Directions</a
+  >
+</section>
+<section>
+  Contact
+  <h2>{{ site.customer.contactName }}</h2>
+  {{ site.customer.name }}
+  <a [href]="'tel:' + site.customer.phone">Call {{ site.customer.phone }}</a>
+</section>
+<section>
+  What to do
+  <p>{{ item.description }}</p>
+</section>
+@if (item.failureReason) {
+  <section>
+    Failure reason
+    <p>{{ item.failureReason }}</p>
+  </section>
+}
+@if (day.state() === 'error') {
+  <button (click)="day.load()">Retry loading job</button>
+}
+@if (offline()) {
+  <p role="status">Offline · Reconnect to change job status</p>
+}
+<footer>
+  @if (item.status === status.Assigned) {
+    <button
+      class="primary"
+      [disabled]="day.busy() || offline() || !day.onDuty() || !!day.current()"
+      (click)="day.start(item)"
+    >
+      Start job
+    </button>
+    @if (!day.onDuty()) {
+      Go on duty in My day to start.
+    }
+  }
+  @if (item.status === status.Started) {
+    <label>Reason for failure<input #note (input)="reason.set(note.value)" /></label>
+    <button
+      class="danger"
+      [disabled]="day.busy() || offline() || reason().trim().length < 5"
+      (click)="confirmFailure()"
+    >
+      Mark as failed
+    </button>
+  }
+</footer>

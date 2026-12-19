@@ -5,9 +5,20 @@ from typing import Any
 from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 
-from app.api.routes import auth, customers, dashboard, dev_auth, health, jobs, sites, users
+from app.api.routes import (
+    auth,
+    customers,
+    dashboard,
+    dev_auth,
+    duty,
+    health,
+    jobs,
+    sites,
+    users,
+)
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
+from app.core.logging import CorrelationIdMiddleware, configure_logging
 from app.core.rate_limit import limiter
 from app.schemas.problem_details import ProblemDetails
 from app.workers.scheduler import build_scheduler
@@ -38,6 +49,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     """Build the API."""
     settings = get_settings()  # fail fast on missing or unsafe configuration
+    configure_logging(settings.app_env)
     app = FastAPI(
         lifespan=lifespan,
         title="FieldForce API",
@@ -53,11 +65,13 @@ def create_app() -> FastAPI:
     )
     app.state.limiter = limiter
     register_error_handlers(app)
+    app.add_middleware(CorrelationIdMiddleware)
     app.include_router(health.router, prefix="/api")
     app.include_router(auth.router, prefix="/api")
     app.include_router(customers.router, prefix="/api")
     app.include_router(sites.router, prefix="/api")
     app.include_router(jobs.router, prefix="/api")
+    app.include_router(duty.router, prefix="/api")
     app.include_router(users.router, prefix="/api")
     app.include_router(dashboard.router, prefix="/api")
     if settings.app_env == "development":

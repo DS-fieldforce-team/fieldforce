@@ -1,6 +1,7 @@
 import hmac
 from collections.abc import AsyncIterator, Callable
 
+import structlog
 from fastapi import Depends, Request
 from fastapi.security import HTTPBearer, OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncConnection
@@ -16,6 +17,7 @@ from app.repositories.base import (
     CurrentUser,
     CustomerRepository,
     DashboardRepository,
+    DutyRepository,
     JobRepository,
     JobStatusRepository,
     SiteRepository,
@@ -23,6 +25,7 @@ from app.repositories.base import (
 )
 from app.repositories.sql_customers import SqlCustomerRepository
 from app.repositories.sql_dashboard import SqlDashboardRepository
+from app.repositories.sql_duty import SqlDutyRepository
 from app.repositories.sql_job_status import SqlJobStatusRepository
 from app.repositories.sql_jobs import SqlJobRepository
 from app.repositories.sql_sites import SqlSiteRepository
@@ -30,6 +33,7 @@ from app.repositories.sql_users import SqlUserRepository
 from app.services.auth_service import AuthService
 from app.services.customer_service import CustomerService
 from app.services.dashboard_service import DashboardService
+from app.services.duty_service import DutyService
 from app.services.job_crud_service import JobCrudService
 from app.services.job_query_service import JobQueryService
 from app.services.job_service import JobService
@@ -82,6 +86,12 @@ def get_dashboard_service(conn: AsyncConnection = Depends(get_db)) -> DashboardS
     """The dashboard service routes get; tests override it with a fake and a fixed clock."""
     dashboard: DashboardRepository = SqlDashboardRepository(conn)
     return DashboardService(dashboard)
+
+
+def get_duty_service(conn: AsyncConnection = Depends(get_db)) -> DutyService:
+    """The duty service routes get."""
+    duty: DutyRepository = SqlDutyRepository(conn)
+    return DutyService(duty)
 
 
 def get_user_service(users: UserRepository = Depends(get_user_repository)) -> UserService:
@@ -140,6 +150,7 @@ async def get_current_user(
     user = await users.get_auth_user(claims.user_id)
     if user is None or not user.is_active or user.token_version != claims.token_version:
         raise UnauthorizedError()
+    structlog.contextvars.bind_contextvars(userId=user.id)  # every later log line names the user
     return CurrentUser.model_validate(user.model_dump(include=set(CurrentUser.model_fields)))
 
 

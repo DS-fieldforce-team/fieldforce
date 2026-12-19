@@ -3,9 +3,23 @@
 | File | What | Owner |
 |---|---|---|
 | `architecture.drawio` → `architecture.png` ✅ | Deployment + layering picture (required for submission) — update it if the build changes | M1 |
-| `erd.png` | Entity relationship diagram (source: Mermaid in specification §5.1) | M2 |
-| `job-state.png` | Job state diagram (source: Mermaid in specification §6) | M2 |
+| `erd.svg` → `erd.png` ✅ | Entity relationship diagram of the **implemented** database (all tables, columns, keys, indexes). Source of truth: `backend/migrations/versions/` | M2, M5 |
+| `job-state.svg` → `job-state.png` ✅ | Job state diagram with who may do each action and the extra checks. Source of truth: `backend/app/services/job_state_machine.py` and `job_service.py` | M2, M5 |
 | `wireframes/*.png` ✅ | Main screens exported from the mockup canvas (table below) | M3, M4 |
+
+![ERD](erd.png)
+
+![Job state diagram](job-state.png)
+
+## Keeping the ERD and state diagram current
+
+The ERD and state diagram describe the code, not the other way round. When a migration adds or changes a table, column, key or index, or the state machine changes, edit the `.svg` and export the `.png` again in the same pull request. [specification.md §5 and §6](../specification.md) hold the older Mermaid versions; if they differ from the pictures, the pictures (which follow the code) win.
+
+The `.svg` files are hand-written and open in any browser, VS Code or Inkscape. Export the PNG at 1.25x with headless Chrome (run from the repository root, width and height are the `width` and `height` of the `<svg>` tag):
+
+```powershell
+chrome --headless --hide-scrollbars --force-device-scale-factor=1.25 --window-size=2680,1200 --screenshot=docs/diagrams/erd.png "file:///$PWD/docs/diagrams/erd.svg"
+```
 
 ## Screen pictures (`wireframes/`)
 
