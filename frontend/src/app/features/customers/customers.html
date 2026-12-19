@@ -1,0 +1,86 @@
+<section class="page">
+  <header class="page__header">
+    <h1 class="page__title">Customers</h1>
+    <button type="button" class="page__primary" (click)="openCreate()">+ New customer</button>
+  </header>
+
+  <div class="page__filters">
+    <label class="page__search">
+      <span class="visually-hidden">Search customers</span>
+      <input
+        type="search"
+        class="page__search-input"
+        placeholder="Search by name or contact"
+        autocomplete="off"
+        [formControl]="searchControl"
+      />
+    </label>
+  </div>
+
+  <app-async-state
+    [state]="state()"
+    emptyMessage="No customers match your search."
+    errorMessage="Could not load customers."
+    (retry)="retry()"
+  >
+    <button empty-action type="button" class="page__primary" (click)="openCreate()">
+      + New customer
+    </button>
+
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Contact</th>
+            <th scope="col">Phone</th>
+            <th scope="col">Email</th>
+            <th scope="col" class="table__actions"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (customer of result()?.items ?? []; track customer.id) {
+            <tr>
+              <td class="table__name">{{ customer.name }}</td>
+              <td>{{ customer.contactName }}</td>
+              <td>{{ customer.phone }}</td>
+              <td>{{ customer.email }}</td>
+              <td class="table__actions">
+                <button type="button" class="action action--edit" (click)="openEdit(customer)">
+                  Edit
+                </button>
+                <button type="button" class="action action--delete" (click)="askDelete(customer)">
+                  Delete
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (result()) {
+      <nav class="pager" aria-label="Pagination">
+        <button
+          type="button"
+          class="pager__btn"
+          (click)="prevPage()"
+          [disabled]="result()!.page <= 1"
+        >
+          Previous
+        </button>
+        <span class="pager__status" aria-live="polite">
+          Page {{ result()!.page }} of {{ totalPages() }} · {{ result()!.totalCount }} total
+        </span>
+        <button
+          type="button"
+          class="pager__btn"
+          (click)="nextPage()"
+          [disabled]="result()!.page >= totalPages()"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  </app-async-state>
+</section>
