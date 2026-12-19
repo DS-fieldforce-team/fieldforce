@@ -1,8 +1,8 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
-import { environment } from '../../../environments/environment';
-import { DutyService } from './duty.service';
+import { Subject, firstValueFrom } from 'rxjs';
+import { LocationsApi } from '../../core/api/locations.api';
+import { LocationPing } from '../../core/api/models';
 
 /** At most one location is sent per this many seconds (specification §4 rule 6). */
 export const PING_INTERVAL_SECONDS = 30;
@@ -18,28 +18,21 @@ export const LOCATION_UNSUPPORTED_MESSAGE =
 export const LOCATION_SEND_FAILED_MESSAGE =
   'Could not send your location. It will be sent again shortly.';
 
-/** The body of POST /locations. */
-interface LocationPing {
-  latitude: number;
-  longitude: number;
-  accuracy: number;
-  recordedAt: string;
-}
-
 /**
  * Watches the device position while on duty and sends it, at most once every
  * PING_INTERVAL_SECONDS (privacy layer 1, specification §9.1). Provided by the component that
- * shows the toggle, not by the root, so leaving the screen destroys it and stops the watch.
+ * shows the banner, not by the root, so leaving the screen destroys it and stops the watch.
  */
 @Injectable()
 export class LocationSharing implements OnDestroy {
-  private readonly http = inject(HttpClient);
-  private readonly duty = inject(DutyService);
+  private readonly api = inject(LocationsApi);
 
   /** True while the browser is watching the position. */
   readonly watching = signal(false);
   /** Why the location is not being shared right now, or null. */
   readonly problem = signal<string | null>(null);
+  /** Emits when the API says no duty session is open (403 NOT_ON_DUTY). */
+  readonly notOnDuty = new Subject<void>();
 
   private watchId: number | null = null;
   private lastSentAt: number | null = null;
@@ -101,11 +94,11 @@ export class LocationSharing implements OnDestroy {
 
   private async send(ping: LocationPing): Promise<void> {
     try {
-      await firstValueFrom(this.http.post(`${environment.apiBaseUrl}/locations`, ping));
+      await firstValueFrom(this.api.post(ping), { defaultValue: undefined });
     } catch (error) {
       if (this.watchId === null) return; // stopped while the request was in flight
       if (isNotOnDuty(error)) {
-        this.duty.markOffDuty();
+        this.notOnDuty.next();
       } else {
         this.problem.set(LOCATION_SEND_FAILED_MESSAGE);
       }

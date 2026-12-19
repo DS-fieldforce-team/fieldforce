@@ -1,0 +1,65 @@
+/**
+ * Design tokens — see docs/ui-design-system.md.
+ *
+ * Exposed as CSS custom properties so every component uses them
+ * directly (no SCSS imports in components); reviewers reject hard-coded
+ * hex values and pixel font sizes.
+ */
+
+:root {
+  // §2.1 Brand and neutrals
+  --ff-primary: #0f766e;
+  --ff-primary-hover: #115e59;
+  --ff-primary-soft: #ccfbf1;
+  --ff-bg: #f8fafc;
+  --ff-surface: #ffffff;
+  --ff-border: #e2e8f0;
+  --ff-text: #0f172a;
+  --ff-text-muted: #475569;
+  --ff-danger: #b91c1c;
+  --ff-warning: #b45309;
+  --ff-success: #15803d;
+
+  // §2.2 Job status — "icon + word + colour, never colour alone"
+  --ff-status-created-fg: #475569;
+  --ff-status-created-bg: #f1f5f9;
+  --ff-status-assigned-fg: #1d4ed8;
+  --ff-status-assigned-bg: #dbeafe;
+  --ff-status-started-fg: #b45309;
+  --ff-status-started-bg: #fef3c7;
+  --ff-status-completed-fg: #15803d;
+  --ff-status-completed-bg: #dcfce7;
+  --ff-status-failed-fg: #b91c1c;
+  --ff-status-failed-bg: #fee2e2;
+
+  // §4 Layout and spacing (4 px base; use only these)
+  --ff-space-1: 4px;
+  --ff-space-2: 8px;
+  --ff-space-3: 12px;
+  --ff-space-4: 16px;
+  --ff-space-6: 24px;
+  --ff-space-8: 32px;
+  --ff-space-12: 48px;
+  --ff-radius: 8px;
+  --ff-radius-chip: 999px;
+  --ff-radius-sheet: 16px;
+
+  // §3 Typography sizes
+  --ff-font-display: 32px;
+  --ff-font-h1: 24px;
+  --ff-font-h2: 18px;
+  --ff-font-body: 14px;
+  --ff-font-label: 13px;
+  --ff-font-caption: 12px;
+}
+
+// Phone sizes raise body text to 16 px minimum per §3 and §7.3.
+@media (max-width: 599px) {
+  :root {
+    --ff-font-display: 28px;
+    --ff-font-h1: 22px;
+    --ff-font-body: 16px;
+    --ff-font-label: 14px;
+    --ff-font-caption: 13px;
+  }
+}

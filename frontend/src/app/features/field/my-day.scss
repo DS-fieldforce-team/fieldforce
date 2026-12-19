@@ -1,0 +1,97 @@
+:host {
+  display: block;
+  max-width: 40rem;
+  margin: auto;
+  color: var(--ff-text-muted);
+  font-size: var(--ff-font-body);
+  overflow-wrap: anywhere;
+}
+h1,
+h2 {
+  color: var(--ff-text);
+  margin: 0;
+  font-size: var(--ff-font-h1);
+}
+h2 {
+  font-size: var(--ff-font-h2);
+  margin: var(--ff-space-2) 0;
+}
+p {
+  margin: var(--ff-space-1) 0 var(--ff-space-4);
+}
+.row,
+.duty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ff-space-2);
+  flex-wrap: wrap;
+}
+.duty,
+.warning,
+footer {
+  margin-inline: calc(-1 * var(--ff-space-4));
+  padding: var(--ff-space-3) var(--ff-space-4);
+  background: var(--ff-surface);
+}
+.active {
+  color: var(--ff-success);
+  background: var(--ff-status-completed-bg);
+}
+.warning {
+  color: var(--ff-text);
+  background: var(--ff-status-started-bg);
+}
+button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: var(--ff-space-12);
+  padding: var(--ff-space-2) var(--ff-space-4);
+  border: 1px solid;
+  border-radius: var(--ff-radius);
+  background: var(--ff-surface);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+article {
+  margin-block: var(--ff-space-3);
+  border: 1px solid var(--ff-border);
+  background: var(--ff-surface);
+  border-radius: var(--ff-radius-sheet);
+  padding: var(--ff-space-4);
+  scroll-margin-top: var(--ff-space-12);
+}
+.current {
+  border: 2px solid var(--ff-primary);
+}
+.priority {
+  display: block;
+  margin-top: var(--ff-space-2);
+  color: var(--ff-warning);
+}
+footer {
+  position: fixed;
+  inset-inline: 0;
+  max-width: 40rem;
+  margin-inline: auto;
+  bottom: 0;
+  padding-bottom: calc(var(--ff-space-4) + env(safe-area-inset-bottom));
+}
+footer button {
+  width: 100%;
+  background: var(--ff-primary);
+  color: var(--ff-surface);
+  min-height: calc(var(--ff-space-12) + var(--ff-space-2));
+}
+:host:has(footer) {
+  padding-bottom: calc(2 * var(--ff-space-12) + env(safe-area-inset-bottom));
+}
