@@ -1,3 +1,5 @@
+@use '../../../styles/stack-table' as *;
+
 .page {
   display: flex;
   flex-direction: column;
@@ -193,3 +195,5 @@
 .pager > .pager__btn + .pager__btn {
   margin-left: var(--ff-space-2);
 }
+
+@include stack-table;

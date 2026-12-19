@@ -14,7 +14,9 @@
         </svg>
       </button>
     }
-    <a routerLink="/" class="topbar__brand" aria-label="FieldForce home">FieldForce</a>
+    <a routerLink="/" class="topbar__brand" aria-label="FieldForce home">
+      <img src="brand/logo-dark.svg" alt="FieldForce" height="28" />
+    </a>
     @if (u) {
       <div class="topbar__user">
         <span class="topbar__avatar" aria-hidden="true">{{ initials(u.fullName) }}</span>

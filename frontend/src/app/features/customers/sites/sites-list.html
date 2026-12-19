@@ -54,9 +54,9 @@
           @for (site of result()?.items ?? []; track site.id) {
             <tr>
               <td class="table__name">{{ site.name }}</td>
-              <td>{{ site.address }}</td>
-              <td>{{ site.latitude | number: '1.4-4' }}</td>
-              <td>{{ site.longitude | number: '1.4-4' }}</td>
+              <td data-label="Address">{{ site.address }}</td>
+              <td data-label="Latitude">{{ site.latitude | number: '1.4-4' }}</td>
+              <td data-label="Longitude">{{ site.longitude | number: '1.4-4' }}</td>
               <td class="table__actions">
                 <a
                   class="action"

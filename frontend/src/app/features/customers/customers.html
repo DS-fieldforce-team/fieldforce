@@ -42,9 +42,9 @@
           @for (customer of result()?.items ?? []; track customer.id) {
             <tr>
               <td class="table__name">{{ customer.name }}</td>
-              <td>{{ customer.contactName }}</td>
-              <td>{{ customer.phone }}</td>
-              <td>{{ customer.email }}</td>
+              <td data-label="Contact">{{ customer.contactName }}</td>
+              <td data-label="Phone">{{ customer.phone }}</td>
+              <td data-label="Email">{{ customer.email }}</td>
               <td class="table__actions">
                 <a class="action" [routerLink]="['/customers', customer.id, 'sites']">Sites</a>
                 <button type="button" class="action action--edit" (click)="openEdit(customer)">
