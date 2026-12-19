@@ -1,9 +1,38 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { JobDetail } from './job-detail';
+import { Priority } from '../../core/api/models';
+import { AsyncState, StatusChip } from '../../shared';
+import { MyDayService } from './my-day.service';
 
-/** Empty My day page: its owner builds it inside this folder. */
+/** Field staff landing screen. */
 @Component({
   selector: 'app-my-day',
-  template: '<h1>My day</h1>',
+  imports: [JobDetail, DatePipe, AsyncState, StatusChip],
+  providers: [MyDayService],
+  templateUrl: './my-day.html',
+  styleUrl: './my-day.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MyDay {}
+export class MyDay {
+  protected readonly day = inject(MyDayService);
+  protected readonly high = Priority.High;
+  protected readonly offline = signal(!navigator.onLine);
+  protected readonly selected = signal<number | null>(null);
+
+  protected readonly detail = computed(() =>
+    this.day.jobs().find((job) => job.id === this.selected()),
+  );
+  @HostListener('window:online')
+  @HostListener('window:offline')
+  protected updateNetwork(): void {
+    this.offline.set(!navigator.onLine);
+  }
+}

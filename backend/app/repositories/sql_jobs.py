@@ -16,6 +16,7 @@ from app.repositories.base import (
     JobRecord,
     JobSiteDetail,
 )
+from app.repositories.db_values import time_from_db
 
 JOB_DETAIL_SELECT = """
     SELECT j.id, j.title, j.description, j.job_date, j.window_start, j.window_end,
@@ -338,8 +339,8 @@ def _job_record(row: Mapping[str, Any]) -> JobRecord:
             ),
         ),
         job_date=row["job_date"],
-        window_start=row["window_start"],
-        window_end=row["window_end"],
+        window_start=time_from_db(row["window_start"]),
+        window_end=time_from_db(row["window_end"]),
         priority=JobPriority(row["priority"]),
         assigned_to=assigned_to,
         status=JobStatus(row["status"]),

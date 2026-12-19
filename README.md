@@ -69,14 +69,15 @@ Reset everything (deletes all data): `docker compose down -v && docker compose u
 
 You need [uv](https://docs.astral.sh/uv/) (it downloads Python 3.12 itself) and Node 22 LTS. Do the Quick start `.env` step first.
 
-**Checks (no database needed).** These are the same commands CI runs:
+**Checks.** The same commands CI runs. Only the integration line needs Docker:
 ```bash
 cd backend
 uv sync
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy app
-uv run pytest            # about 20 s
+uv run pytest            # about 20 s; the integration tests are skipped
+uv run pytest tests/integration -m integration   # real MySQL in a throwaway container; Docker must be running
 
 cd ../frontend
 npm ci
@@ -145,6 +146,7 @@ docker-compose.prod.yml   server overrides, used only through deploy/ff.sh
 | [API contract](docs/api-contract.md) | Endpoints (live version: `/swagger`) |
 | [ADRs](docs/adr/) | Why we made each key decision (incl. ADR-0008: FastAPI, approved by the teacher) |
 | [Architecture diagram](docs/diagrams/architecture.png) | Containers, API layers, security and data flow |
+| [ERD](docs/diagrams/erd.png) · [Job state diagram](docs/diagrams/job-state.png) | The database as built, and every allowed job status change |
 | [Deployment runbook](docs/deployment-runbook.md) | Server setup, deploys, safety rules, rollback, stopping |
 | [Contributing](CONTRIBUTING.md) | Branches, commits, PRs, Definition of Done |
 | [Contribution statement](docs/CONTRIBUTIONS.md) | Who built what |

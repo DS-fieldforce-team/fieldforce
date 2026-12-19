@@ -5,9 +5,20 @@ import {
   RouterStateSnapshot,
   provideRouter,
 } from '@angular/router';
+import { Route } from '@angular/router';
 import { AuthService, CurrentUser, Role } from './auth.service';
 import { guestGuard, OFFICE_ROLES, roleGuard } from './guards';
 import { routes } from '../app.routes';
+
+/** Flatten the route tree so tests can look at leaf pages regardless of parent shells. */
+function flattenPages(all: Route[]): Route[] {
+  const result: Route[] = [];
+  for (const route of all) {
+    if (route.children) result.push(...flattenPages(route.children));
+    else if (route.loadComponent) result.push(route);
+  }
+  return result;
+}
 
 function user(role: Role): CurrentUser {
   return { id: 1, fullName: 'T', email: 't@x.test', role };
@@ -54,15 +65,17 @@ describe('guards', () => {
   });
 
   it('puts a guard on every page except the login page', () => {
-    const pages = routes.filter((route) => route.loadComponent);
+    const pages = flattenPages(routes);
     expect(pages.length).toBeGreaterThanOrEqual(8);
     for (const page of pages) {
+      if (page.path === 'login') continue;
       expect(page.canActivate?.length, `route "${page.path}" has no guard`).toBeGreaterThan(0);
     }
   });
 
   it('opens users only to Admin and My day only to FieldStaff', () => {
-    const guardFor = (path: string) => routes.find((route) => route.path === path)!.canActivate![0];
+    const guardFor = (path: string) =>
+      flattenPages(routes).find((route) => route.path === path)!.canActivate![0];
     auth.user.set(user('Planner'));
     expect(
       where(TestBed.runInInjectionContext(() => (guardFor('users') as never as () => unknown)())),

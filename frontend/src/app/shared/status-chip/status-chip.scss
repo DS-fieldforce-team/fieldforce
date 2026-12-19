@@ -1,0 +1,59 @@
+// §5.2 Pill, 24 px tall (28 px on phone), icon + label, colours from §2.2.
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ff-space-1);
+  border-radius: var(--ff-radius-chip);
+  padding: 0 var(--ff-space-2);
+  font-size: var(--ff-font-label);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.chip--md {
+  height: 24px;
+}
+.chip--sm {
+  height: 20px;
+  padding: 0 var(--ff-space-1) 0 var(--ff-space-2);
+  font-size: var(--ff-font-caption);
+}
+
+@media (max-width: 599px) {
+  .chip--md {
+    height: 28px;
+  }
+}
+
+.chip__icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+.chip--sm .chip__icon {
+  width: 14px;
+  height: 14px;
+}
+
+.chip--created {
+  color: var(--ff-status-created-fg);
+  background: var(--ff-status-created-bg);
+}
+.chip--assigned {
+  color: var(--ff-status-assigned-fg);
+  background: var(--ff-status-assigned-bg);
+}
+.chip--started {
+  color: var(--ff-status-started-fg);
+  background: var(--ff-status-started-bg);
+}
+.chip--completed {
+  color: var(--ff-status-completed-fg);
+  background: var(--ff-status-completed-bg);
+}
+.chip--failed {
+  color: var(--ff-status-failed-fg);
+  background: var(--ff-status-failed-bg);
+}
