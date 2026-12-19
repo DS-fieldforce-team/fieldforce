@@ -7,7 +7,7 @@ import {
 } from '@angular/router';
 import { Route } from '@angular/router';
 import { AuthService, CurrentUser, Role } from './auth.service';
-import { guestGuard, OFFICE_ROLES, roleGuard } from './guards';
+import { guestGuard, homeGuard, OFFICE_ROLES, roleGuard } from './guards';
 import { routes } from '../app.routes';
 
 /** Flatten the route tree so tests can look at leaf pages regardless of parent shells. */
@@ -62,6 +62,14 @@ describe('guards', () => {
     expect(where(run(guestGuard))).toBe('/field/today');
     auth.user.set(null);
     expect(run(guestGuard)).toBe(true);
+  });
+
+  it('sends the bare address to the login page, or to the role start page', () => {
+    expect(where(run(homeGuard))).toBe('/login');
+    auth.user.set(user('Planner'));
+    expect(where(run(homeGuard))).toBe('/dashboard');
+    auth.user.set(user('FieldStaff'));
+    expect(where(run(homeGuard))).toBe('/field/today');
   });
 
   it('puts a guard on every page except the login page', () => {

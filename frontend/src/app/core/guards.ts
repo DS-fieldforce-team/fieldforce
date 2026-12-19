@@ -21,4 +21,10 @@ export const guestGuard: CanActivateFn = () => {
   return user === null ? true : inject(Router).parseUrl(landingFor(user.role));
 };
 
+/** The bare address: send people to their own start page, or to the login page. */
+export const homeGuard: CanActivateFn = () => {
+  const user = inject(AuthService).user();
+  return inject(Router).parseUrl(user === null ? '/login' : landingFor(user.role));
+};
+
 export const OFFICE_ROLES: Role[] = ['Admin', 'Planner'];

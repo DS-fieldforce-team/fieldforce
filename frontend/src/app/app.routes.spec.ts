@@ -24,6 +24,7 @@ describe('routes', () => {
     const shellRoute = routes.find((r) => r.path === '' && r.children);
     expect(shellRoute).toBeTruthy();
     const paths = shellRoute!.children!.map((c) => c.path);
+    expect(paths).toContain('');
     expect(paths).toContain('dashboard');
     expect(paths).toContain('customers');
     expect(paths).toContain('users');
