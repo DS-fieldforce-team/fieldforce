@@ -558,3 +558,56 @@ class DutyRepository(Protocol):
 
     async def end_duty(self, user_id: int) -> DutyStatus:
         """Close the user's open session, if any."""
+        ...
+
+
+class PositionUser(BaseModel):
+    """The field worker a position belongs to."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    full_name: str
+
+
+class PositionJob(BaseModel):
+    """The job a field worker has started."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    title: str
+
+
+class CurrentPosition(BaseModel):
+    """The latest ping of an on-duty worker; recorded_at is a UTC time without a zone."""
+
+    model_config = ConfigDict(frozen=True)
+
+    user: PositionUser
+    latitude: float
+    longitude: float
+    recorded_at: datetime
+    current_job: PositionJob | None
+
+
+class LocationRepository(Protocol):
+    """Queries and writes for location pings."""
+
+    async def add_ping(
+        self,
+        user_id: int,
+        latitude: float,
+        longitude: float,
+        accuracy_m: float | None,
+        recorded_at: datetime,
+    ) -> bool:
+        """Store the ping if the user has an open duty session; False, storing nothing, if not.
+
+        `recorded_at` is UTC without a zone.
+        """
+        ...
+
+    async def list_current_positions(self) -> list[CurrentPosition]:
+        """Return the latest ping of every on-duty worker, with the job they have started."""
+        ...

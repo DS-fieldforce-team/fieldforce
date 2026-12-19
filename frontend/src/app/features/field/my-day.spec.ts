@@ -3,9 +3,11 @@ import { NEVER, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { JobsApi } from '../../core/api/jobs.api';
 import { DutyApi } from '../../core/api/duty.api';
+import { LocationsApi } from '../../core/api/locations.api';
 import { buildSeed } from '../../core/api/mock/mock-data';
 import { JobStatus } from '../../core/api/models';
 import { ConfirmDialogService, SnackbarService } from '../../shared';
+import { installFakeGeolocation } from './fake-geolocation';
 import { MyDay } from './my-day';
 
 describe('My day', () => {
@@ -14,8 +16,10 @@ describe('My day', () => {
   const jobs = { fail: vi.fn(), getMine: vi.fn(), start: vi.fn() };
   const duty = { me: vi.fn(), start: vi.fn(), end: vi.fn() };
   const toast = { success: vi.fn(), error: vi.fn() };
+  let geo: ReturnType<typeof installFakeGeolocation>;
   beforeEach(() => {
     vi.resetAllMocks();
+    geo = installFakeGeolocation();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 19, 0, 15));
     vi.stubGlobal('isSecureContext', true);
@@ -26,11 +30,14 @@ describe('My day', () => {
         { provide: ConfirmDialogService, useValue: { ask } },
         { provide: JobsApi, useValue: jobs },
         { provide: DutyApi, useValue: duty },
+        { provide: LocationsApi, useValue: { post: vi.fn(() => of(undefined)) } },
         { provide: SnackbarService, useValue: toast },
       ],
     });
   });
   afterEach(() => {
+    TestBed.resetTestingModule(); // destroys the page while the fake geolocation still exists
+    geo.remove();
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
@@ -132,5 +139,30 @@ describe('My day', () => {
     fixture.detectChanges();
     expect(page.textContent).toContain(assigned.title);
     expect(page.querySelector('footer')).toBeNull();
+  });
+
+  it('shares the location while on duty and stops when the page is left', () => {
+    const { fixture, page } = render();
+    expect(page.textContent).toContain('ON DUTY — location shared');
+    expect(geo.watchesStarted).toBe(1);
+    fixture.destroy();
+    expect(geo.clearedWatchIds).toHaveLength(1);
+  });
+
+  it('keeps sharing the location while a job is open', () => {
+    const { fixture, page } = render();
+    page.querySelector<HTMLButtonElement>('h2 button')!.click();
+    fixture.detectChanges();
+    expect(page.querySelector('app-job-detail')).not.toBeNull();
+    expect(page.textContent).toContain('ON DUTY — location shared');
+    expect(geo.watchesStarted).toBe(1);
+    expect(geo.clearedWatchIds).toEqual([]);
+  });
+
+  it('never watches the location while off duty', () => {
+    duty.me.mockReturnValue(of({ onDuty: false }));
+    const { page } = render();
+    expect(page.textContent).not.toContain('ON DUTY');
+    expect(geo.watchesStarted).toBe(0);
   });
 });

@@ -13,4 +13,5 @@ Read in this order:
 8. [Security test plan](security-test-plan.md) — every protection and the test that proves it
 8b. [UI/UX design system](ui-design-system.md) — colours, type, components, mobile rules (+ mockups link)
 9. [Demo script & test plan](demo-script.md)
+9b. [Live demo backup](demo-backup.md) — lead laptop with Compose + Funnel: checklist, phone test, fallbacks, reset
 10. [Contribution statement](CONTRIBUTIONS.md) — **submitted deliverable**

@@ -13,6 +13,7 @@ from app.api.routes import (
     duty,
     health,
     jobs,
+    locations,
     reports,
     sites,
     users,
@@ -74,6 +75,7 @@ def create_app() -> FastAPI:
     app.include_router(jobs.router, prefix="/api")
     app.include_router(reports.router, prefix="/api")
     app.include_router(duty.router, prefix="/api")
+    app.include_router(locations.router, prefix="/api")
     app.include_router(users.router, prefix="/api")
     app.include_router(dashboard.router, prefix="/api")
     if settings.app_env == "development":
