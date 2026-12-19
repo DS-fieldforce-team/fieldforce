@@ -98,6 +98,8 @@ Every status action returns `{ id, status, failureReason }`. Errors: `403 FORBID
 **Retries (`clientRequestId`).** `start`, `complete` and `fail` accept an optional `clientRequestId` (a UUID; anything else is `400 VALIDATION_FAILED`). Send a new one for each action and send the same one again when you retry it. A repeat of an action that already worked returns `200` with the first answer and changes nothing, so a lost reply never shows as an error. The same id on a different request (another job, another action, another worker, or another `reason`) is `422 IDEMPOTENCY_KEY_REUSED` and changes nothing. Without an id a repeat is a normal `409 INVALID_TRANSITION`.
 
 ## Reports
+
+For a Started job send `notes` (1–10000 characters), repeated `photos[]`, a PNG `signature` (also ≤5 MB) and a UUID `clientRequestId`. The upload returns the same body as GET. A new submission on an existing report or inactive job returns 409. Reusing a key across jobs returns 422. Treat file URLs as opaque, including `signature-{id}`. Another worker’s report or file returns 404. Images are re-encoded and limited to 25 megapixels.
 | Method | Path | Roles | Notes |
 |---|---|---|---|
 | POST | `/jobs/{id}/report` | F(own) | `multipart/form-data`: `notes`, `photos[]` (1–5, ≤5 MB, jpeg/png), `signature` (png), `clientRequestId` → 201; duplicate `clientRequestId` → 200 with the existing report |
