@@ -12,7 +12,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { debounceTime, distinctUntilChanged, firstValueFrom } from 'rxjs';
-import { JobDto, JobStatus, UserDto } from '../../core/api/models';
+import { JobDto, JobStatus, UserRef } from '../../core/api/models';
 import { JobsApi, JobsQuery } from '../../core/api/jobs.api';
 import { PagedResult } from '../../core/api/paged';
 import { UsersApi } from '../../core/api/users.api';
@@ -62,7 +62,7 @@ export class Jobs {
 
   protected readonly result = signal<PagedResult<JobDto> | null>(null);
   protected readonly state = signal<AsyncStateValue>('loading');
-  protected readonly staff = signal<UserDto[]>([]);
+  protected readonly staff = signal<UserRef[]>([]);
 
   protected readonly searchControl = new FormControl('', { nonNullable: true });
 
@@ -161,6 +161,16 @@ export class Jobs {
     try {
       const page = await firstValueFrom(this.users.list({ pageSize: 100 }));
       this.staff.set(page.items.filter((u) => u.isActive && u.role === 'FieldStaff'));
+      return;
+    } catch {
+      /* /users is Admin only: a Planner gets 403, so read the staff from the schedule */
+    }
+    try {
+      const today = rangeFromPreset('today');
+      const schedule = await firstValueFrom(
+        this.api.getSchedule({ from: today.from ?? '', to: today.to ?? '' }),
+      );
+      this.staff.set(schedule.staff.map((row) => row.user));
     } catch {
       /* staff dropdown will be empty; filter still works by Unassigned / All */
     }

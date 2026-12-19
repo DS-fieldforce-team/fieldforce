@@ -1,13 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { CustomersApi } from '../customers.api';
-import { provideApis } from '../api.providers';
+import { MockCustomersApi } from './mock-customers.api';
 
 describe('MockCustomersApi', () => {
   let api: CustomersApi;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideApis()] });
+    TestBed.configureTestingModule({
+      providers: [{ provide: CustomersApi, useClass: MockCustomersApi }],
+    });
     api = TestBed.inject(CustomersApi);
   });
 
