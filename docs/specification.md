@@ -1,13 +1,13 @@
 # System Specification — FieldForce
 
 > Submitted deliverable for DI-322 Project 3. Covers what the handout requires: scope and out-of-scope, the data model and job state diagram, the screen list with wireframes, the privacy answer, the other open problems, and what we would build next.
-> Version 0.1 — 13 Dec 2026. Update this file in the same PR as any change in behaviour.
+> Implementation review — 19 Dec 2026. Update this file in the same PR as any change in behaviour.
 
 ---
 
 ## 1. What the system does
 
-FieldForce lets an office **plan** jobs for field staff, lets staff **carry out and record** those jobs on their phones, and lets the office **watch** progress live. A job belongs to one staff member on one date.
+FieldForce lets an office **plan** jobs for field staff, lets staff **carry out and record** those jobs on their phones, and lets the office **watch** progress live. A job has one date and at most one assignee. It can stay unassigned until a planner allocates it.
 
 ## 2. Users and roles
 
@@ -17,9 +17,23 @@ FieldForce lets an office **plan** jobs for field staff, lets staff **carry out 
 | **Planner** | Web | Manage customers, sites, jobs; assign; see schedule, map, dashboard | Manage users; record reports |
 | **FieldStaff** | Phone (responsive web) | See **own** jobs; start/complete/fail own jobs; submit reports; go on/off duty | See other staff's jobs or locations; any planning |
 
-Roles are enforced on the server for every endpoint (FastAPI dependencies `get_current_user` + `require_role(...)` on every route, plus ownership checks on field endpoints). The role is read from the database on every request, so a role change or deactivation takes effect immediately. Login sets the token in an HttpOnly cookie with CSRF protection (ADR-0003).
+Protected endpoints check the current user and apply role or ownership rules. Login, health checks and the development token exchange are public. The role is read from the database on every request, so a role change or deactivation takes effect immediately. Login sets the token in an HttpOnly cookie with CSRF protection (ADR-0003).
 
 ## 3. Scope
+
+**Implementation status on 19 December**
+
+The scope below describes the target. The following differences affect what can be demonstrated from this revision.
+
+| Area | Delivered behavior | Reason for the difference |
+|---|---|---|
+| Sign-in, dashboard, map | Sign-in, counters, attention list and location updates use the API. The map polls while visible. | Polling keeps the browser and server simple for this release. |
+| Office jobs, customers and sites | The office job list and customer/site screens use the shared mock providers. Title search filters the loaded page. Changes made with a mock disappear on refresh. | The team built the screens against the agreed contract while the corresponding HTTP adapters were pending. The jobs list endpoint has no title search parameter. |
+| Schedule and administration | Schedule and Users currently have placeholder routes. The planner job form and detail timeline are design targets. The corresponding API operations can be exercised in Swagger. | Server work landed before the remaining office screens. Use a seeded assignment or create one through the API for a field demo. |
+| Field jobs | My day, details, failure, reports and pending uploads share the guarded `/field/today` route. Jobs and duty use the field HTTP service. | One parent view keeps the duty and location watch alive when switching between tasks. A worker sees only jobs returned by `/api/jobs/mine`. The office mock cannot create a real assignment. |
+| Field date | The phone requests its local calendar date. The server checks the business date on start. | The pilot assumes devices use Asia/Karachi. A phone set to another time zone can select a different date near midnight. |
+
+**Deployment boundary.** Local Compose serves the web app on localhost. Phones need the team's HTTPS endpoint for secure cookies, camera access and GPS. The deployment checklist in [the security test plan](security-test-plan.md) tracks header and browser checks separately because a production build alone cannot verify the deployed proxy.
 
 **In scope**
 - Login with role-based landing page
@@ -41,10 +55,10 @@ Skills matching, route optimisation, billing, multi-tenant companies, push notif
 
 1. Single company, single time zone (Asia/Karachi). All timestamps stored in **UTC**.
 2. Staff use a modern mobile browser with GPS and camera, served over **HTTPS** (required by browsers for both).
-3. "Today's jobs in the order they should be done" = ordered by **time window start, then priority** (no route optimisation).
+3. "Today's jobs in the order they should be done" = ordered by **window start, then Urgent, High, Normal, Low, then job ID**. The ID breaks ties so repeated requests show the same order.
 4. A job is **overdue** when its window end has passed and it is not `Completed` or `Failed`.
 5. Photos ≤ 5 MB each, max 5 per report, JPEG/PNG only; signature is a PNG.
-6. Location pings are sent every **30 seconds** while on duty.
+6. While on duty, the phone sends a position at most once every **30 seconds**, subject to permission and available readings.
 
 ## 5. Data model
 
@@ -59,6 +73,8 @@ erDiagram
     CUSTOMERS ||--o{ SITES : owns
     SITES ||--o{ JOBS : "location of"
     JOBS ||--o{ JOB_STATUS_HISTORY : has
+    JOBS ||--o{ JOB_ACTION_REQUESTS : records
+    USERS ||--o{ JOB_ACTION_REQUESTS : requests
     JOBS ||--o| JOB_REPORTS : has
     JOB_REPORTS ||--o{ JOB_REPORT_PHOTOS : has
 
@@ -109,6 +125,15 @@ erDiagram
         int changed_by FK
         datetime changed_at
         varchar note
+    }
+    JOB_ACTION_REQUESTS {
+        char client_request_id PK
+        int user_id FK
+        int job_id FK
+        enum action
+        enum result_status
+        varchar failure_reason
+        datetime created_at
     }
     JOB_REPORTS {
         int id PK
@@ -186,6 +211,14 @@ Any other transition returns **409 Conflict** with `{ code: "INVALID_TRANSITION"
 ## 7. Screens
 
 ### 7.1 Screen list
+
+The wireframes and screen list identify the intended flows. Section 3 records which screens are connected.
+
+**Field workflow.** The worker opens a job by tapping its title or View current job. Only an assigned job may start. The phone also blocks a second start while a job is in progress. Mark as failed requires a category, at least five trimmed characters of detail and confirmation. The combined reason may contain up to 500 characters.
+
+To complete a started job, the worker enters notes, takes or selects one to five photos and draws the customer's signature. The phone reduces each photo to at most 1600 pixels on the longest edge. The server verifies the actual format, limits each file to 5 MB and 25 megapixels, and re-encodes it under a generated name. This keeps client filenames out of storage paths. Photos and signatures require authentication. An unrelated worker receives 404 for private report data and 403 for job details or history.
+
+Submission stores the report before requesting completion. The two calls use separate IDs so a dropped reply can be retried without creating another report or status event.
 
 | # | Screen | Role | Purpose |
 |---|---|---|---|
@@ -272,7 +305,7 @@ Low-fidelity sketches below. High-fidelity mockups of the main screens: [FieldFo
 
 ### 7.3 Interface rules (from the brief)
 
-- Every data screen has **loading** (skeleton), **empty** (message + action), **failed** (message + Retry) states — implemented once as a shared `<app-async-state>` component.
+- The design calls for every data screen to have **loading** (skeleton), **empty** (message + action), **failed** (message + Retry) states — implemented once as a shared `<app-async-state>` component.
 - Every delete/deactivate/fail action opens a **confirm dialog**.
 - Every save shows a **snackbar** "Saved".
 - Forms validate on the client; server `400` errors are mapped to fields by name (`errors.title[0]` → title field).
@@ -303,13 +336,14 @@ Low-fidelity sketches below. High-fidelity mockups of the main screens: [FieldFo
   1. **Client:** the browser only watches location while the duty toggle is ON; going off duty stops `watchPosition`.
   2. **Server:** `POST /locations` returns `403 NOT_ON_DUTY` if the user has no open duty session — a buggy or malicious client cannot store pings.
   3. **Auto-close:** the background job `close_stale_duty_sessions` (every 5 minutes) closes an open duty session **12 hours** (`DUTY_AUTOCLOSE_HOURS`) after it started, or at the next **midnight in the business time zone (Asia/Karachi)** after it started, whichever comes first. A session started at 23:50 therefore ends at 00:00. This means **a night shift ends at midnight**: the worker must start duty again to be tracked after it. `ended_at` is set to that deadline, not to the time the job ran, and the session is never deleted. After it closes, the server refuses pings (layer 2), so forgetting to go off duty does not mean tracking all weekend.
-- The staff member always sees a clear **"ON DUTY — location shared"** banner.
+- The duty banner distinguishes active sharing from unavailable or blocked positioning so that a worker can see when an on-duty session has no GPS updates.
 
 ### 9.2 Offline
 
-- The field app is a **PWA**: the app shell is cached by a Service Worker, so it opens without signal.
+- The production service worker prefetches the app shell on the first successful visit. On a fresh offline launch the phone shows a reconnect screen. It must verify the session online before showing private jobs. API responses stay outside the service worker cache.
+- A worker who already has an open schedule can queue a start, failure or signed report. Duty changes require a connection because the server controls the tracking session. One pending change per job prevents contradictory submissions. A report and its follow-up completion share a single pending row to preserve their order.
 - Status changes and reports that fail with a network error are put in an **IndexedDB outbox** and shown on screen F5 and as a banner ("1 pending").
-- The outbox retries when the browser fires `online` and every 30 s with back-off.
+- The signed-in field view checks its worker-specific queue on entry, retries on reconnect and checks every 30 seconds. Repeated failures increase the delay up to 16 minutes. Try sending now skips that delay. Closing the browser suspends retries until the field view reopens.
 - Every queued request carries a **`clientRequestId` (UUID)**; the server stores it and ignores duplicates, so a retry never creates a second report. A repeated start/complete/fail returns the first answer instead of an error.
 - Photos are stored compressed (max 1600 px) in IndexedDB until sent.
 - If a queued action is rejected (e.g. 409 because the planner reassigned the job meanwhile), it is moved to "needs attention" with the server's message — never silently dropped.
@@ -317,8 +351,8 @@ Low-fidelity sketches below. High-fidelity mockups of the main screens: [FieldFo
 ### 9.3 Two planners, one job
 
 - Every job has a `version` integer. The edit form loads it; every update/assign sends it back (`If-Match`-style field `version`).
-- SQL: `UPDATE jobs SET …, version = version + 1 WHERE id = @id AND version = @version`. If 0 rows are affected, the API returns **409 `CONCURRENT_MODIFICATION`** with the job's current state (`status`, `assignedTo`, `version` and the last change: who, when, note).
-- The UI shows: *"Hira's assignment changed this job 2 minutes ago. Reload to see the latest version."* with a **Reload** button. **First write wins; the second planner decides deliberately.**
+- SQL: `UPDATE jobs SET …, version = version + 1 WHERE id = :id AND version = :version`. If 0 rows are affected, the API returns **409 `CONCURRENT_MODIFICATION`** with the job's current state (`status`, `assignedTo`, `version` and the last change: who, when, note).
+- The planned conflict view shows: *"Hira's assignment changed this job 2 minutes ago. Reload to see the latest version."* with a **Reload** button. **First write wins; the second planner decides deliberately.**
 
 ## 10. What we would build next, with another month
 
