@@ -1,3 +1,5 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI
@@ -6,6 +8,7 @@ from fastapi.openapi.utils import get_openapi
 from app.api.routes import (
     auth,
     customers,
+    dashboard,
     dev_auth,
     duty,
     health,
@@ -20,6 +23,7 @@ from app.core.errors import register_error_handlers
 from app.core.logging import CorrelationIdMiddleware, configure_logging
 from app.core.rate_limit import limiter
 from app.schemas.problem_details import ProblemDetails
+from app.workers.scheduler import build_scheduler
 
 OPENAPI_TAGS = [
     {"name": "auth", "description": "Login, logout, and the current session."},
@@ -28,8 +32,20 @@ OPENAPI_TAGS = [
     {"name": "customers", "description": "Customer records."},
     {"name": "sites", "description": "Customer sites."},
     {"name": "jobs", "description": "Job planning, field actions, and status history."},
+    {"name": "dashboard", "description": "Planner dashboard counters and attention list."},
     {"name": "health", "description": "Process liveness and dependency readiness."},
 ]
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Run the background jobs (duty auto-close, ping retention) while the API is up."""
+    scheduler = build_scheduler(get_settings())
+    scheduler.start()
+    try:
+        yield
+    finally:
+        scheduler.shutdown(wait=False)
 
 
 def create_app() -> FastAPI:
@@ -37,6 +53,7 @@ def create_app() -> FastAPI:
     settings = get_settings()  # fail fast on missing or unsafe configuration
     configure_logging(settings.app_env)
     app = FastAPI(
+        lifespan=lifespan,
         title="FieldForce API",
         version="0.1.0",
         description=(
@@ -60,6 +77,7 @@ def create_app() -> FastAPI:
     app.include_router(duty.router, prefix="/api")
     app.include_router(locations.router, prefix="/api")
     app.include_router(users.router, prefix="/api")
+    app.include_router(dashboard.router, prefix="/api")
     if settings.app_env == "development":
         app.include_router(dev_auth.router, prefix="/api")
 

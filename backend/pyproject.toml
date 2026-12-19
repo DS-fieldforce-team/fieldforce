@@ -64,3 +64,7 @@ markers = ["integration: tests requiring a real Docker-backed MySQL database"]
 
 [tool.mypy]
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["apscheduler.*"]
+ignore_missing_imports = true  # APScheduler 3 ships no type information

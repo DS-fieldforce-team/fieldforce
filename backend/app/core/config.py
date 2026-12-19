@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PLACEHOLDER_SECRET = "replace-with-at-least-32-random-characters"  # noqa: S105 - the value we reject
@@ -19,8 +19,11 @@ class Settings(BaseSettings):
     jwt_expiry_hours: int = 8
     cookie_secure: bool = True
     uploads_path: str = "/data/uploads"
-    ping_retention_days: int = 30
-    duty_autoclose_hours: int = 12
+    ping_retention_days: int = Field(default=30, gt=0)
+    duty_autoclose_hours: int = Field(default=12, gt=0)
+    duty_autoclose_interval_minutes: int = Field(default=5, gt=0)
+    ping_retention_interval_hours: int = Field(default=24, gt=0)
+    ping_retention_batch_size: int = Field(default=1000, gt=0)
     app_env: Literal["development", "production"] = "production"  # unset means safe
 
     @field_validator("jwt_secret")
