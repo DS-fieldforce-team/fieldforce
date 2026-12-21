@@ -1,0 +1,123 @@
+<section class="page">
+  <header class="page__header">
+    <h1 class="page__title">Users</h1>
+    <button type="button" class="page__primary" (click)="openCreate()">+ New user</button>
+  </header>
+
+  <div class="page__filters">
+    <label class="page__search">
+      <span class="visually-hidden">Search users</span>
+      <input
+        type="search"
+        class="page__search-input"
+        placeholder="Search by name or email"
+        autocomplete="off"
+        [formControl]="searchControl"
+      />
+    </label>
+
+    <label class="page__filter">
+      <span class="visually-hidden">Role</span>
+      <select
+        class="page__search-input"
+        [value]="role()"
+        (change)="onRoleChange($any($event.target).value)"
+      >
+        <option value="">All roles</option>
+        @for (r of roles; track r) {
+          <option [value]="r">{{ r }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="page__filter">
+      <span class="visually-hidden">Status</span>
+      <select
+        class="page__search-input"
+        [value]="active()"
+        (change)="onActiveChange($any($event.target).value)"
+      >
+        <option value="all">All statuses</option>
+        <option value="active">Active</option>
+        <option value="deactivated">Deactivated</option>
+      </select>
+    </label>
+  </div>
+
+  <app-async-state
+    [state]="state()"
+    emptyMessage="No users match your search."
+    errorMessage="Could not load users."
+    (retry)="retry()"
+  >
+    <button empty-action type="button" class="page__primary" (click)="openCreate()">
+      + New user
+    </button>
+
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Email</th>
+            <th scope="col">Role</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="table__actions"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of result()?.items ?? []; track user.id) {
+            <tr [class.table__row--inactive]="!user.isActive">
+              <td class="table__name">{{ user.fullName }}</td>
+              <td data-label="Email">{{ user.email }}</td>
+              <td data-label="Role">{{ user.role }}</td>
+              <td data-label="Status">
+                {{ user.isActive ? 'Active' : 'Deactivated' }}
+              </td>
+              <td class="table__actions">
+                <button type="button" class="action action--edit" (click)="openEdit(user)">
+                  Edit
+                </button>
+                <button type="button" class="action" (click)="resetPassword(user)">
+                  Reset password
+                </button>
+                <button
+                  type="button"
+                  class="action"
+                  [class.action--delete]="user.isActive"
+                  (click)="askDeactivate(user)"
+                >
+                  {{ user.isActive ? 'Deactivate' : 'Reactivate' }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (result()) {
+      <nav class="pager" aria-label="Pagination">
+        <button
+          type="button"
+          class="pager__btn"
+          (click)="prevPage()"
+          [disabled]="result()!.page <= 1"
+        >
+          Previous
+        </button>
+        <span class="pager__status" aria-live="polite">
+          Page {{ result()!.page }} of {{ totalPages() }} · {{ result()!.totalCount }} total
+        </span>
+        <button
+          type="button"
+          class="pager__btn"
+          (click)="nextPage()"
+          [disabled]="result()!.page >= totalPages()"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  </app-async-state>
+</section>
