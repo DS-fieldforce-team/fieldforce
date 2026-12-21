@@ -4,6 +4,11 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-22
+### Fixed
+- Planners now see a completed job's report (notes, photos, signature): the job detail page was reading a built-in fake instead of the server.
+- Referrer policy now sends the site origin, so OpenStreetMap map tiles are not refused.
+
 ## [1.0.2] - 2026-12-22
 ### Added
 - The login page shows the running release version.
