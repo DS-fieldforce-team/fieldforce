@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { JobsApi } from '../../core/api/jobs.api';
 import { JobDto, JobStatus, Priority, ScheduleDto, UserRef } from '../../core/api/models';
 import { UsersApi } from '../../core/api/users.api';
@@ -48,8 +48,10 @@ function setup(
     schedule?: ScheduleDto;
     scheduleError?: boolean;
     assignResult?: number | null;
+    queryParams?: Record<string, string>;
   } = {},
 ) {
+  const queryParamMap = new BehaviorSubject(convertToParamMap(opts.queryParams ?? {}));
   const jobs = {
     list: vi.fn(),
     getSchedule: vi
@@ -96,6 +98,10 @@ function setup(
       { provide: UsersApi, useValue: users },
       { provide: SnackbarService, useValue: snack },
       { provide: AssignDialogService, useValue: assign },
+      {
+        provide: ActivatedRoute,
+        useValue: { queryParamMap: queryParamMap.asObservable() },
+      },
     ],
   });
   const fixture = TestBed.createComponent(Schedule);
@@ -204,6 +210,53 @@ describe('Schedule', () => {
     await settle(fixture);
     const comp = fixture.componentInstance as unknown as { state: () => string };
     expect(comp.state()).toBe('error');
+  });
+
+  it('view=week fetches a Mon–Sun range from getSchedule', async () => {
+    const { fixture, jobs } = setup({
+      queryParams: { view: 'week', date: '2026-12-16' },
+    });
+    await settle(fixture);
+    expect(jobs.getSchedule).toHaveBeenCalledWith({ from: '2026-12-14', to: '2026-12-20' });
+  });
+
+  it('Prev in week view shifts the URL by seven days', async () => {
+    const { fixture, router } = setup({ queryParams: { view: 'week', date: '2026-12-16' } });
+    await settle(fixture);
+    const spy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const comp = fixture.componentInstance as unknown as Harness;
+    comp.shift(-1);
+    const extras = spy.mock.calls[0][1] as { queryParams: { date?: string } };
+    expect(extras.queryParams.date).toBe('2026-12-09'); // 2026-12-16 minus 7
+  });
+
+  it('weekRows buckets jobs into their day column', async () => {
+    const user: UserRef = { id: 7, fullName: 'Usman Ali' };
+    const { fixture } = setup({
+      queryParams: { view: 'week', date: '2026-12-14' },
+      schedule: schedule(
+        [],
+        [
+          {
+            user,
+            jobs: [
+              job({ id: 1, assignedTo: user, jobDate: '2026-12-15' }),
+              job({ id: 2, assignedTo: user, jobDate: '2026-12-17' }),
+              job({ id: 3, assignedTo: user, jobDate: '2026-12-17' }),
+            ],
+          },
+        ],
+      ),
+    });
+    await settle(fixture);
+    const comp = fixture.componentInstance as unknown as {
+      weekRows: () => { cells: { day: { iso: string }; pills: unknown[] }[] }[];
+    };
+    const row = comp.weekRows()[0];
+    const byDay = Object.fromEntries(row.cells.map((c) => [c.day.iso, c.pills.length]));
+    expect(byDay['2026-12-15']).toBe(1);
+    expect(byDay['2026-12-17']).toBe(2);
+    expect(byDay['2026-12-14']).toBe(0);
   });
 
   it('setView flips the URL between day and week', async () => {

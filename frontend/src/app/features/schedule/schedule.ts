@@ -27,9 +27,16 @@ import {
   parseView,
   pillLabel,
   pillPosition,
-  shiftDate,
   todayIso,
 } from './schedule.helpers';
+import {
+  formatDayShort,
+  formatWeekLabel,
+  groupByDay,
+  isWeekend,
+  shiftByView,
+  weekRange,
+} from './week.helpers';
 
 interface PillVM {
   job: JobDto;
@@ -39,7 +46,20 @@ interface PillVM {
   overdue: boolean;
 }
 
-/** S4 Schedule — docs/diagrams/wireframes/05-schedule-day.png. Admin + Planner. */
+interface WeekDay {
+  iso: string;
+  label: string;
+  weekend: boolean;
+}
+
+interface WeekRowVM {
+  user: UserRef | null;
+  initials: string;
+  isUnassigned: boolean;
+  cells: { day: WeekDay; pills: PillVM[] }[];
+}
+
+/** S4 Schedule — docs/diagrams/wireframes/05-schedule-day.png and 06-schedule-week.png. */
 @Component({
   selector: 'app-schedule',
   imports: [AsyncState, RouterLink],
@@ -60,6 +80,21 @@ export class Schedule {
   protected readonly date = computed(() => this.queryParams().get('date') ?? todayIso());
   protected readonly view = computed<ScheduleView>(() => parseView(this.queryParams().get('view')));
   protected readonly dayLabel = computed(() => formatDayLabel(this.date()));
+  protected readonly weekMeta = computed(() => weekRange(this.date()));
+  protected readonly weekLabel = computed(() => {
+    const r = this.weekMeta();
+    return formatWeekLabel(r.from, r.to);
+  });
+  protected readonly headerLabel = computed(() =>
+    this.view() === 'week' ? this.weekLabel() : this.dayLabel(),
+  );
+  protected readonly weekDays = computed<WeekDay[]>(() =>
+    this.weekMeta().days.map((iso) => ({
+      iso,
+      label: formatDayShort(iso),
+      weekend: isWeekend(iso),
+    })),
+  );
 
   protected readonly schedule = signal<ScheduleDto | null>(null);
   protected readonly state = signal<AsyncStateValue>('loading');
@@ -80,15 +115,51 @@ export class Schedule {
     })),
   );
 
+  /** Week-view model: unassigned on top (only if any), then one row per staff. */
+  protected readonly weekRows = computed<WeekRowVM[]>(() => {
+    const rows: WeekRowVM[] = [];
+    const days = this.weekDays();
+    const sch = this.schedule();
+    if (!sch) return rows;
+    if (sch.unassigned.length > 0) {
+      const grouped = groupByDay(
+        sch.unassigned,
+        days.map((d) => d.iso),
+      );
+      rows.push({
+        user: null,
+        initials: '',
+        isUnassigned: true,
+        cells: days.map((day) => ({ day, pills: grouped[day.iso].map((j) => this.toPill(j)) })),
+      });
+    }
+    for (const staffRow of sch.staff) {
+      const grouped = groupByDay(
+        staffRow.jobs,
+        days.map((d) => d.iso),
+      );
+      rows.push({
+        user: staffRow.user,
+        initials: initials(staffRow.user.fullName),
+        isUnassigned: false,
+        cells: days.map((day) => ({ day, pills: grouped[day.iso].map((j) => this.toPill(j)) })),
+      });
+    }
+    return rows;
+  });
+
+  protected readonly unassignedCount = computed(() => this.schedule()?.unassigned.length ?? 0);
+
   constructor() {
     effect(() => {
       const d = this.date();
-      untracked(() => void this.load(d));
+      const v = this.view();
+      untracked(() => void this.load(d, v));
     });
   }
 
-  protected shift(days: number): void {
-    this.setDate(shiftDate(this.date(), days));
+  protected shift(direction: 1 | -1): void {
+    this.setDate(shiftByView(this.date(), this.view(), direction));
   }
 
   protected goToday(): void {
@@ -105,7 +176,7 @@ export class Schedule {
   }
 
   protected retry(): void {
-    void this.load(this.date());
+    void this.load(this.date(), this.view());
   }
 
   protected async onPillClick(pill: PillVM, assigned: boolean): Promise<void> {
@@ -131,7 +202,7 @@ export class Schedule {
         this.jobsApi.assign(pill.job.id, { staffId, version: pill.job.version }),
       );
       this.snackbar.success('Job assigned.');
-      await this.load(this.date());
+      await this.load(this.date(), this.view());
     } catch (error) {
       const problem = error instanceof HttpErrorResponse ? error.error : null;
       const detail = typeof problem?.detail === 'string' ? problem.detail : 'Could not assign.';
@@ -150,10 +221,13 @@ export class Schedule {
     });
   }
 
-  private async load(date: string): Promise<void> {
+  private async load(date: string, view: ScheduleView): Promise<void> {
     this.state.set('loading');
     try {
-      const schedule = await firstValueFrom(this.jobsApi.getSchedule({ from: date, to: date }));
+      const range = view === 'week' ? weekRange(date) : { from: date, to: date };
+      const schedule = await firstValueFrom(
+        this.jobsApi.getSchedule({ from: range.from, to: range.to }),
+      );
       this.schedule.set(schedule);
       this.state.set('ready');
     } catch {
@@ -167,7 +241,6 @@ export class Schedule {
       const page = await firstValueFrom(this.usersApi.list({ pageSize: 100 }));
       this.staffCache.set(page.items.filter((u) => u.isActive && u.role === 'FieldStaff'));
     } catch {
-      // Fall back to the staff rows already on screen.
       this.staffCache.set((this.schedule()?.staff ?? []).map((r) => r.user));
     }
   }
