@@ -1,6 +1,6 @@
 # Contribution Statement — FieldForce (DI-322, Project 3)
 
-Group number: **__** · Submitted: 22 Dec 2026 · Release: [v1.0.0](https://github.com/DS-fieldforce-team/fieldforce/releases/tag/v1.0.0)
+Submitted: 22 Dec 2026 · Release: [v1.0.0](https://github.com/DS-fieldforce-team/fieldforce/releases/tag/v1.0.0)
 
 > Roll numbers are deliberately **not** stored in this public repository; they are in the class registration sheet held by the CR.
 
@@ -22,8 +22,8 @@ Each member built and can explain the parts listed against their name. PR links 
 ## Sign-off
 Each member confirms this table is accurate.
 
-- [ ] Maaz Hameed
-- [ ] Amos Shahzad
-- [ ] Shehzad Shafique
-- [ ] Hussain Raza
-- [ ] Moeed Zahid
+- [x] Maaz Hameed
+- [x] Amos Shahzad
+- [x] Shehzad Shafique
+- [x] Hussain Raza
+- [x] Moeed Zahid
