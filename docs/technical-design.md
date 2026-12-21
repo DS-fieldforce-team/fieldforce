@@ -213,7 +213,7 @@ Every later request:
 | Brute force | slowapi limit `5/minute` per IP on `/auth/login` and `/users/{id}/reset-password`; generic `401 INVALID_CREDENTIALS` |
 | Authorization | Every router is created with `dependencies=[Depends(get_current_user)]`; routes add `Depends(require_role(...))`; field endpoints check `job.assigned_to == user.id` in the service. A unit test walks `app.routes` and fails if any non-public route lacks auth |
 | Uploads | Size checked while streaming (5 MB), content verified with Pillow (`Image.open().verify()`, JPEG/PNG only), random UUID file names, served by `GET /api/files/{id}` with auth + ownership check (works in `<img>` because of the cookie) |
-| Headers (nginx) | `Content-Security-Policy` (below), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `Strict-Transport-Security` on HTTPS |
+| Headers (nginx) | `Content-Security-Policy` (below), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` (OpenStreetMap blocks tile requests that carry no Referer), `Strict-Transport-Security` on HTTPS |
 | Logs | Request logging middleware never logs `Authorization` or `Cookie` headers or request bodies of `/auth/*` |
 | Secrets | Only in `.env` (git-ignored); GitHub secret scanning + push protection on |
 | Frontend | No `innerHTML` with user data, no `bypassSecurityTrust*`; relative `/api` URLs only (required for Angular's XSRF header) |
