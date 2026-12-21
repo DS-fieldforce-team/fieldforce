@@ -7,7 +7,7 @@ import { HttpSitesApi } from './http-sites.api';
 import { HttpUsersApi } from './http-users.api';
 import { JobsApi } from './jobs.api';
 import { LocationsApi } from './locations.api';
-import { MockReportsApi } from './mock/mock-reports.api';
+import { HttpReportsApi } from './http-reports.api';
 import { ReportsApi } from './reports.api';
 import { SitesApi } from './sites.api';
 import { UsersApi } from './users.api';
@@ -26,9 +26,7 @@ export function provideApis(): EnvironmentProviders {
     { provide: CustomersApi, useClass: HttpCustomersApi },
     { provide: SitesApi, useClass: HttpSitesApi },
     { provide: JobsApi, useClass: HttpJobsApi },
-    // Reports are not injected anywhere: the field screens call the API directly
-    // (features/field/field-api.ts), as the dashboard does (features/dashboard/dashboard.service.ts).
-    { provide: ReportsApi, useClass: MockReportsApi },
+    { provide: ReportsApi, useClass: HttpReportsApi },
     { provide: LocationsApi, useClass: HttpLocationsApi },
   ]);
 }
