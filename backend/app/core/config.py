@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     jwt_expiry_hours: int = 8
     cookie_secure: bool = True
     uploads_path: str = "/data/uploads"
+    app_version: str = "dev"  # set at deploy time from the git tag (deploy/ff.sh)
     ping_retention_days: int = Field(default=30, gt=0)
     duty_autoclose_hours: int = Field(default=12, gt=0)
     duty_autoclose_interval_minutes: int = Field(default=5, gt=0)

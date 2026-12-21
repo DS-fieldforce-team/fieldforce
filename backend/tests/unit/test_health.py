@@ -14,7 +14,9 @@ async def client():
 async def test_health_is_ok(client):
     response = await client.get("/api/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    body = response.json()
+    assert body["status"] == "ok"
+    assert isinstance(body["version"], str) and body["version"]
 
 
 async def test_ready_is_503_without_database(client):
