@@ -1,0 +1,126 @@
+<section class="page">
+  <header class="page__header">
+    <div class="datebar">
+      <button type="button" class="datebar__nav" (click)="shift(-1)" aria-label="Previous day">
+        ‹
+      </button>
+      <h1 class="datebar__label">{{ dayLabel() }}</h1>
+      <button type="button" class="datebar__nav" (click)="shift(1)" aria-label="Next day">›</button>
+      <button type="button" class="datebar__today" (click)="goToday()">Today</button>
+    </div>
+
+    <div class="page__actions">
+      <div class="viewtoggle" role="tablist" aria-label="View">
+        <button
+          type="button"
+          role="tab"
+          class="viewtoggle__btn"
+          [class.viewtoggle__btn--active]="view() === 'day'"
+          [attr.aria-selected]="view() === 'day'"
+          (click)="setView('day')"
+        >
+          Day
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="viewtoggle__btn"
+          [class.viewtoggle__btn--active]="view() === 'week'"
+          [attr.aria-selected]="view() === 'week'"
+          (click)="setView('week')"
+        >
+          Week
+        </button>
+      </div>
+      <a class="page__primary" routerLink="/jobs/new">+ New job</a>
+    </div>
+  </header>
+
+  @if (view() === 'week') {
+    <div class="placeholder">
+      <p>Week view is on the way — tracked as #82.</p>
+    </div>
+  } @else {
+    <app-async-state
+      [state]="state()"
+      errorMessage="Could not load the schedule."
+      (retry)="retry()"
+    >
+      <div class="grid" [style.--hour-count]="hours.length">
+        <div class="grid__head">
+          <div class="grid__staff">Staff</div>
+          @for (h of hours; track h) {
+            <div class="grid__hour">{{ h }}:00</div>
+          }
+        </div>
+
+        @if (unassignedPills().length > 0) {
+          <div class="grid__row grid__row--unassigned">
+            <div class="grid__staff">
+              <span class="grid__staff-label">Unassigned · {{ unassignedPills().length }}</span>
+            </div>
+            <div class="grid__lane">
+              @for (p of unassignedPills(); track p.job.id) {
+                <button
+                  type="button"
+                  class="pill pill--unassigned"
+                  [class.pill--overdue]="p.overdue"
+                  [style.left.%]="p.position.leftPct"
+                  [style.width.%]="p.position.widthPct"
+                  [disabled]="working()"
+                  (click)="onPillClick(p, false)"
+                  [attr.aria-label]="'Assign ' + p.job.title"
+                >
+                  <strong class="pill__title">{{ p.job.title }}</strong>
+                  <span class="pill__sub">{{ p.job.site.customer.name }}</span>
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        @for (row of staffRows(); track row.user.id) {
+          <div class="grid__row">
+            <div class="grid__staff">
+              <span class="grid__avatar" aria-hidden="true">{{ row.initials }}</span>
+              <span class="grid__staff-name">{{ row.user.fullName }}</span>
+            </div>
+            <div class="grid__lane">
+              @if (row.pills.length === 0) {
+                <p class="grid__empty">No jobs today</p>
+              } @else {
+                @for (p of row.pills; track p.job.id) {
+                  <button
+                    type="button"
+                    class="pill"
+                    [class]="'pill ' + p.statusClass"
+                    [class.pill--overdue]="p.overdue"
+                    [style.left.%]="p.position.leftPct"
+                    [style.width.%]="p.position.widthPct"
+                    (click)="onPillClick(p, true)"
+                  >
+                    <span class="pill__title">{{ p.label }}</span>
+                  </button>
+                }
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <footer class="legend">
+        <span class="legend__item"
+          ><span class="legend__swatch pill--assigned"></span>Assigned</span
+        >
+        <span class="legend__item"><span class="legend__swatch pill--started"></span>Started</span>
+        <span class="legend__item"
+          ><span class="legend__swatch pill--completed"></span>Completed</span
+        >
+        <span class="legend__item"><span class="legend__swatch pill--failed"></span>Failed</span>
+        <span class="legend__item"
+          ><span class="legend__swatch legend__swatch--overdue"></span>Overdue</span
+        >
+      </footer>
+    </app-async-state>
+  }
+</section>
