@@ -105,7 +105,12 @@
 .topbar__link {
   color: inherit;
   font-size: var(--ff-font-label);
-  text-decoration: underline;
+  text-decoration: none;
+  padding: var(--ff-space-1) var(--ff-space-3);
+  border-radius: var(--ff-radius);
+}
+.topbar__link:hover {
+  background: rgba(255, 255, 255, 0.12);
 }
 .topbar__link:focus-visible {
   outline: 2px solid var(--ff-surface);
