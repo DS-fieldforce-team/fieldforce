@@ -2,6 +2,8 @@
   "name": "FieldForce",
   "short_name": "FieldForce",
   "display": "standalone",
+  "theme_color": "#0F766E",
+  "background_color": "#FFFFFF",
   "scope": "./",
   "start_url": "./",
   "icons": [
