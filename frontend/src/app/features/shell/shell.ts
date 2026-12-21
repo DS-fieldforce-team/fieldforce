@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { AppVersionService } from '../../core/app-version.service';
 import { AuthService } from '../../core/auth.service';
 import { NavItem, navItemsFor } from './nav-items';
 
@@ -19,7 +18,6 @@ import { NavItem, navItemsFor } from './nav-items';
 })
 export class Shell {
   private readonly auth = inject(AuthService);
-  protected readonly version = inject(AppVersionService).version;
 
   protected readonly user = this.auth.user;
   protected readonly navItems = computed<NavItem[]>(() => {

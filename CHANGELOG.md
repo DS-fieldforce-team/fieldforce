@@ -4,6 +4,10 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-22
+### Added
+- The login page shows the running release version.
+
 ## [1.0.1] - 2026-12-22
 ### Added
 - The planner sidebar and `/api/health` show the running release version (set from the git tag at deploy time).
