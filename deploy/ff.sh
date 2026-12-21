@@ -19,6 +19,9 @@ cd "$ROOT"
 [[ -f docker-compose.yml && -f docker-compose.prod.yml ]] || { echo "ff: run inside the FieldForce repo"; exit 1; }
 [[ -f .env ]] || { echo "ff: missing .env (copy .env.example and fill it in)"; exit 1; }
 
+# The running version is the git tag (or short commit) checked out on the server.
+export APP_VERSION="$(git describe --tags --always 2>/dev/null || echo dev)"
+
 dc() { docker compose -p "$PROJECT" -f docker-compose.yml -f docker-compose.prod.yml "$@"; }
 
 case "${1:-help}" in

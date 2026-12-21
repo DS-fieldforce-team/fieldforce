@@ -143,6 +143,12 @@
   overflow-y: auto;
 }
 
+.sidebar__version {
+  margin: var(--ff-space-4) var(--ff-space-3) 0;
+  font-size: var(--ff-font-label);
+  color: var(--ff-text-muted);
+}
+
 .sidebar ul {
   list-style: none;
   padding: 0;

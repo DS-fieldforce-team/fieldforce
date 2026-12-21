@@ -20,6 +20,8 @@ services:
   api:
     build: ./backend
     env_file: .env
+    environment:
+      APP_VERSION: ${APP_VERSION:-dev}
     volumes:
       - uploads:/data/uploads
     depends_on:
