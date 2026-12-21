@@ -40,6 +40,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/jobs/jobs').then((m) => m.Jobs),
       },
       {
+        path: 'jobs/new',
+        canActivate: [roleGuard(...OFFICE_ROLES)],
+        title: 'New job · FieldForce',
+        loadComponent: () => import('./features/jobs/form/job-form').then((m) => m.JobForm),
+      },
+      {
+        path: 'jobs/:jobId/edit',
+        canActivate: [roleGuard(...OFFICE_ROLES)],
+        title: 'Edit job · FieldForce',
+        loadComponent: () => import('./features/jobs/form/job-form').then((m) => m.JobForm),
+      },
+      {
         path: 'map',
         canActivate: [roleGuard(...OFFICE_ROLES)],
         title: 'Live map · FieldForce',

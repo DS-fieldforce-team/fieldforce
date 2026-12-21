@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, firstValueFrom } from 'rxjs';
 import { JobDto, JobStatus, UserRef } from '../../core/api/models';
 import { JobsApi, JobsQuery } from '../../core/api/jobs.api';
@@ -39,7 +39,7 @@ const PAGE_SIZE = 20;
 /** Jobs list (S5) — docs/diagrams/wireframes/07-job-list.png. Admin + Planner. */
 @Component({
   selector: 'app-jobs',
-  imports: [AsyncState, PriorityBadge, ReactiveFormsModule, StatusChip],
+  imports: [AsyncState, PriorityBadge, ReactiveFormsModule, RouterLink, StatusChip],
   templateUrl: './jobs.html',
   styleUrl: './jobs.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

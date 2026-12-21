@@ -1,0 +1,24 @@
+@let i = info();
+<div class="conflict" role="alert" aria-live="assertive">
+  <div class="conflict__text">
+    <p class="conflict__title">Someone else changed this job</p>
+    <p class="conflict__detail">
+      @if (i.actor) {
+        <span class="conflict__actor">{{ i.actor }}</span>
+      }
+      @if (i.action) {
+        {{ i.action }}
+      }
+      @if (when()) {
+        <span class="conflict__when">· {{ when() }}</span>
+      }
+      <span class="conflict__trailing"> Your changes were not saved.</span>
+    </p>
+  </div>
+  <div class="conflict__actions">
+    <button type="button" class="conflict__secondary" (click)="keepEditing.emit()">
+      Keep editing
+    </button>
+    <button type="button" class="conflict__primary" (click)="reload.emit()">Reload latest</button>
+  </div>
+</div>

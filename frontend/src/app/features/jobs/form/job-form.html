@@ -1,0 +1,152 @@
+<section class="page">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/jobs">Jobs</a>
+    <span aria-hidden="true">/</span>
+    @if (editing()) {
+      <span class="breadcrumb__current">{{ job()?.title ?? '…' }}</span>
+      <span aria-hidden="true">/</span>
+      <span class="breadcrumb__current">Edit</span>
+    } @else {
+      <span class="breadcrumb__current">New job</span>
+    }
+  </nav>
+
+  <header class="page__header">
+    <h1 class="page__title">
+      {{ editing() ? 'Edit job' : 'New job' }}
+      @if (editing() && job()) {
+        <app-status-chip [status]="job()!.status" size="sm" />
+      }
+    </h1>
+  </header>
+
+  @if (conflict(); as c) {
+    <app-conflict-banner [info]="c" (keepEditing)="keepEditing()" (reload)="reloadLatest()" />
+  }
+
+  <form class="card form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (bannerErrors().length > 0) {
+      <div class="form__banner" role="alert">
+        @for (message of bannerErrors(); track message) {
+          <p>{{ message }}</p>
+        }
+      </div>
+    }
+
+    <label class="form__field">
+      <span class="form__label">Title <span aria-hidden="true">*</span></span>
+      <input
+        class="form__input"
+        type="text"
+        formControlName="title"
+        autocomplete="off"
+        maxlength="200"
+      />
+      @if (showError(formControl('title'))) {
+        @if (form.controls.title.errors?.['required']) {
+          <span class="form__error">Enter a title.</span>
+        } @else if (form.controls.title.errors?.['server']) {
+          <span class="form__error">{{ form.controls.title.errors?.['server'] }}</span>
+        }
+      }
+    </label>
+
+    <label class="form__field">
+      <span class="form__label">Description</span>
+      <textarea
+        class="form__input form__textarea"
+        formControlName="description"
+        rows="3"
+        maxlength="4000"
+      ></textarea>
+      @if (showError(formControl('description')) && form.controls.description.errors?.['server']) {
+        <span class="form__error">{{ form.controls.description.errors?.['server'] }}</span>
+      }
+    </label>
+
+    <div class="form__row form__row--two">
+      <label class="form__field">
+        <span class="form__label">Customer · Site <span aria-hidden="true">*</span></span>
+        <select class="form__input" formControlName="siteId">
+          <option [ngValue]="null">Select a site…</option>
+          @for (site of sites(); track site.id) {
+            <option [ngValue]="site.id">{{ site.name }} ({{ site.address }})</option>
+          }
+        </select>
+        @if (showError(formControl('siteId'))) {
+          @if (form.controls.siteId.errors?.['required']) {
+            <span class="form__error">Pick a site.</span>
+          } @else if (form.controls.siteId.errors?.['server']) {
+            <span class="form__error">{{ form.controls.siteId.errors?.['server'] }}</span>
+          }
+        }
+      </label>
+
+      <label class="form__field">
+        <span class="form__label">Priority</span>
+        <select class="form__input" formControlName="priority">
+          @for (p of priorities; track p) {
+            <option [ngValue]="p">{{ p }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <div class="form__row form__row--three">
+      <label class="form__field">
+        <span class="form__label">Date <span aria-hidden="true">*</span></span>
+        <input class="form__input" type="date" formControlName="jobDate" />
+        @if (showError(formControl('jobDate')) && form.controls.jobDate.errors?.['required']) {
+          <span class="form__error">Pick a date.</span>
+        } @else if (showError(formControl('jobDate')) && form.controls.jobDate.errors?.['server']) {
+          <span class="form__error">{{ form.controls.jobDate.errors?.['server'] }}</span>
+        }
+      </label>
+
+      <label class="form__field">
+        <span class="form__label">Start <span aria-hidden="true">*</span></span>
+        <input class="form__input" type="time" formControlName="windowStart" />
+        @if (
+          showError(formControl('windowStart')) && form.controls.windowStart.errors?.['required']
+        ) {
+          <span class="form__error">Required.</span>
+        }
+      </label>
+
+      <label class="form__field">
+        <span class="form__label">End <span aria-hidden="true">*</span></span>
+        <input
+          class="form__input"
+          type="time"
+          formControlName="windowEnd"
+          [class.form__input--error]="windowError()"
+        />
+        @if (showError(formControl('windowEnd')) && form.controls.windowEnd.errors?.['required']) {
+          <span class="form__error">Required.</span>
+        } @else if (windowError()) {
+          <span class="form__error">Enter an end time after the start time.</span>
+        }
+      </label>
+    </div>
+
+    <label class="form__field">
+      <span class="form__label">Assign to</span>
+      <select class="form__input" formControlName="assignedTo">
+        <option [ngValue]="null">— Unassigned —</option>
+        @for (user of staff(); track user.id) {
+          <option [ngValue]="user.id">{{ staffOptionLabel(user) }}</option>
+        }
+      </select>
+      <p class="form__hint">
+        Leave empty to keep it unassigned. Only active field staff are listed.
+      </p>
+    </label>
+
+    <div class="form__actions">
+      <a class="form__cancel" [routerLink]="cancel()">Cancel</a>
+      <button type="submit" class="form__submit" [disabled]="submitting()">
+        {{ submitting() ? 'Saving…' : 'Save job' }}
+      </button>
+    </div>
+  </form>
+</section>
