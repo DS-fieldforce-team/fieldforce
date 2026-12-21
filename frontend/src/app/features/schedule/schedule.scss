@@ -85,14 +85,13 @@
 .grid__row:last-child {
   border-bottom: 0;
 }
-
 .grid__head {
+  grid-template-columns: 180px repeat(var(--hour-count), 1fr);
   background: var(--ff-bg);
   font-size: var(--ff-font-label);
   color: var(--ff-text-muted);
 }
-.grid__head .grid__staff,
-.grid__row .grid__staff {
+.grid__staff {
   padding: var(--ff-space-2) var(--ff-space-3);
   border-right: 1px solid var(--ff-border);
   display: flex;
@@ -100,13 +99,9 @@
   gap: var(--ff-space-2);
 }
 .grid__head > *:not(.grid__staff),
-.grid__row .grid__lane {
+.grid__lane {
   position: relative;
   min-height: 56px;
-}
-
-.grid__head {
-  grid-template-columns: 180px repeat(var(--hour-count), 1fr);
 }
 .grid__hour {
   padding: var(--ff-space-2);
@@ -253,4 +248,46 @@
 .legend__swatch--overdue {
   background: transparent;
   border: 2px solid var(--ff-status-failed-fg);
+}
+
+/* Week view variant */
+.grid--week .grid__head,
+.grid--week .grid__row {
+  grid-template-columns: 180px repeat(7, minmax(120px, 1fr));
+  min-width: 960px;
+}
+
+.grid__day {
+  padding: var(--ff-space-2) var(--ff-space-3);
+  border-left: 1px solid var(--ff-border);
+  font-weight: 600;
+  color: var(--ff-text);
+  font-size: var(--ff-font-label);
+}
+.grid__day--weekend,
+.grid__cell--weekend {
+  background: var(--ff-bg);
+}
+
+.grid__cell {
+  padding: var(--ff-space-2);
+  border-left: 1px solid var(--ff-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+  min-height: 72px;
+}
+
+.pill--stack {
+  position: static;
+  transform: none;
+  width: 100%;
+  min-height: 28px;
+  padding: 2px var(--ff-space-2);
+}
+
+.legend__hint {
+  margin: 0;
+  color: var(--ff-text-muted);
+  font-size: var(--ff-font-label);
 }
