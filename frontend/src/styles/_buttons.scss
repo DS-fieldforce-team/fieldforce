@@ -1,0 +1,69 @@
+/**
+ * Shared button polish. Components keep their own colours; this adds the
+ * shape, spacing, depth and states that make them feel like buttons —
+ * including <a class="page__primary"> links, which would otherwise show
+ * as underlined text.
+ */
+
+html .page__primary.page__primary {
+  background: var(--ff-primary);
+  color: var(--ff-on-primary);
+  border: 1px solid var(--ff-primary);
+  border-radius: var(--ff-radius);
+  min-height: 40px;
+  font-size: var(--ff-font-body);
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ff-space-2);
+  padding-inline: var(--ff-space-6);
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 18%);
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.05s ease;
+}
+html .page__primary.page__primary:hover {
+  background: var(--ff-primary-hover);
+  border-color: var(--ff-primary-hover);
+  color: var(--ff-on-primary);
+  box-shadow: 0 6px 16px rgb(15 118 110 / 40%);
+  transform: translateY(-2px);
+}
+html .page__primary.page__primary:focus-visible {
+  outline: 2px solid var(--ff-primary);
+  outline-offset: 3px;
+}
+html .page__primary.page__primary:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+html .dialog__primary.dialog__primary,
+html .dialog__secondary.dialog__secondary {
+  min-height: 40px;
+  padding-inline: var(--ff-space-6);
+  font-weight: 500;
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+html .dialog__primary.dialog__primary {
+  box-shadow: 0 1px 2px rgb(15 23 42 / 18%);
+}
+html .dialog__primary.dialog__primary:hover:not(:disabled) {
+  background: var(--ff-primary-hover);
+  border-color: var(--ff-primary-hover);
+}
+html .dialog__secondary.dialog__secondary:hover {
+  background: var(--ff-bg);
+}
+html .dialog__primary:focus-visible,
+html .dialog__secondary:focus-visible {
+  outline: 2px solid var(--ff-primary);
+  outline-offset: 2px;
+}
