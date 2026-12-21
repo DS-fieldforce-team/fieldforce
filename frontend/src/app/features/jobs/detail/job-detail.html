@@ -1,0 +1,162 @@
+<app-async-state [state]="state()" errorMessage="Could not load the job." (retry)="retry()">
+  @if (job(); as j) {
+    <section class="page">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a routerLink="/jobs">Jobs</a>
+        <span aria-hidden="true">/</span>
+        <span class="breadcrumb__current">{{ j.title }}</span>
+      </nav>
+
+      <div class="layout">
+        <div class="main">
+          <header class="page__header">
+            <h1 class="page__title">
+              {{ j.title }}
+              <app-status-chip [status]="j.status" />
+              <app-priority-badge [priority]="j.priority" [overdue]="j.isOverdue" />
+            </h1>
+            @if (locked(); as msg) {
+              <p class="page__locked">{{ msg }}</p>
+            }
+          </header>
+
+          <section class="card info">
+            <dl class="info__grid">
+              <div class="info__cell">
+                <dt class="info__label">Site</dt>
+                <dd class="info__value">{{ j.site.name }}</dd>
+              </div>
+              <div class="info__cell">
+                <dt class="info__label">Customer</dt>
+                <dd class="info__value">
+                  {{ j.site.customer.name }}
+                  @if (j.site.customer.contactName) {
+                    <span class="info__sub">· {{ j.site.customer.contactName }}</span>
+                  }
+                </dd>
+              </div>
+              <div class="info__cell">
+                <dt class="info__label">Assigned to</dt>
+                <dd class="info__value" [class.info__value--muted]="!j.assignedTo">
+                  {{ j.assignedTo?.fullName ?? 'Unassigned' }}
+                </dd>
+              </div>
+              <div class="info__cell">
+                <dt class="info__label">Date</dt>
+                <dd class="info__value">{{ formatDate(j.jobDate) }}</dd>
+              </div>
+              <div class="info__cell">
+                <dt class="info__label">Window</dt>
+                <dd class="info__value">{{ formatWindow(j) }}</dd>
+              </div>
+              @if (took(); as t) {
+                <div class="info__cell">
+                  <dt class="info__label">Took</dt>
+                  <dd class="info__value">
+                    {{ t.startLabel }} → {{ t.endLabel }}
+                    <span class="info__sub">({{ t.minutes }} min)</span>
+                  </dd>
+                </div>
+              }
+            </dl>
+
+            @if (j.description) {
+              <div class="info__description">
+                <p class="info__label">What to do</p>
+                <p class="info__text">{{ j.description }}</p>
+              </div>
+            }
+
+            @if (j.status === JobStatus.Failed && j.failureReason) {
+              <div class="info__failure">
+                <p class="info__label">Failure reason</p>
+                <p class="info__text">{{ j.failureReason }}</p>
+              </div>
+            }
+
+            @if (canEdit() || canDelete() || canAssign() || canReassign()) {
+              <div class="actions">
+                @if (canEdit()) {
+                  <a class="actions__btn" [routerLink]="['/jobs', j.id, 'edit']">Edit</a>
+                }
+                @if (canAssign()) {
+                  <button
+                    type="button"
+                    class="actions__btn actions__btn--primary"
+                    (click)="onAssign('assign')"
+                    [disabled]="working()"
+                  >
+                    Assign…
+                  </button>
+                }
+                @if (canReassign()) {
+                  <button
+                    type="button"
+                    class="actions__btn"
+                    (click)="onAssign('reassign')"
+                    [disabled]="working()"
+                  >
+                    Reassign…
+                  </button>
+                  <button
+                    type="button"
+                    class="actions__btn"
+                    (click)="onUnassign()"
+                    [disabled]="working()"
+                  >
+                    Unassign
+                  </button>
+                }
+                @if (canDelete()) {
+                  <button
+                    type="button"
+                    class="actions__btn actions__btn--danger"
+                    (click)="onDelete()"
+                    [disabled]="working()"
+                  >
+                    Delete
+                  </button>
+                }
+              </div>
+            }
+          </section>
+
+          @if (report(); as r) {
+            <section class="card report" aria-labelledby="report-heading">
+              <h2 id="report-heading" class="report__title">Report</h2>
+              @if (r.notes) {
+                <p class="report__notes">{{ r.notes }}</p>
+              }
+              <div class="report__gallery">
+                @for (photo of r.photos; track photo.id; let i = $index) {
+                  <button
+                    type="button"
+                    class="report__photo"
+                    (click)="openPhoto(i)"
+                    [attr.aria-label]="'Open photo ' + (i + 1) + ' of ' + r.photos.length"
+                  >
+                    <img [src]="photo.url" [alt]="'Report photo ' + (i + 1)" />
+                  </button>
+                }
+                <figure class="report__signature">
+                  <img [src]="r.signatureUrl" alt="Customer signature" />
+                  <figcaption>
+                    @if (j.site.customer.contactName) {
+                      Signed by {{ j.site.customer.contactName }}
+                    } @else {
+                      Signed
+                    }
+                  </figcaption>
+                </figure>
+              </div>
+            </section>
+          }
+        </div>
+
+        <aside class="side">
+          <app-status-timeline [entries]="history()" />
+        </aside>
+      </div>
+    </section>
+  }
+</app-async-state>

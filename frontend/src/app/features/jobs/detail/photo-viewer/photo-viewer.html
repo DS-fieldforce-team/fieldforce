@@ -1,0 +1,27 @@
+<div class="viewer">
+  <button type="button" class="viewer__close" aria-label="Close photo" (click)="close()">×</button>
+
+  @if (current(); as photo) {
+    <img class="viewer__image" [src]="photo.url" [alt]="'Report photo ' + (index() + 1)" />
+    <p class="viewer__caption">Photo {{ index() + 1 }} of {{ photos.length }}</p>
+  }
+
+  <button
+    type="button"
+    class="viewer__nav viewer__nav--prev"
+    aria-label="Previous photo"
+    (click)="prev()"
+    [disabled]="!hasPrev()"
+  >
+    ‹
+  </button>
+  <button
+    type="button"
+    class="viewer__nav viewer__nav--next"
+    aria-label="Next photo"
+    (click)="next()"
+    [disabled]="!hasNext()"
+  >
+    ›
+  </button>
+</div>
