@@ -10,6 +10,7 @@
 #   ./deploy/ff.sh stop      stop FieldForce (keeps data)
 #   ./deploy/ff.sh health    check the API is ready
 #   ./deploy/ff.sh backup    dump the FieldForce database to ./backups/
+#   ./deploy/ff.sh demo-data load a month of demo jobs (re-runnable; only touches "DEMO " jobs)
 #   ./deploy/ff.sh destroy   remove FieldForce AND its data (asks twice)
 set -euo pipefail
 
@@ -36,9 +37,12 @@ case "${1:-help}" in
             dc exec -T db sh -c 'exec mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction "$MYSQL_DATABASE"' \
               > "backups/fieldforce-$(date +%Y%m%d-%H%M).sql"
             echo "ff: backup written to backups/" ;;
+  demo-data) set -a; source .env; set +a
+            dc exec -T db sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < deploy/demo-data.sql
+            echo "ff: demo data loaded" ;;
   destroy)  echo "This deletes FieldForce containers AND its database/uploads volumes (project: $PROJECT only)."
             read -rp "Type 'fieldforce' to continue: " a; [[ "$a" == "$PROJECT" ]] || exit 1
             read -rp "Really? Type 'delete my data': " b; [[ "$b" == "delete my data" ]] || exit 1
             dc down -v ;;
-  *)        sed -n '2,15p' "$0" ;;
+  *)        sed -n '2,16p' "$0" ;;
 esac

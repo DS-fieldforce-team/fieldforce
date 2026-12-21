@@ -4,6 +4,14 @@ All notable changes are listed here. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-22
+### Added
+- The planner sidebar and `/api/health` show the running release version (set from the git tag at deploy time).
+- `./deploy/ff.sh demo-data` and a `demo_data` option on the "Deploy to EC2" workflow load a month of demo jobs for every field staff member. It is re-runnable and only touches jobs titled "DEMO ".
+
+### Changed
+- Architecture diagram updated to the deployed build, contribution statement completed, and the README links the live app.
+
 ## [1.0.0] - 2026-12-22
 First complete release: scheduling, field work, live tracking and deployment.
 

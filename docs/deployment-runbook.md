@@ -147,6 +147,7 @@ The workflow runs `git pull && ./deploy/ff.sh up` and then waits for `/api/healt
 | `ff restart` | restart FieldForce |
 | `ff stop` | stop FieldForce, keep data |
 | `ff backup` | dump the database to `backups/` |
+| `ff demo-data` | load a month of demo jobs (re-runnable; only touches jobs titled "DEMO "). Also a checkbox on the "Deploy to EC2" workflow |
 | `ff destroy` | remove FieldForce **and its data** (asks twice) |
 
 ## 6. Rollback
