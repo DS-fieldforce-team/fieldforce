@@ -67,5 +67,8 @@
       </button>
       <p class="help">Forgot your password? Ask your administrator.</p>
     </form>
+    @if (version(); as v) {
+      <p class="version">FieldForce {{ v }}</p>
+    }
   </section>
 </main>
