@@ -4,6 +4,11 @@ name: Deploy to EC2
 # to everything except the lead's IP. See docs/deployment-runbook.md §4.
 on:
   workflow_dispatch:
+    inputs:
+      demo_data:
+        description: "Also load the demo jobs (a month of data for the presentation)"
+        type: boolean
+        default: false
   push:
     tags: ["v*"]
 
@@ -39,13 +44,16 @@ jobs:
           EC2_HOST: ${{ secrets.EC2_TAILSCALE_HOST }}
           EC2_USER: ${{ secrets.EC2_USER }}
           REF: ${{ github.ref_type == 'tag' && github.ref_name || 'main' }}
+          DEMO_DATA: ${{ inputs.demo_data && 'yes' || 'no' }}
         run: |
-          ssh -o StrictHostKeyChecking=accept-new "${EC2_USER:-ubuntu}@$EC2_HOST" "REF='$REF' bash -s" <<'REMOTE'
+          ssh -o StrictHostKeyChecking=accept-new "${EC2_USER:-ubuntu}@$EC2_HOST" "REF='$REF' DEMO_DATA='$DEMO_DATA' bash -s" <<'REMOTE'
           set -e
           cd ~/fieldforce
           git fetch --tags origin
           if [ "$REF" = "main" ]; then git checkout main && git pull --ff-only origin main; else git checkout --detach "$REF"; fi
           ./deploy/ff.sh up
-          for i in $(seq 1 30); do ./deploy/ff.sh health && exit 0; sleep 5; done
-          echo "API not healthy after deploy"; ./deploy/ff.sh ps; exit 1
+          healthy=no
+          for i in $(seq 1 30); do ./deploy/ff.sh health && healthy=yes && break; sleep 5; done
+          if [ "$healthy" != yes ]; then echo "API not healthy after deploy"; ./deploy/ff.sh ps; exit 1; fi
+          if [ "$DEMO_DATA" = yes ]; then ./deploy/ff.sh demo-data; fi
           REMOTE
