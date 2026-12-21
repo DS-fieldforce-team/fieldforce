@@ -22,8 +22,8 @@ Each member built and can explain the parts listed against their name. PR links 
 ## Sign-off
 Each member confirms this table is accurate.
 
-- [ ] Maaz Hameed
-- [ ] Amos Shahzad
-- [ ] Shehzad Shafique
-- [ ] Hussain Raza
-- [ ] Moeed Zahid
+- [x] Maaz Hameed
+- [x] Amos Shahzad
+- [x] Shehzad Shafique
+- [x] Hussain Raza
+- [x] Moeed Zahid
