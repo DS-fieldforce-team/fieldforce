@@ -1,0 +1,24 @@
+<section class="timeline" aria-labelledby="timeline-heading">
+  <h2 id="timeline-heading" class="timeline__title">Status history</h2>
+
+  @if (items().length === 0) {
+    <p class="timeline__empty">No status changes yet.</p>
+  } @else {
+    <ol class="timeline__list">
+      @for (item of items(); track item.changedAt) {
+        <li class="timeline__item">
+          <span class="timeline__dot" [attr.data-status]="item.newStatus" aria-hidden="true"></span>
+          <div class="timeline__body">
+            <p class="timeline__status">{{ item.newStatus }}</p>
+            <p class="timeline__meta">{{ item.changedBy }} · {{ item.when }}</p>
+            @if (item.note) {
+              <p class="timeline__note">{{ item.note }}</p>
+            }
+          </div>
+        </li>
+      }
+    </ol>
+  }
+
+  <p class="timeline__footer">History is never edited or deleted.</p>
+</section>

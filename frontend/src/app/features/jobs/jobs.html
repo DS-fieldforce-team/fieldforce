@@ -106,7 +106,7 @@
           @for (job of result()?.items ?? []; track job.id) {
             <tr>
               <td class="table__title">
-                <span>{{ job.title }}</span>
+                <a class="table__link" [routerLink]="['/jobs', job.id]">{{ job.title }}</a>
                 <app-priority-badge [priority]="job.priority" [overdue]="job.isOverdue" />
               </td>
               <td data-label="Site">{{ job.site.name }}</td>

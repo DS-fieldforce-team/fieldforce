@@ -1,0 +1,31 @@
+<h2 mat-dialog-title class="dialog__title">{{ data.title }}</h2>
+<div mat-dialog-content class="dialog__body">
+  @if (data.staff.length === 0) {
+    <p class="dialog__empty">No active field staff are available.</p>
+  } @else {
+    <label class="dialog__field">
+      <span class="dialog__label">Field staff</span>
+      <select
+        class="dialog__input"
+        [value]="selected() ?? ''"
+        (change)="onSelect($any($event.target).value)"
+      >
+        <option value="" disabled>Pick someone…</option>
+        @for (user of data.staff; track user.id) {
+          <option [value]="user.id">{{ user.fullName }}</option>
+        }
+      </select>
+    </label>
+  }
+</div>
+<div mat-dialog-actions class="dialog__actions">
+  <button type="button" class="dialog__secondary" (click)="cancel()">Cancel</button>
+  <button
+    type="button"
+    class="dialog__primary"
+    (click)="confirm()"
+    [disabled]="selected() === null"
+  >
+    {{ data.confirmLabel }}
+  </button>
+</div>

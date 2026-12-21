@@ -157,6 +157,14 @@
   font-style: italic;
 }
 
+.table__link {
+  color: var(--ff-primary);
+  text-decoration: none;
+}
+.table__link:hover {
+  text-decoration: underline;
+}
+
 // --- Pager ---
 .pager {
   display: flex;

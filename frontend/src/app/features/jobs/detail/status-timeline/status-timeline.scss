@@ -1,0 +1,103 @@
+.timeline {
+  background: var(--ff-surface);
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius);
+  padding: var(--ff-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+.timeline__title {
+  margin: 0;
+  font-size: var(--ff-font-h2);
+  font-weight: 600;
+  color: var(--ff-text);
+}
+
+.timeline__empty {
+  margin: 0;
+  color: var(--ff-text-muted);
+  font-size: var(--ff-font-label);
+}
+
+.timeline__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+}
+
+.timeline__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: var(--ff-space-3);
+}
+.timeline__item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 16px;
+  bottom: calc(var(--ff-space-3) * -1);
+  width: 2px;
+  background: var(--ff-border);
+}
+
+.timeline__dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  margin-top: 4px;
+  background: var(--ff-text-muted);
+  border: 2px solid var(--ff-surface);
+  box-shadow: 0 0 0 1px var(--ff-border);
+  z-index: 1;
+}
+.timeline__dot[data-status='Created'] {
+  background: var(--ff-status-created-fg);
+}
+.timeline__dot[data-status='Assigned'] {
+  background: var(--ff-status-assigned-fg);
+}
+.timeline__dot[data-status='Started'] {
+  background: var(--ff-status-started-fg);
+}
+.timeline__dot[data-status='Completed'] {
+  background: var(--ff-status-completed-fg);
+}
+.timeline__dot[data-status='Failed'] {
+  background: var(--ff-status-failed-fg);
+}
+
+.timeline__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.timeline__status {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ff-text);
+}
+
+.timeline__meta {
+  margin: 0;
+  color: var(--ff-text-muted);
+  font-size: var(--ff-font-label);
+}
+
+.timeline__note {
+  margin: 4px 0 0;
+  color: var(--ff-text);
+  font-size: var(--ff-font-label);
+}
+
+.timeline__footer {
+  margin: 0;
+  color: var(--ff-text-muted);
+  font-size: var(--ff-font-label);
+}

@@ -1,0 +1,61 @@
+.viewer {
+  position: relative;
+  min-width: min(90vw, 480px);
+  max-width: 90vw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ff-space-2);
+  background: var(--ff-surface);
+  padding: var(--ff-space-3);
+}
+
+.viewer__image {
+  max-width: 100%;
+  max-height: 75vh;
+  object-fit: contain;
+  background: var(--ff-bg);
+  border-radius: var(--ff-radius);
+}
+
+.viewer__caption {
+  margin: 0;
+  color: var(--ff-text-muted);
+  font-size: var(--ff-font-label);
+}
+
+.viewer__close {
+  position: absolute;
+  top: var(--ff-space-1);
+  right: var(--ff-space-1);
+  background: transparent;
+  border: 0;
+  font-size: 28px;
+  color: var(--ff-text);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.viewer__nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--ff-surface);
+  border: 1px solid var(--ff-border);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  font-size: 24px;
+  cursor: pointer;
+  color: var(--ff-text);
+}
+.viewer__nav:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.viewer__nav--prev {
+  left: calc(var(--ff-space-2) * -1);
+}
+.viewer__nav--next {
+  right: calc(var(--ff-space-2) * -1);
+}

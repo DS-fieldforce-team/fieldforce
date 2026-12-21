@@ -1,0 +1,64 @@
+.dialog__title {
+  margin: 0 0 var(--ff-space-2) 0;
+  font-size: var(--ff-font-h2);
+  color: var(--ff-text);
+}
+
+.dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-3);
+  min-width: 320px;
+}
+
+.dialog__empty {
+  margin: 0;
+  color: var(--ff-text-muted);
+}
+
+.dialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ff-space-1);
+}
+
+.dialog__label {
+  font-size: var(--ff-font-label);
+  color: var(--ff-text-muted);
+}
+
+.dialog__input {
+  padding: var(--ff-space-2);
+  border: 1px solid var(--ff-border);
+  border-radius: var(--ff-radius);
+  font-size: var(--ff-font-body);
+  background: var(--ff-surface);
+  color: var(--ff-text);
+}
+
+.dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ff-space-2);
+  padding: var(--ff-space-2) 0 0;
+}
+
+.dialog__primary,
+.dialog__secondary {
+  padding: var(--ff-space-2) var(--ff-space-3);
+  border-radius: var(--ff-radius);
+  border: 1px solid var(--ff-border);
+  background: var(--ff-surface);
+  color: var(--ff-text);
+  cursor: pointer;
+  font-size: var(--ff-font-body);
+}
+.dialog__primary {
+  background: var(--ff-primary);
+  color: var(--ff-on-primary);
+  border-color: var(--ff-primary);
+}
+.dialog__primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
