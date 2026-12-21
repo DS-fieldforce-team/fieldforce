@@ -6,7 +6,7 @@ Planners assign jobs to field staff; staff carry them out from their phones and 
 
 DI-322 Web Technologies — Project 3 · Angular + Python FastAPI (hand-written SQL) + MySQL
 
-> **Status:** in development.
+> **Status:** v1.0.0 released · **Live app:** <https://fieldforce.tail3f9a03.ts.net> ([release notes](https://github.com/DS-fieldforce-team/fieldforce/releases/tag/v1.0.0))
 
 ## Quick start (any machine with Docker)
 
