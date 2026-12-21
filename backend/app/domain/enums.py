@@ -33,3 +33,10 @@ class JobAction(StrEnum):
     START = "start"
     COMPLETE = "complete"
     FAIL = "fail"
+
+
+class AttentionReason(StrEnum):
+    """Why a job is on the dashboard's attention list (docs/specification.md section 8)."""
+
+    OVERDUE = "overdue"
+    UNASSIGNED = "unassigned"

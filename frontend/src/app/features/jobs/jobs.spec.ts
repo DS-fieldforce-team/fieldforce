@@ -44,12 +44,18 @@ function page(items: JobDto[], total = items.length): PagedResult<JobDto> {
   return { items, page: 1, pageSize: 20, totalCount: total };
 }
 
-function setup(opts: { list?: ReturnType<typeof vi.fn> } = {}) {
+function setup(
+  opts: { list?: ReturnType<typeof vi.fn>; usersList?: ReturnType<typeof vi.fn> } = {},
+) {
   const jobs = {
     list:
       opts.list ??
       vi.fn().mockReturnValue(of(page([makeJob(), makeJob({ id: 2, title: 'Meter read' })]))),
-    getSchedule: vi.fn(),
+    getSchedule: vi
+      .fn()
+      .mockReturnValue(
+        of({ unassigned: [], staff: [{ user: { id: 12, fullName: 'Zara Field' }, jobs: [] }] }),
+      ),
     getMine: vi.fn(),
     getById: vi.fn(),
     create: vi.fn(),
@@ -63,7 +69,9 @@ function setup(opts: { list?: ReturnType<typeof vi.fn> } = {}) {
     fail: vi.fn(),
   };
   const users = {
-    list: vi.fn().mockReturnValue(of({ items: STAFF, page: 1, pageSize: 100, totalCount: 2 })),
+    list:
+      opts.usersList ??
+      vi.fn().mockReturnValue(of({ items: STAFF, page: 1, pageSize: 100, totalCount: 2 })),
     getById: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
@@ -180,5 +188,59 @@ describe('Jobs list', () => {
     comp.nextPage();
     await fixture.whenStable();
     expect(router.url).toContain('page=2');
+  });
+
+  it('lists the staff from /users for an Admin', async () => {
+    const { jobs, router } = setup();
+    const fixture = await openAt(router, '/jobs');
+    const names = fixture.debugElement
+      .queryAll(By.css('option'))
+      .map((o) => o.nativeElement.textContent.trim());
+    expect(names).toEqual(expect.arrayContaining(['Usman Ali', 'Hira Khan']));
+    expect(jobs.getSchedule).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the schedule staff when /users is forbidden (Planner)', async () => {
+    const { jobs, router } = setup({
+      usersList: vi.fn().mockReturnValue(throwError(() => ({ status: 403 }))),
+    });
+    const fixture = await openAt(router, '/jobs');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const names = fixture.debugElement
+      .queryAll(By.css('option'))
+      .map((o) => o.nativeElement.textContent.trim());
+    expect(jobs.getSchedule).toHaveBeenCalledTimes(1);
+    expect(names).toContain('Zara Field');
+  });
+
+  it('passes the overdue flag and an explicit range from a dashboard link to the API', async () => {
+    const { jobs, router } = setup();
+    await openAt(router, '/jobs?overdue=true&to=2026-12-20');
+    expect(jobs.list).toHaveBeenCalledTimes(1);
+    expect(jobs.list.mock.calls[0][0]).toMatchObject({
+      overdue: true,
+      from: undefined,
+      to: '2026-12-20',
+    });
+  });
+
+  it('treats ?unassigned=true like the Unassigned staff filter', async () => {
+    const { jobs, router } = setup();
+    const fixture = await openAt(router, '/jobs?unassigned=true&from=2026-12-20');
+    expect(jobs.list.mock.calls[0][0]).toMatchObject({ unassigned: true, from: '2026-12-20' });
+    const staff = fixture.debugElement.queryAll(By.css('select'))[2].nativeElement;
+    expect(staff.value).toBe('unassigned');
+  });
+
+  it('sends overdue when the Overdue only box is ticked', async () => {
+    const { jobs, router } = setup();
+    const fixture = await openAt(router, '/jobs');
+    const box = fixture.debugElement.query(By.css('input[type=checkbox]')).nativeElement;
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(router.url).toContain('overdue=true');
+    expect(jobs.list.mock.calls.at(-1)![0]).toMatchObject({ overdue: true });
   });
 });

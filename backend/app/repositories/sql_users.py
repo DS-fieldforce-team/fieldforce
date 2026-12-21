@@ -7,13 +7,14 @@ from app.domain.exceptions import DuplicateEmailError
 from app.repositories.base import AuthUser, LoginUser, ManagedUser
 
 GET_FOR_LOGIN = text("""
-    SELECT id, full_name, email, role, password_hash, is_active, token_version
+    SELECT id, full_name, email, role, password_hash, is_active, token_version,
+           must_change_password
     FROM users
     WHERE email = :email
 """)
 
 GET_AUTH_USER = text("""
-    SELECT id, full_name, email, role, is_active, token_version
+    SELECT id, full_name, email, role, is_active, token_version, must_change_password
     FROM users
     WHERE id = :user_id
 """)
@@ -55,8 +56,8 @@ GET_USER = text("""
 """)
 
 CREATE_USER = text("""
-    INSERT INTO users (full_name, email, password_hash, role)
-    VALUES (:full_name, :email, :password_hash, :role)
+    INSERT INTO users (full_name, email, password_hash, role, must_change_password)
+    VALUES (:full_name, :email, :password_hash, :role, TRUE)
 """)
 
 UPDATE_USER = text("""
@@ -77,7 +78,17 @@ UPDATE_USER_AND_REVOKE = text("""
 
 RESET_PASSWORD = text("""
     UPDATE users
-    SET password_hash = :password_hash, token_version = token_version + 1
+    SET password_hash = :password_hash,
+        must_change_password = TRUE,
+        token_version = token_version + 1
+    WHERE id = :user_id
+""")
+
+CHANGE_OWN_PASSWORD = text("""
+    UPDATE users
+    SET password_hash = :password_hash,
+        must_change_password = FALSE,
+        token_version = token_version + 1
     WHERE id = :user_id
 """)
 
@@ -199,6 +210,17 @@ class SqlUserRepository:
         """Replace a password and revoke existing tokens in the same statement."""
         result = await self.conn.execute(
             RESET_PASSWORD, {"user_id": user_id, "password_hash": password_hash}
+        )
+        if result.rowcount == 0:
+            await self.conn.rollback()
+            return False
+        await self.conn.commit()
+        return True
+
+    async def change_own_password(self, user_id: int, password_hash: str) -> bool:
+        """Replace a password, clear the temporary flag and revoke old tokens in one statement."""
+        result = await self.conn.execute(
+            CHANGE_OWN_PASSWORD, {"user_id": user_id, "password_hash": password_hash}
         )
         if result.rowcount == 0:
             await self.conn.rollback()

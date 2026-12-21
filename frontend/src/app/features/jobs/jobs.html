@@ -25,9 +25,12 @@
       <span class="filters__label">Dates</span>
       <select
         class="filters__input"
-        [value]="filters().range"
+        [value]="hasCustomRange() ? 'custom' : filters().range"
         (change)="onRangeChange($any($event.target).value)"
       >
+        @if (hasCustomRange()) {
+          <option value="custom" disabled>{{ rangeLabel() }}</option>
+        }
         @for (preset of rangePresets; track preset) {
           <option [value]="preset">{{ rangeLabels[preset] }}</option>
         }
@@ -61,6 +64,15 @@
           <option [value]="user.id">{{ user.fullName }}</option>
         }
       </select>
+    </label>
+
+    <label class="filters__field filters__field--check">
+      <input
+        type="checkbox"
+        [checked]="filters().overdue"
+        (change)="onOverdueChange($any($event.target).checked)"
+      />
+      <span class="filters__label">Overdue only</span>
     </label>
 
     <button
@@ -97,12 +109,12 @@
                 <span>{{ job.title }}</span>
                 <app-priority-badge [priority]="job.priority" [overdue]="job.isOverdue" />
               </td>
-              <td>{{ job.site.name }}</td>
-              <td>{{ formatWhen(job) }}</td>
-              <td [class.table__unassigned]="!job.assignedTo">
+              <td data-label="Site">{{ job.site.name }}</td>
+              <td data-label="When">{{ formatWhen(job) }}</td>
+              <td data-label="Assigned to" [class.table__unassigned]="!job.assignedTo">
                 {{ job.assignedTo?.fullName ?? 'Unassigned' }}
               </td>
-              <td>
+              <td data-label="Status">
                 <app-status-chip [status]="job.status" size="sm" />
               </td>
             </tr>

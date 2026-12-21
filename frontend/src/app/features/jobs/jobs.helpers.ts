@@ -118,6 +118,11 @@ export interface JobsFilters {
   assignedTo: number | null;
   /** The explicit "Unassigned" filter; mutually exclusive with `assignedTo`. */
   unassigned: boolean;
+  /** Only open jobs whose window has passed (the dashboard's Overdue rule). */
+  overdue: boolean;
+  /** An explicit date range from a link (the dashboard); it replaces the `range` preset. */
+  from: string | null;
+  to: string | null;
   page: number;
 }
 
@@ -127,8 +132,23 @@ export const EMPTY_FILTERS: JobsFilters = {
   status: '',
   assignedTo: null,
   unassigned: false,
+  overdue: false,
+  from: null,
+  to: null,
   page: 1,
 };
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isoDateOrNull(value: string | null | undefined): string | null {
+  return value && ISO_DATE.test(value) ? value : null;
+}
+
+/** The dates to query: an explicit `from`/`to` from a link wins over the preset. */
+export function effectiveRange(filters: JobsFilters, today: Date = new Date()): DateRange {
+  if (filters.from || filters.to) return { from: filters.from, to: filters.to };
+  return rangeFromPreset(filters.range, today);
+}
 
 /** Read URL query params into the filter state. Unknown values fall back to defaults. */
 export function filtersFromParams(params: Record<string, string | null>): JobsFilters {
@@ -139,7 +159,7 @@ export function filtersFromParams(params: Record<string, string | null>): JobsFi
   const statusIn = params['status'];
   const statuses: string[] = Object.values(JobStatus);
   const status = statusIn && statuses.includes(statusIn) ? (statusIn as JobStatus) : '';
-  const unassigned = params['assignedTo'] === 'unassigned';
+  const unassigned = params['assignedTo'] === 'unassigned' || params['unassigned'] === 'true';
   const assignedToNum = unassigned
     ? null
     : params['assignedTo']
@@ -152,6 +172,9 @@ export function filtersFromParams(params: Record<string, string | null>): JobsFi
     status,
     assignedTo: Number.isFinite(assignedToNum) ? assignedToNum : null,
     unassigned,
+    overdue: params['overdue'] === 'true',
+    from: isoDateOrNull(params['from']),
+    to: isoDateOrNull(params['to']),
     page: Number.isFinite(pageNum) ? pageNum : 1,
   };
 }
@@ -167,6 +190,9 @@ export function paramsFromFilters(filters: JobsFilters): Record<string, string |
       : filters.assignedTo !== null
         ? String(filters.assignedTo)
         : null,
+    overdue: filters.overdue ? 'true' : null,
+    from: filters.from,
+    to: filters.to,
     page: filters.page > 1 ? String(filters.page) : null,
   };
   return out;

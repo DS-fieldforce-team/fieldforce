@@ -13,7 +13,7 @@ A test called `test_<id>_...` covers that row (for example `test_c4_...` covers 
 | A1 | Login with the right password | 200; `ff_access` cookie has `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api`; **no token in the JSON body** |
 | A2 | Login with a wrong password, and with an unknown email | Both 401 `INVALID_CREDENTIALS`, identical body |
 | A3 | Login as a deactivated user | 401 `INVALID_CREDENTIALS` |
-| A4 | 6 logins in one minute from the same IP | 6th → 429 `RATE_LIMITED` (the test is marked expected-to-fail until the limiter exists; remove the mark then) |
+| A4 | 6 logins in one minute from the same IP | 6th → 429 `RATE_LIMITED` (`application/problem+json`, with `Retry-After`). Counted per real client address: a different address is not affected, and a forged `X-Forwarded-For` from a direct client is ignored (`test_rate_limit.py`) |
 | A5 | Call `/api/auth/me` with no cookie | 401 |
 | A6 | Token signed with a different secret | 401 |
 | A7 | Token with header `alg: none` and no signature | 401 |
@@ -49,11 +49,13 @@ A test called `test_<id>_...` covers that row (for example `test_c4_...` covers 
 | Z1 | Route coverage: every route except login and health requires `get_current_user` | M1 | Test fails if any route is public by mistake |
 | Z2 | FieldStaff calls each planner/admin endpoint (users, customers, sites write, jobs list, assign, map, dashboard) | M1 | 403 for every one (parametrised test) |
 | Z3 | Planner calls user-management endpoints | M1 | 403 |
-| Z4 | FieldStaff A opens FieldStaff B's job, history, report and photo by id | M2, M4 | 404 (don't reveal that it exists) |
+| Z4 | FieldStaff A opens FieldStaff B's job, history, report and photo by id | M2, M4 | 403 for job and history (API contract), 404 for reports and files to keep their existence private |
 | Z5 | FieldStaff A starts / completes / fails B's job | M1 | 403 |
 | Z6 | FieldStaff sends `role: "Admin"` or `is_active` in any body they can post | M1 | Field ignored or 400; role unchanged in DB |
 | Z7 | FieldStaff posts a location while off duty | M5 | 403 `NOT_ON_DUTY`, nothing stored |
 | Z8 | FieldStaff reads `/api/locations/current` | M5 | 403 |
+| Z9 | Planner and FieldStaff read `/api/locations/history` | M5 | 403, no coordinates in the body, nothing logged |
+| Z10 | Anonymous reads `/api/locations/history` | M5 | 401 |
 
 ### Input and data (M2, M4)
 | # | Test | Expected |

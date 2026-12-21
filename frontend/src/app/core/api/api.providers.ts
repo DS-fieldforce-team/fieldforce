@@ -1,17 +1,13 @@
 import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 import { CustomersApi } from './customers.api';
-import { DashboardApi } from './dashboard.api';
-import { DutyApi } from './duty.api';
+import { HttpCustomersApi } from './http-customers.api';
+import { HttpJobsApi } from './http-jobs.api';
+import { HttpLocationsApi } from './http-locations.api';
+import { HttpSitesApi } from './http-sites.api';
+import { HttpUsersApi } from './http-users.api';
 import { JobsApi } from './jobs.api';
 import { LocationsApi } from './locations.api';
-import { MockCustomersApi } from './mock/mock-customers.api';
-import { MockDashboardApi } from './mock/mock-dashboard.api';
-import { MockDutyApi } from './mock/mock-duty.api';
-import { MockJobsApi } from './mock/mock-jobs.api';
-import { MockLocationsApi } from './mock/mock-locations.api';
 import { MockReportsApi } from './mock/mock-reports.api';
-import { MockSitesApi } from './mock/mock-sites.api';
-import { MockUsersApi } from './mock/mock-users.api';
 import { ReportsApi } from './reports.api';
 import { SitesApi } from './sites.api';
 import { UsersApi } from './users.api';
@@ -26,13 +22,13 @@ import { UsersApi } from './users.api';
  */
 export function provideApis(): EnvironmentProviders {
   return makeEnvironmentProviders([
-    { provide: UsersApi, useClass: MockUsersApi },
-    { provide: CustomersApi, useClass: MockCustomersApi },
-    { provide: SitesApi, useClass: MockSitesApi },
-    { provide: JobsApi, useClass: MockJobsApi },
+    { provide: UsersApi, useClass: HttpUsersApi },
+    { provide: CustomersApi, useClass: HttpCustomersApi },
+    { provide: SitesApi, useClass: HttpSitesApi },
+    { provide: JobsApi, useClass: HttpJobsApi },
+    // Reports are not injected anywhere: the field screens call the API directly
+    // (features/field/field-api.ts), as the dashboard does (features/dashboard/dashboard.service.ts).
     { provide: ReportsApi, useClass: MockReportsApi },
-    { provide: DutyApi, useClass: MockDutyApi },
-    { provide: LocationsApi, useClass: MockLocationsApi },
-    { provide: DashboardApi, useClass: MockDashboardApi },
+    { provide: LocationsApi, useClass: HttpLocationsApi },
   ]);
 }

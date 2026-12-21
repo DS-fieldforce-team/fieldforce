@@ -35,10 +35,12 @@ async def test_planner_cannot_use_field_actions(action):
     assert repo.changes == []
 
 
-async def test_worker_cannot_start_someone_elses_job():
+@pytest.mark.parametrize("action", ["start", "complete", "fail"])
+async def test_z5_worker_cannot_change_someone_elses_job(action: str) -> None:
     """Z5: another worker's job is refused with 403 and nothing changes."""
-    repo = repo_with(JobStatus.ASSIGNED, assigned_to=99)
-    response = await post("1/start", WORKER, repo)
+    repo = repo_with(JobStatus.ASSIGNED if action == "start" else JobStatus.STARTED, assigned_to=99)
+    body = {"reason": "Site closed"} if action == "fail" else {}
+    response = await post(f"1/{action}", WORKER, repo, **body)
     assert response.status_code == 403
     assert response.json()["detail"] == "This job is assigned to someone else."
     assert repo.changes == []

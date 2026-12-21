@@ -34,6 +34,7 @@ export class Login {
     password: ['', [Validators.required, Validators.maxLength(128)]],
   });
   protected readonly submitting = signal(false);
+  protected readonly showPassword = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected showEmailError(): boolean {

@@ -32,6 +32,10 @@
                 "input": "public"
               },
               {
+                "glob": "safety-worker.js",
+                "input": "node_modules/@angular/service-worker"
+              },
+              {
                 "glob": "*.png",
                 "input": "node_modules/leaflet/dist/images",
                 "output": "/leaflet/"
@@ -53,7 +57,7 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
+                  "maximumWarning": "5kB",
                   "maximumError": "8kB"
                 }
               ],
@@ -92,7 +96,8 @@
           }
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": { "isolate": true }
         },
         "lint": {
           "builder": "@angular-eslint/builder:lint",

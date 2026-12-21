@@ -16,6 +16,7 @@ export interface JobsQuery extends PageRequest {
   status?: JobStatus;
   assignedTo?: number;
   unassigned?: boolean;
+  overdue?: boolean;
 }
 
 export interface ScheduleQuery {

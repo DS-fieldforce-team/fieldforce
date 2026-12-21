@@ -1,3 +1,5 @@
+@use '../../../../styles/stack-table' as *;
+
 .page {
   display: flex;
   flex-direction: column;
@@ -202,3 +204,5 @@
   font-size: var(--ff-font-label);
   color: var(--ff-text-muted);
 }
+
+@include stack-table;

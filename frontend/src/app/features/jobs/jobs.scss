@@ -1,3 +1,5 @@
+@use '../../../styles/stack-table' as *;
+
 .page {
   display: flex;
   flex-direction: column;
@@ -57,6 +59,12 @@
   flex-direction: column;
   gap: var(--ff-space-1);
   min-width: 160px;
+}
+.filters__field--check {
+  flex-direction: row;
+  align-items: center;
+  min-width: 0;
+  height: 40px;
 }
 .filters__field--grow {
   flex: 1;
@@ -187,3 +195,5 @@
 .pager > .pager__btn + .pager__btn {
   margin-left: var(--ff-space-2);
 }
+
+@include stack-table;

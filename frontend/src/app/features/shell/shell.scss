@@ -55,10 +55,20 @@
 }
 
 .topbar__brand {
-  font-weight: 600;
-  font-size: var(--ff-font-h2);
+  display: inline-flex;
+  align-items: center;
   color: inherit;
   text-decoration: none;
+}
+.topbar__brand img {
+  display: block;
+  height: 28px;
+  width: auto;
+}
+.topbar__brand:focus-visible {
+  outline: 2px solid var(--ff-surface);
+  outline-offset: 4px;
+  border-radius: var(--ff-radius);
 }
 
 .topbar__user {
@@ -83,6 +93,23 @@
 
 .topbar__name {
   font-size: var(--ff-font-label);
+}
+
+.topbar__link-short {
+  display: none;
+}
+.topbar__link,
+.topbar__signout {
+  white-space: nowrap;
+}
+.topbar__link {
+  color: inherit;
+  font-size: var(--ff-font-label);
+  text-decoration: underline;
+}
+.topbar__link:focus-visible {
+  outline: 2px solid var(--ff-surface);
+  outline-offset: 2px;
 }
 
 .topbar__signout {
@@ -157,6 +184,10 @@
   max-width: 1440px;
   width: 100%;
   box-sizing: border-box;
+  // Own stacking context: Leaflet's panes use z-index 400+, which would otherwise
+  // paint the map above the drawer (z-index 60) and its scrim (50).
+  position: relative;
+  z-index: 0;
 }
 
 .content--field {
@@ -198,8 +229,19 @@
   .topbar__menu {
     display: inline-flex;
   }
-  .topbar__name {
-    display: none; // keep the top bar from wrapping; avatar is enough
+  // Keep the top bar on one line: no name, no avatar, a short label.
+  .topbar__name,
+  .topbar__avatar {
+    display: none;
+  }
+  .topbar__user {
+    gap: var(--ff-space-2);
+  }
+  .topbar__link-long {
+    display: none;
+  }
+  .topbar__link-short {
+    display: inline;
   }
   .sidebar {
     position: fixed;

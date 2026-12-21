@@ -12,7 +12,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, firstValueFrom } from 'rxjs';
-import { JobDto, JobStatus, UserDto } from '../../core/api/models';
+import { JobDto, JobStatus, UserRef } from '../../core/api/models';
 import { JobsApi, JobsQuery } from '../../core/api/jobs.api';
 import { PagedResult } from '../../core/api/paged';
 import { UsersApi } from '../../core/api/users.api';
@@ -30,6 +30,7 @@ import {
   formatRangeLabel,
   formatWhen,
   paramsFromFilters,
+  effectiveRange,
   rangeFromPreset,
 } from './jobs.helpers';
 
@@ -62,7 +63,7 @@ export class Jobs {
 
   protected readonly result = signal<PagedResult<JobDto> | null>(null);
   protected readonly state = signal<AsyncStateValue>('loading');
-  protected readonly staff = signal<UserDto[]>([]);
+  protected readonly staff = signal<UserRef[]>([]);
 
   protected readonly searchControl = new FormControl('', { nonNullable: true });
 
@@ -70,9 +71,8 @@ export class Jobs {
   protected readonly rangeLabels = RANGE_LABELS;
   protected readonly jobStatuses = Object.values(JobStatus) as JobStatus[];
 
-  protected readonly rangeLabel = computed(() =>
-    formatRangeLabel(rangeFromPreset(this.filters().range)),
-  );
+  protected readonly rangeLabel = computed(() => formatRangeLabel(effectiveRange(this.filters())));
+  protected readonly hasCustomRange = computed(() => !!(this.filters().from || this.filters().to));
   protected readonly totalPages = computed(() => {
     const r = this.result();
     return r ? Math.max(1, Math.ceil(r.totalCount / r.pageSize)) : 1;
@@ -102,7 +102,12 @@ export class Jobs {
   }
 
   protected onRangeChange(preset: RangePreset): void {
-    this.patchFilters({ range: preset, page: 1 });
+    // Picking a preset replaces a range that came from a dashboard link.
+    this.patchFilters({ range: preset, from: null, to: null, page: 1 });
+  }
+
+  protected onOverdueChange(overdue: boolean): void {
+    this.patchFilters({ overdue, page: 1 });
   }
 
   protected onStatusChange(status: string): void {
@@ -161,6 +166,16 @@ export class Jobs {
     try {
       const page = await firstValueFrom(this.users.list({ pageSize: 100 }));
       this.staff.set(page.items.filter((u) => u.isActive && u.role === 'FieldStaff'));
+      return;
+    } catch {
+      /* /users is Admin only: a Planner gets 403, so read the staff from the schedule */
+    }
+    try {
+      const today = rangeFromPreset('today');
+      const schedule = await firstValueFrom(
+        this.api.getSchedule({ from: today.from ?? '', to: today.to ?? '' }),
+      );
+      this.staff.set(schedule.staff.map((row) => row.user));
     } catch {
       /* staff dropdown will be empty; filter still works by Unassigned / All */
     }
@@ -169,7 +184,7 @@ export class Jobs {
   private async reload(filters: JobsFilters): Promise<void> {
     this.state.set('loading');
     try {
-      const range = rangeFromPreset(filters.range);
+      const range = effectiveRange(filters);
       const query: JobsQuery = {
         page: filters.page,
         pageSize: PAGE_SIZE,
@@ -178,6 +193,7 @@ export class Jobs {
         status: filters.status || undefined,
         assignedTo: filters.assignedTo ?? undefined,
         unassigned: filters.unassigned || undefined,
+        overdue: filters.overdue || undefined,
       };
       let page = await firstValueFrom(this.api.list(query));
 
@@ -207,6 +223,9 @@ export class Jobs {
       f.status === EMPTY_FILTERS.status &&
       f.assignedTo === EMPTY_FILTERS.assignedTo &&
       f.unassigned === EMPTY_FILTERS.unassigned &&
+      f.overdue === EMPTY_FILTERS.overdue &&
+      f.from === EMPTY_FILTERS.from &&
+      f.to === EMPTY_FILTERS.to &&
       f.page === EMPTY_FILTERS.page
     );
   });

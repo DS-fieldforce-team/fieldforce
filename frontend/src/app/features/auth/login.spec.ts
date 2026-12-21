@@ -41,6 +41,21 @@ describe('Login', () => {
 
   afterEach(() => backend.verify());
 
+  it('lets the person show and hide the password they type', () => {
+    const fixture = render();
+    const page = fixture.nativeElement as HTMLElement;
+    const input = page.querySelector<HTMLInputElement>('#password')!;
+    const toggle = page.querySelector<HTMLButtonElement>('.password__toggle')!;
+    expect(input.type).toBe('password');
+    toggle.click();
+    fixture.detectChanges();
+    expect(input.type).toBe('text');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    toggle.click();
+    fixture.detectChanges();
+    expect(input.type).toBe('password');
+  });
+
   it('does not call the API while the form is empty or the email is wrong', async () => {
     const fixture = render();
     await submit(fixture);

@@ -57,6 +57,9 @@ async def list_jobs(
     status: JobStatus | None = None,
     assigned_to: int | None = Query(None, alias="assignedTo", ge=1),
     unassigned: bool = False,
+    overdue: bool = Query(
+        False, description="Only open jobs whose window has passed (the dashboard's Overdue rule)."
+    ),
     page: int = Query(1, ge=1),
     page_size: int = Query(20, alias="pageSize", ge=1, le=100),
     _: CurrentUser = Depends(planner),
@@ -71,6 +74,7 @@ async def list_jobs(
         unassigned,
         page,
         page_size,
+        overdue,
     )
     return job_list_out(jobs, page, page_size, total_count)
 

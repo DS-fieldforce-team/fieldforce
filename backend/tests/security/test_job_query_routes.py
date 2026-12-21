@@ -62,6 +62,7 @@ class FakeJobQueryRepository:
             AssignableStaff(id=OTHER_WORKER.id, full_name=OTHER_WORKER.full_name),
         ]
         self.list_request: tuple[object, ...] | None = None
+        self.overdue_request = False
         self.my_request: tuple[int, date] | None = None
         self.schedule_range: tuple[date, date] | None = None
 
@@ -93,7 +94,9 @@ class FakeJobQueryRepository:
         unassigned: bool,
         limit: int,
         offset: int,
+        overdue: bool = False,
     ) -> tuple[list[JobRecord], int]:
+        self.overdue_request = overdue
         self.list_request = (
             from_date,
             to_date,
@@ -143,6 +146,21 @@ async def test_planner_job_list_passes_filters_and_returns_page() -> None:
     assert response.json()["pageSize"] == 1
     assert response.json()["totalCount"] == 2
     assert response.json()["items"][0]["site"]["customer"]["contactName"] == "Ahmed"
+
+
+async def test_job_list_overdue_filter_reaches_the_repository() -> None:
+    client, jobs, app = make_client()
+    async with client:
+        plain = await client.get("/api/jobs")
+        assert jobs.overdue_request is False
+        overdue = await client.get("/api/jobs?overdue=true")
+        invalid = await client.get("/api/jobs?overdue=sometimes")
+    app.dependency_overrides.clear()
+
+    assert plain.status_code == 200
+    assert overdue.status_code == 200
+    assert jobs.overdue_request is True
+    assert invalid.status_code == 400
 
 
 async def test_job_list_rejects_reversed_date_range() -> None:

@@ -16,6 +16,7 @@ from app.repositories.base import (
     JobRecord,
     JobSiteDetail,
 )
+from app.repositories.db_values import time_from_db
 
 JOB_DETAIL_SELECT = """
     SELECT j.id, j.title, j.description, j.job_date, j.window_start, j.window_end,
@@ -53,6 +54,10 @@ JOB_FILTERS = """
       AND (:status IS NULL OR j.status = :status)
       AND (:assigned_to IS NULL OR j.assigned_to = :assigned_to)
       AND (:unassigned = FALSE OR j.assigned_to IS NULL)
+      AND (:overdue = FALSE OR (
+            j.status NOT IN ('Completed', 'Failed')
+            AND TIMESTAMP(j.job_date, j.window_end) < DATE_ADD(UTC_TIMESTAMP(), INTERVAL 5 HOUR)
+      ))
 """
 
 LIST_JOBS = text(
@@ -65,15 +70,9 @@ LIST_JOBS = text(
 """
 )
 
-COUNT_JOBS = text("""
-    SELECT COUNT(*)
-    FROM jobs j
-    WHERE (:from_date IS NULL OR j.job_date >= :from_date)
-      AND (:to_date IS NULL OR j.job_date <= :to_date)
-      AND (:status IS NULL OR j.status = :status)
-      AND (:assigned_to IS NULL OR j.assigned_to = :assigned_to)
-      AND (:unassigned = FALSE OR j.assigned_to IS NULL)
-""")
+# The count shares JOB_FILTERS with the list, so a page's rows and its total always agree.
+COUNT_SELECT = "SELECT COUNT(*) FROM jobs j"
+COUNT_JOBS = text(COUNT_SELECT + JOB_FILTERS)
 
 SCHEDULE_JOBS = text(
     JOB_DETAIL_SELECT
@@ -161,6 +160,7 @@ class SqlJobRepository:
         unassigned: bool,
         limit: int,
         offset: int,
+        overdue: bool = False,
     ) -> tuple[list[JobRecord], int]:
         """Return a stable page of jobs matching planner filters."""
         params = {
@@ -169,6 +169,7 @@ class SqlJobRepository:
             "status": None if status is None else status.value,
             "assigned_to": assigned_to,
             "unassigned": unassigned,
+            "overdue": overdue,
         }
         count = await self.conn.execute(COUNT_JOBS, params)
         total_count = int(count.scalar_one())
@@ -338,8 +339,8 @@ def _job_record(row: Mapping[str, Any]) -> JobRecord:
             ),
         ),
         job_date=row["job_date"],
-        window_start=row["window_start"],
-        window_end=row["window_end"],
+        window_start=time_from_db(row["window_start"]),
+        window_end=time_from_db(row["window_end"]),
         priority=JobPriority(row["priority"]),
         assigned_to=assigned_to,
         status=JobStatus(row["status"]),

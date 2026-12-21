@@ -16,6 +16,12 @@ class UserOut(BaseModel):
     role: Role
 
 
+class MeOut(UserOut):
+    """The logged-in user, plus whether they must replace a password an administrator set."""
+
+    must_change_password: bool = Field(serialization_alias="mustChangePassword")
+
+
 class UserManagementOut(UserOut):
     """Additional account state shown only to administrators."""
 
