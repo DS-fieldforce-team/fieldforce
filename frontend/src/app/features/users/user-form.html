@@ -1,0 +1,103 @@
+<h2 mat-dialog-title class="form__title">
+  {{ editing ? 'Edit user' : 'New user' }}
+</h2>
+<form mat-dialog-content class="form" [formGroup]="form" (ngSubmit)="submit()">
+  @if (bannerErrors().length > 0) {
+    <div class="form__banner" role="alert">
+      @for (msg of bannerErrors(); track msg) {
+        <p>{{ msg }}</p>
+      }
+    </div>
+  }
+
+  <label class="form__field">
+    <span class="form__label">Full name</span>
+    <input
+      type="text"
+      class="form__input"
+      formControlName="fullName"
+      autocomplete="name"
+      maxlength="120"
+    />
+    @if (showError('fullName')) {
+      <span class="form__error">
+        @if (form.controls.fullName.errors?.['server']) {
+          {{ form.controls.fullName.errors?.['server'] }}
+        } @else {
+          Enter the user's full name.
+        }
+      </span>
+    }
+  </label>
+
+  <label class="form__field">
+    <span class="form__label">Email</span>
+    <input
+      type="email"
+      class="form__input"
+      formControlName="email"
+      autocomplete="email"
+      maxlength="254"
+    />
+    @if (showError('email')) {
+      <span class="form__error">
+        @if (form.controls.email.errors?.['server']) {
+          {{ form.controls.email.errors?.['server'] }}
+        } @else if (form.controls.email.errors?.['email']) {
+          Enter a valid email address.
+        } @else {
+          Enter an email address.
+        }
+      </span>
+    }
+  </label>
+
+  <label class="form__field">
+    <span class="form__label">Role</span>
+    <select class="form__input" formControlName="role">
+      @for (r of roles; track r) {
+        <option [value]="r">{{ r }}</option>
+      }
+    </select>
+  </label>
+
+  @if (!editing) {
+    <label class="form__field">
+      <span class="form__label">Initial password</span>
+      <input
+        type="password"
+        class="form__input"
+        formControlName="password"
+        autocomplete="new-password"
+        minlength="8"
+      />
+      @if (showError('password')) {
+        <span class="form__error">
+          @if (form.controls.password.errors?.['server']) {
+            {{ form.controls.password.errors?.['server'] }}
+          } @else if (form.controls.password.errors?.['minlength']) {
+            At least 8 characters.
+          } @else {
+            Enter an initial password.
+          }
+        </span>
+      }
+      <span class="form__hint">The user can change it after signing in.</span>
+    </label>
+  } @else {
+    <label class="form__check">
+      <input type="checkbox" formControlName="isActive" />
+      <span>Active</span>
+      <span class="form__hint">Uncheck to deactivate — the user won't be able to sign in.</span>
+    </label>
+  }
+</form>
+
+<div mat-dialog-actions class="form__actions">
+  <button type="button" class="form__secondary" (click)="cancel()" [disabled]="submitting()">
+    Cancel
+  </button>
+  <button type="button" class="form__primary" (click)="submit()" [disabled]="submitting()">
+    {{ editing ? 'Save changes' : 'Create user' }}
+  </button>
+</div>
