@@ -6,14 +6,7 @@
         <p class="page__subtitle">{{ result()!.totalCount }} jobs · showing {{ rangeLabel() }}</p>
       }
     </div>
-    <button
-      type="button"
-      class="page__primary"
-      disabled
-      title="Available once the job form lands (#78)"
-    >
-      + New job
-    </button>
+    <a class="page__primary" routerLink="/jobs/new">+ New job</a>
   </header>
 
   <form class="filters" role="search" (submit)="$event.preventDefault()">
