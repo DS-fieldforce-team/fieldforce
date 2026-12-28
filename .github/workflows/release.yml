@@ -26,6 +26,6 @@ jobs:
             docker build -t ghcr.io/$OWNER/fieldforce-$svc:${{ github.ref_name }} $ctx
             docker push ghcr.io/$OWNER/fieldforce-$svc:${{ github.ref_name }}
           done
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
